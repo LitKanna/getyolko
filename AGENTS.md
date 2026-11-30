@@ -200,7 +200,7 @@ price tag on that art never do that".
 What it is, on the homepage only (`.hero.hero-farm`). The words keep the left. A flat yolk hill
 with an ink edge climbs from the bottom left corner to the right, and the page's ink ground line
 runs the full width under it. On the skyline: a rooster on a fence post, a windmill whose wheel
-turns, a red barn. Three hens (two on a phone) in red sneakers stroll the hill on drawn legs,
+turns, a red barn. Three hens (two on a phone or a narrow hill) in red sneakers stroll the hill on drawn legs,
 peck, doze, and squat to lay. Each egg hops out, rolls down and lines up along the ground line
 from the heading's left edge; at 18 eggs, one pack, the rooster crows, the row hops in a wave,
 rolls away, and it starts again. The three facts sit on their own strip under the ground line.
@@ -232,6 +232,13 @@ How it holds together:
   in sneaker pictures: feet stay planted while she walks, and she only stops on a footfall. The
   numbers in `M` and `SHOE` at the top of `farm.js` are each drawing's hips, leg gap and size;
   they belong to the pictures, so change both together.
+- Nothing stands on anything else (Kanna, 1 Dec 2026: "Check for any design issues before u put
+  it live"). A hen picks a place to stop that is clear of the other hens, of where they are
+  heading and of the rooster (`clearSpot`, `apart`, `onRooster`); she turns away from the screen
+  edge or a close neighbour before she pecks (`inTheWay`); the hop the row does at 18 eggs stays
+  under the buttons (`g.hop`); in a short window, where the row sits beside the buttons, it rolls
+  away to the right, never across them (`g.out`). A hill with room for fewer than two hens side
+  by side gets two hens, not three. Hens walking past each other is fine.
 - Reduced motion gives a still scene with six eggs in the row. The loop pauses while the tab is
   hidden or the first screen is off screen.
 - Phones and upright tablets (to 900px): the farm fills the first screen behind the words, the
@@ -243,7 +250,10 @@ How it holds together:
 Measure after touching it: from 320 by 568 up to 430 by 932 the egg row is on the first screen
 and the button words fit; then look at 600 to 820 wide upright, 900 by 700, 1024 by 768, 1024 by
 1366, 1100 by 600, 1440 by 900, 1920 by 1080 and 2560 by 1440, each of the four ad headings, and
-once with reduced motion and once with scripts off. Let it run to 18 eggs once.
+once with reduced motion and once with scripts off. Let it run to 18 eggs once. Then watch it
+move: a still cannot show a hen standing on another. The project files' `farm-film.mjs` has a
+long watch (`WATCH=1`) that steps three minutes at a size, measures every hen, the rooster, the
+eggs and the words four times a second, and reports anything standing on anything else.
 
 ### Order section: "Big yolk" (13 Nov 2026)
 Kanna called the old order card "old style and cluttered", picked this from three drawn

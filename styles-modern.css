@@ -4364,13 +4364,14 @@ body:has(> main > .notfound) > main {
     flex-wrap: nowrap;
     width: 100%;
     margin-top: auto;
-    margin-bottom: calc(var(--egg-h) + 0.875rem);
+    margin-bottom: calc(var(--egg-h) * 1.45 + 0.5rem);      /* the egg row, and air above it for the hop it does */
   }
 
+  /* the two buttons share the row by the length of their words, so both keep the same side padding */
   .hero-farm .hero-cta .btn {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: 0;
-    padding: 0 0.5rem;
+    padding: 0 0.75rem;
     white-space: nowrap;
   }
 
@@ -4408,7 +4409,6 @@ body:has(> main > .notfound) > main {
   }
 
   .hero-farm .hero-cta .btn {
-    padding: 0 0.25rem;
-    font-size: 0.8125rem;
+    padding: 0 0.5rem;
   }
 }

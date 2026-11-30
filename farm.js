@@ -15,7 +15,7 @@
 
   /* Sizes in each drawing's own working pixels. Bodies: ax, ay = the middle of the hips,
      hip = hip height over the ground as drawn, gap = distance between the two legs.
-     Whole birds (the rooster): ax, ay = the ground under the feet. */
+     Whole birds (the rooster): ax, ay = the ground under the middle of his two sneakers. */
   var M = {
     "hen-stand": { w: 898, h: 1028, ax: 469, ay: 1002, hip: 256, gap: 137 },
     "hen-peck": { w: 1118, h: 1095, ax: 371, ay: 896, hip: 229, gap: 106 },
@@ -28,11 +28,11 @@
     "wen-lay": { w: 1057, h: 881, ax: 625, ay: 806, hip: 196, gap: 230 },
     "wen-look": { w: 940, h: 1013, ax: 481, ay: 981, hip: 268, gap: 150 },
     "wen-doze": { w: 989, h: 942, ax: 492, ay: 911, hip: 262, gap: 150 },
-    "roo-stand-full": { w: 897, h: 1374, ax: 560, ay: 1356 },
-    "roo-breath-full": { w: 983, h: 1385, ax: 555, ay: 1367 },
-    "roo-crow-full": { w: 1021, h: 1421, ax: 550, ay: 1403 },
-    "roo-tired-full": { w: 1088, h: 1216, ax: 541, ay: 1198 },
-    "roo-point-full": { w: 1124, h: 1357, ax: 543, ay: 1339 }
+    "roo-stand-full": { w: 897, h: 1374, ax: 586, ay: 1356 },
+    "roo-breath-full": { w: 983, h: 1385, ax: 587, ay: 1367 },
+    "roo-crow-full": { w: 1021, h: 1421, ax: 552, ay: 1403 },
+    "roo-tired-full": { w: 1088, h: 1216, ax: 582, ay: 1198 },
+    "roo-point-full": { w: 1124, h: 1357, ax: 575, ay: 1339 }
   };
   /* The sneaker, toe to the right: where the leg goes in, and where heel and toe touch the ground. */
   var SHOE = { w: 281, h: 183, jx: 112, jy: 52, heel: 42, toe: 247, sole: 178 };
@@ -75,7 +75,8 @@
       var right = Math.max(box.h1.r, sub.r, cta.r), xl = Math.min(right + W * 0.03, W * 0.6), free = W - xl;
       g.hen = clamp(Math.min(H * 0.33, free * (H > W ? 0.45 : 0.36)), 120, 330);
       g.eggH = clamp(g.hen * 0.21, 30, 62); g.eggW = g.eggH * 0.74; g.row0 = box.h1.l;
-      if (cta.b > H - g.eggH - 8) g.row0 = cta.r + g.eggW;      /* a very short window: the eggs line up beside the buttons, not behind them */
+      g.out = -1;
+      if (cta.b > H - g.eggH - 8) { g.row0 = cta.r + g.eggW; g.out = 1; }      /* a very short window: the eggs line up beside the buttons, not behind them, and roll away from them */
       g.px = xl + free * 0.56; g.py = H * 0.56;
       /* the hill starts at the bottom left corner; in a short window it sinks a little, then starts further right, to stay clear of the buttons */
       var ax = box.h1.l - g.eggW * 1.4, needX = cta.r + W * 0.02, needY = Math.min(cta.b + H * 0.03, H - 2);
@@ -85,18 +86,20 @@
         if (miss <= 0 || ax >= needX) break;
         if (g.py < H * 0.66) g.py = Math.min(g.py + miss * 1.2, H * 0.66); else ax = Math.min(ax + (needX - ax) * 0.2 + 3, needX);
       }
-      g.lo = xl + g.hen * 0.42; g.hi = W - g.hen * 0.56; g.tlo = 0.08; g.thi = 0.72;
+      g.lo = xl + g.hen * 0.42; g.hi = W - g.hen * 0.5; g.edge = xl - g.hen * 0.1; g.tlo = 0.08; g.thi = 0.72;
     } else {
       /* a phone: the hill sits between the line under the heading and the buttons, with the eggs under those */
       var room = Math.max(cta.t - sub.b, 60);
       g.hen = clamp(room * 0.56, 70, Math.max(170, W * 0.3));
-      g.eggH = (W - 32) / 13.54; g.eggW = g.eggH * 0.74; g.row0 = 16;
+      g.eggH = (W - 32) / 13.54; g.eggW = g.eggH * 0.74; g.row0 = 16; g.out = -1;
       g.px = W * 0.68; g.py = sub.b + room * 0.3; dy = room * 0.14; g.R = (g.px * g.px + dy * dy) / (2 * dy); g.cx = g.px; g.cy = g.py + g.R;
-      g.lo = g.hen * 0.5; g.hi = W - g.hen * 0.36;
+      g.lo = g.hen * 0.5; g.hi = W - g.hen * 0.5; g.edge = 0;
       g.tlo = clamp((sub.b + g.hen + 4 - g.py) / (H - g.py), 0.05, 0.6); g.thi = clamp((cta.t - 5 - g.py) / (H - g.py), g.tlo + 0.04, 0.8);
       g.skyTop = sub.b + 4;
     }
     g.pitch = g.eggW * 0.99; g.u = g.hen / 240;
+    /* the hop the row does when the pack is full: under the buttons it stays short of them */
+    g.hop = g.eggH * 0.55; if (g.row0 < cta.r && cta.b < g.floor) g.hop = clamp(g.floor - g.eggH - cta.b - 3, g.eggH * 0.2, g.hop);
     return g;
   }
 
@@ -144,7 +147,7 @@
     var q = (p - DUTY) / (1 - DUTY), from = footAt(DUTY - 1e-6, home), to = footAt(0, home), e = ease(q);
     return { x: lerp(from.x, to.x, e), y: lerp(from.y, to.y, e) - LIFT * Math.sin(Math.PI * Math.pow(q, 0.85)), r: lerp(from.r, to.r, ease(q * 1.15)) };
   }
-  Hen.prototype.walkTo = function (x, t, pace) { this.dest = x; this.acts.push({ kind: "walk", x: x, t: t == null ? this.t : t, pace: pace || 1 }); return this; };
+  Hen.prototype.walkTo = function (x, t, pace) { this.dest = x; this.destT = t == null ? this.t : t; this.acts.push({ kind: "walk", x: x, t: t == null ? this.t : t, pace: pace || 1 }); return this; };
   Hen.prototype.then = function (kind, o) { o = o || {}; o.kind = kind; this.acts.push(o); return this; };
 
   Hen.prototype.update = function (dt) {
@@ -186,6 +189,10 @@
         if (a.time > a.d) { if (!a.keep) this.setPose("stand", 1.2); this.act = null; }
       } else if (a.kind === "peck") {
         /* tip forward into the pecking drawing, bob at the ground, come back up */
+        if (a.step === 0 && !a.faced) {
+          a.faced = true;
+          if (inTheWay(this, this.face) > inTheWay(this, -this.face)) { this.acts.unshift(a); this.acts.unshift({ kind: "turn" }); this.act = null; return; }
+        }
         if (a.step === 0) { this.rotTo = 0.2; if (a.time > 0.13) { this.setPose("peck", 1.2); this.rot = -0.22; this.rotTo = 0; a.step = 1; a.n = a.n || 3; a.t1 = a.time + 0.25; } }
         else if (a.step === 1) {
           var tp = a.time - a.t1, per = 0.42, i = Math.floor(tp / per), f = (tp - i * per) / per;
@@ -234,15 +241,35 @@
     }
   };
 
-  /* A place to walk to that is not on top of another hen, nor where another hen is heading. */
-  function clearSpot(h, want) {
-    var best = want, score = -1, n, x, i, o, d, near;
-    for (n = 0; n < 9; n++) {
-      x = n ? rand(G.lo, G.hi) : want; near = 1e9;
-      for (i = 0; i < S.hens.length; i++) { o = S.hens[i]; if (o === h) continue; d = Math.min(Math.abs(o.x - x), Math.abs((o.dest == null ? o.x : o.dest) - x)); if (d < near) near = d; }
-      d = Math.min(near, h.size * 1.1) - Math.abs(x - want) * 0.08; if (d > score) { score = d; best = x; }
+  /* The rooster's patch: a hen never stops where she would cover him or stand tucked under his feet. */
+  function onRooster(h, x, t) {
+    var r = G.roo, sz = h.size * depthScale(t);
+    return !!r && Math.abs(x - r.x) < r.s * 0.42 + sz * 0.42 && laneY(x, t) - sz < r.y + sz * 0.08;
+  }
+  /* How far apart two hens stand, in hen sizes: 1 or more means neither covers the other.
+     Side by side they need most of a hen between them; one well up the hill from the other is clear too. */
+  function apart(x, y, ox, oy, s) { var dx = (x - ox) / (s * 0.95), dy = (y - oy) / (s * 0.9); return Math.sqrt(dx * dx + dy * dy); }
+  /* A place to stop: clear of the other hens (where they stand and where they are heading) and of the rooster.
+     It tries the spot she fancied, then looks right across the hill for the emptiest one. */
+  function clearSpot(h, want, t) {
+    var best = want, score = -1e9, N = 24, n, x, y, i, o, s, d, near;
+    for (n = 0; n <= N; n++) {
+      x = n ? lerp(G.lo, G.hi, (n - 1 + rnd()) / N) : want; y = laneY(x, t); near = 1;
+      for (i = 0; i < S.hens.length; i++) {
+        o = S.hens[i]; if (o === h) continue; s = Math.max(h.size, o.size);
+        d = apart(x, y, o.x, laneY(o.x, o.t), s); if (o.dest != null) d = Math.min(d, apart(x, y, o.dest, laneY(o.dest, o.destT == null ? o.t : o.destT), s));
+        if (d < near) near = d;
+      }
+      d = near * h.size - Math.abs(x - want) * 0.05 - (onRooster(h, x, t) ? h.size * 4 : 0);
+      if (d > score) { score = d; best = x; }
     }
     return best;
+  }
+  /* Is something in the way of a peck to that side: the edge of the screen (2), another hen close by (1), or nothing (0)? */
+  function inTheWay(h, dir) {
+    if ((dir > 0 ? G.W - h.x : h.x - G.edge) < h.size * 0.8) return 2;
+    var y = laneY(h.x, h.t);
+    return S.hens.some(function (o) { var d = (o.x - h.x) * dir; return o !== h && d > 0 && d < h.size * 1.05 && Math.abs(laneY(o.x, o.t) - y) < h.size * 0.6; }) ? 1 : 0;
   }
 
   /* What a hen does next when she has nothing queued. */
@@ -253,8 +280,8 @@
     if (r < 0.62) {
       var x = clamp(h.x + rand(-0.5, 0.5) * span, G.lo, G.hi);
       if (Math.abs(x - h.x) < h.size * 0.5) x = clamp(h.x + (h.x > (G.lo + G.hi) / 2 ? -1 : 1) * h.size * rand(0.6, 1.3), G.lo, G.hi);
-      x = clearSpot(h, x);
-      h.walkTo(x, clamp(h.home + rand(-0.08, 0.08), G.tlo, G.thi)); if (rnd() < 0.6) h.then("peck", { n: 2 + Math.floor(rnd() * 3) }); else h.then("wait", { d: rand(0.4, 1.2) });
+      var t = clamp(h.home + rand(-0.08, 0.08), G.tlo, G.thi); x = clearSpot(h, x, t);
+      h.walkTo(x, t); if (rnd() < 0.6) h.then("peck", { n: 2 + Math.floor(rnd() * 3) }); else h.then("wait", { d: rand(0.4, 1.2) });
     } else if (r < 0.84) h.then("peck", { n: 2 + Math.floor(rnd() * 3) }).then("wait", { d: rand(0.3, 0.9) });
     else if (h.kind === "hen") h.then("pose", { p: rnd() < 0.5 ? "cluck" : "proud", d: rand(0.9, 1.4) }).then("wait", { d: rand(0.3, 0.8) });
     else h.then("pose", { p: "doze", d: rand(1.8, 3), kick: 0.8 }).then("wait", { d: rand(0.3, 0.8) });
@@ -284,10 +311,10 @@
       if (left < 1.2 || (tx - e.x) * dir < 0) { e.x = tx; e.rot = 0; e.y = fy; e.state = "rest"; e.wob = 0.3 * -dir; e.wt = 0; S.settled++; var p = S.eggs.filter(function (o) { return o.slot === e.slot - 1 && o.state === "rest"; })[0]; if (p) { p.wob = 0.13 * -dir; p.wt = 0; } }
     } else if (e.state === "rest") {
       e.rot = e.wob * Math.exp(-5.5 * e.wt) * Math.cos(15 * e.wt);
-      if (e.hop != null) { e.hop += dt; var hp = e.hop / 0.42; e.y = fy - (hp > 0 && hp < 1 ? Math.sin(Math.PI * hp) * G.eggH * 0.55 : 0); if (hp >= 1 && !e.landed) { e.landed = true; e.q = 0.16; } }
+      if (e.hop != null) { e.hop += dt; var hp = e.hop / 0.42; e.y = fy - (hp > 0 && hp < 1 ? Math.sin(Math.PI * hp) * G.hop : 0); if (hp >= 1 && !e.landed) { e.landed = true; e.q = 0.16; } }
     } else if (e.state === "leave") {
-      if (e.time > 0) { e.v = (e.v || 0) + 620 * G.u * dt; e.x -= e.v * dt; e.rot -= e.v * dt / (half * 0.9); e.y = G.floor - Math.sqrt(Math.pow(half * Math.cos(e.rot), 2) + Math.pow(G.eggW / 2 * Math.sin(e.rot), 2)); }
-      if (e.x < -G.eggW * 2) { e.gone = true; e.el.remove(); e.sh.remove(); }
+      if (e.time > 0) { e.v = (e.v || 0) + 620 * G.u * dt; e.x += G.out * e.v * dt; e.rot += G.out * e.v * dt / (half * 0.9); e.y = G.floor - Math.sqrt(Math.pow(half * Math.cos(e.rot), 2) + Math.pow(G.eggW / 2 * Math.sin(e.rot), 2)); }
+      if (e.x < -G.eggW * 2 || e.x > G.W + G.eggW * 2) { e.gone = true; e.el.remove(); e.sh.remove(); }
     }
     e.q += (0 - e.q) * Math.min(1, dt * 11);
   }
@@ -359,7 +386,7 @@
       var ga = ground(fx - fw / 2), gb = ground(fx + fw / 2), tilt = clamp(Math.atan2(gb - ga, fw), -0.36, 0.36), fy = (ga + gb) / 2 + fw * 0.07;
       var fence = pic("fence", "farm-piece", g.back); fence.dataset.r = 319 / 700; var fh = place(fence, fw, fx, fy); pieces.push(fence);
       fence.style.transformOrigin = "50% 100%"; fence.style.rotate = tilt.toFixed(4) + "rad";
-      var dx = -fw * 0.425, dy = -fh * 0.965;
+      var dx = -fw * 0.433, dy = -fh * 0.965;      /* the top of the fence's left post, as drawn */
       rooX = fx + dx * Math.cos(tilt) - dy * Math.sin(tilt); rooY = fy + dx * Math.sin(tilt) + dy * Math.cos(tilt); rooS = hen * 1.04; rooFace = -1;
       var cloud = pic("cloud", "farm-cloud", g.sky), cw = hen * 0.8; cloud.style.width = px(cw); cloud.style.left = px(fx - cw * 0.1); cloud.style.top = px(g.H * 0.025);
     } else {
@@ -368,8 +395,9 @@
     pieces.forEach(function (p, i) { p.style.setProperty("--d", (0.22 + i * 0.12) + "s"); });
     /* the cast */
     S.hens = []; S.eggs = []; S.laid = 0; S.settled = 0; S.laying = false; S.leaving = false; S.time = 0; S.nextCrow = 26;
-    S.roo = new Roo(rooS, rooX, rooY, rooFace);
+    S.roo = new Roo(rooS, rooX, rooY, rooFace); g.roo = { x: rooX, y: rooY, s: rooS };
     var cast = g.wide ? [["hen", 1, 0.56, 0.86], ["wen", 0.84, 0.24, 0.42], ["hen", 0.8, 0.88, 0.06]] : [["hen", 1, 0.7, 0.8], ["wen", 0.86, 0.3, 0.2]].concat(g.W >= 600 ? [["hen", 0.8, 0.52, 0.5]] : []);
+    if ((g.hi - g.lo) / hen < 2) cast.length = 2;      /* a narrow hill: two hens, so they are not on top of each other */
     cast.forEach(function (c, i) {
       /* the hens come up with the hill, already on it, then set off one after another */
       var x = lerp(g.lo, g.hi, c[2]), home = lerp(g.tlo, g.thi, c[3]), h = new Hen(c[0], hen * c[1], x, home, i === 1 ? 1 : -1); h.home = home;
@@ -392,7 +420,7 @@
     S.leaving = true; S.roo.crow();
     var rest = S.eggs.filter(function (e) { return e.state === "rest"; }).sort(function (a, b) { return a.slot - b.slot; });
     rest.forEach(function (e, i) { e.hop = -1.1 - i * 0.055; e.landed = false; });
-    setTimer(1.1 + PACK * 0.055 + 0.9, function () { rest.forEach(function (e, i) { e.state = "leave"; e.time = -i * 0.07; e.v = 0; }); });
+    setTimer(1.1 + PACK * 0.055 + 0.9, function () { rest.forEach(function (e, i) { e.state = "leave"; e.time = -(G.out < 0 ? i : rest.length - 1 - i) * 0.07; e.v = 0; }); });      /* the egg nearest the way out goes first */
     setTimer(1.1 + PACK * 0.055 + 0.9 + PACK * 0.07 + 2.2, function () { S.laid = 0; S.settled = 0; S.leaving = false; S.nextCrow = S.time + 30; });
   }
   var timers = [];
@@ -441,7 +469,7 @@
     if (window.innerWidth === lastW && !window.matchMedia("(min-width: 901px)").matches) return;
     lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(function () { timers.length = 0; build(); }, 180);
   });
-  root.farm = { state: S, rebuild: function () { timers.length = 0; build(); } };
+  root.farm = { state: S, geo: function () { return G; }, rebuild: function () { timers.length = 0; build(); } };
   if (document.fonts && document.fonts.ready && document.fonts.status !== "loaded") { var go = false, once = function () { if (!go) { go = true; start(); } }; document.fonts.ready.then(once); setTimeout(once, 900); }
   else start();
 })();
