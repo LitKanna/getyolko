@@ -158,31 +158,27 @@ function find(files, re) {
 
 // 11. The art on the home page's first screen never carries a price (Kanna, 1 Dec 2026: "I dont
 //     likee the price tag on that art never do that"). The price lives in the words. The art is
-//     decoration: no words in it at all, no caption, hidden from screen readers, and the old
-//     engravings are never described as YOLKO's own hens or farm.
+//     decoration: farm.js builds it from the drawings in assets/farm/, with no words in it at all,
+//     no caption, hidden from screen readers, and never described as YOLKO's own hens or farm.
 {
   const rule = "NO PRICE MARK ON THE FRONT PAGE ART: no price, sticker or words on the hens, farm or eggs";
   const home = read("index.html");
-  const land = /<div class="hero-land"([^>]*)>([\s\S]*?)<div class="hero-words">/.exec(home);
-  if (land) {
-    if (!/aria-hidden="true"/.test(land[1])) fail(rule, "index.html", "the art must be aria-hidden (decoration only)");
-    const inside = land[2].replace(/<!--[\s\S]*?-->/g, "");
-    const words = inside.replace(/<[^>]*>/g, "").trim();
-    if (words) fail(rule, "index.html", `words inside the art: "${words.slice(0, 60)}"`);
-    if (/data-price|showcase-tag|st-price/.test(inside)) fail(rule, "index.html", "a price element sits inside the art");
-    for (const img of inside.match(/<img[^>]*>/g) || []) {
-      if (!/\salt=""/.test(img)) fail(rule, "index.html", `a picture in the art has a caption: ${img.slice(0, 80)}`);
-    }
+  const first = (/<section class="hero[^"]*hero-farm"[\s\S]*?<\/section>/.exec(home) || [""])[0];
+  if (!first) fail(rule, "index.html", "the first screen (section.hero.hero-farm) is gone: point this rule at the new one");
+  const art = /<div class="farm"([^>]*)>([\s\S]*?)<\/div>/.exec(first);
+  if (first && !art) fail(rule, "index.html", "the art's own box (div.farm) is gone from the first screen");
+  if (art) {
+    if (!/aria-hidden="true"/.test(art[1])) fail(rule, "index.html", "the art must be aria-hidden (decoration only)");
+    if (art[2].replace(/<!--[\s\S]*?-->/g, "").trim()) fail(rule, "index.html", `the art's box must start empty (farm.js fills it): "${art[2].trim().slice(0, 60)}"`);
   }
-  if (/hero-showcase|showcase-tag/.test((/<section class="hero[^"]*hero-range"[\s\S]*?<\/section>/.exec(home) || [""])[0])) {
-    fail(rule, "index.html", "the price tag is back on the first screen");
-  }
+  if (/hero-showcase|showcase-tag|st-price/.test(first)) fail(rule, "index.html", "the price tag is back on the first screen");
   // Nothing the styles or the motion script draw on the art may be words either.
-  for (const m of read("styles-modern.css").matchAll(/([^{}]*(?:\.hl-|\.hero-land|\.hero-rise)[^{}]*)\{([^{}]*)\}/g)) {
+  for (const m of read("styles-modern.css").matchAll(/([^{}]*(?:\.farm\b|\.fa-|\.fa\b)[^{}]*)\{([^{}]*)\}/g)) {
     const content = /content:\s*("[^"]*"|'[^']*')/.exec(m[2]);
     if (content && content[1].length > 2) fail(rule, "styles-modern.css", `${m[1].trim()} draws ${content[1]} on the art`);
   }
-  for (const h of find(["range.js"], /textContent|innerHTML|innerText|\$\d/)) fail(rule, h.where, `the motion script writes words: "${h.text}"`);
+  for (const h of find(["farm.js"], /textContent|innerHTML|innerText|createTextNode|insertAdjacent|\$\d/)) fail(rule, h.where, `the motion script writes words: "${h.text}"`);
+  for (const h of find(["farm.js"], /\.alt\s*=\s*["'][^"']/)) fail(rule, h.where, `a picture in the art has a caption: "${h.text}"`);
 }
 
 if (failures.length) {

@@ -93,7 +93,7 @@ Page pictures (Kanna, 15 Nov 2026). Kanna did not want the chalk tray photo on e
 the Delivery page, the Suburbs page with its suburb pages, and the Bulk eggs page each show
 their own photograph in the hero. Since 30 Nov 2026 any page without its own picture shows the
 free range photo (see "Free range only" below); the egg prices page keeps its tray photo. The
-homepage has had no photo on its first screen since 1 Dec 2026 (see "Home page first screen").
+homepage has no photo on its first screen (see "Home page first screen").
 - The three are REAL photographs, all public domain (CC0), each picked for what its page is
   about: a tray of brown eggs up close (`delivery`), Sydney's western suburbs from the air at
   dusk (`suburbs`), a café table seen from above with two omelettes, bread and coffee
@@ -176,9 +176,10 @@ yellow is for the logo's yolk, Order / Buy buttons (`.btn-solid`), price highlig
 dots and the closing band; no orange. Rounded cards and pill buttons, a black announcement bar
 with the next Saturday date, and a black footer. Plain, short copy with no jargon. Never change,
 swap or re-crop the site images unless Kanna asks for that picture by name. The homepage's first
-screen is "the range": art on the page itself, not a photo (see "Home page first screen" below;
-on its yolk sun the Order now button is the ink one, `.btn-ink`). Every other page's hero keeps
-its photo; a page without its own picture shows the free range photo with its yolk price tag. The order section shows `assets/brand/order-picture-*`
+screen is "the farm": moving art on the page itself, not a photo (see "Home page first screen"
+below; beside its yolk hill the Order now button is the ink one, `.btn-ink`). Every other page's
+hero keeps its photo; a page without its own picture shows the free range photo with its yolk
+price tag. The order section shows `assets/brand/order-picture-*`
 (Kanna asked for a new picture there on 13 Nov 2026 and turned down 3D drawings, photo edits,
 made-up photos, logo artwork and illustrations): a real public-domain (CC0) photograph of a fried
 egg on toast, with the YOLKO logo only as a small cream tag in the corner. It is not a photo of
@@ -186,58 +187,63 @@ YOLKO's own eggs, so never caption it as one, and never swap in a drawn or compu
 has no price in it, so it does not swap with the tray price the way the hero does
 (`orderBrandPicture` in `app.js`).
 
-### Home page first screen: "the range" (1 Dec 2026)
+### Home page first screen: "the farm" (1 Dec 2026)
 Kanna did not like the photo on the front page ("be more creative and amazing think diff"), then
 asked for something other than a picture in a box: "Instead of image like carve an art on that
-page not a photo but an art on the page itself". Three pieces drawn in code were turned down ("So
-ugly not at all creative no taste"), and so was their price mark: "I dont likee the price tag on
-that art never do that". A real engraved rooster and hens on flat colour was the first thing Kanna
-built on: "If the hens are animated and egg farm as well then eggs on screen would be nice to
-watch". That is what the first screen is now, on the homepage only (`.hero.hero-range`).
+page not a photo but an art on the page itself", and then: "If the hens are animated and egg farm
+as well then eggs on screen would be nice to watch". Two tries were turned down before this one:
+pieces drawn in code ("So ugly not at all creative no taste"), and old wood engravings moved as
+cut-outs ("So ugly animation and design ... no taste and creativity very weak design"). Do not go
+back to either. The price mark the first try carried was turned down for good: "I dont likee the
+price tag on that art never do that".
 
-What it is. The words are centred. A flat yolk sun (`.hero-range h1::after`) comes up once behind
-them. Along a full-width ink horizon a strip of land (`.hero-land`) holds cut-outs from 1850s wood
-engravings: a rooster, a hen on a straw nest, two walking hens, a farm. `range.js` moves them: the
-hens waddle, turn, peck and squat to lay, and the eggs stay where they fall; the nest hen adds up
-to three; at 18 eggs, one pack, the rooster crows, the eggs roll off to the right and it starts
-again. The three facts sit under the horizon.
+What it is, on the homepage only (`.hero.hero-farm`). The words keep the left. A flat yolk hill
+with an ink edge climbs from the bottom left corner to the right, and the page's ink ground line
+runs the full width under it. On the skyline: a rooster on a fence post, a windmill whose wheel
+turns, a red barn. Three hens (two on a phone) in red sneakers stroll the hill on drawn legs,
+peck, doze, and squat to lay. Each egg hops out, rolls down and lines up along the ground line
+from the heading's left edge; at 18 eggs, one pack, the rooster crows, the row hops in a wave,
+rolls away, and it starts again. The three facts sit on their own strip under the ground line.
+The drawings are in the Egg Crew's hand (bold even ink outline, flat colour, one darker tone).
 
 Rules:
 - Never a price tag, sticker or any price mark on the art. No words in the art at all. The price
   lives in the line under the heading (shop rule 11 checks this).
-- The art is decoration (`aria-hidden`, empty `alt`). The birds and the farm are from old French
-  prints (Charles Jacque, public domain at The Met; `assets/range/SOURCES.txt`): never call them
-  YOLKO's hens or YOLKO's farm, in a caption, alt text or copy.
-- Real art on flat colour only. No fake 3D (soft shadows, gloss, gradients), no clip art, no
-  Egg Crew characters on the site, and no photo or picture box on this screen.
+- The art is decoration (`aria-hidden`, empty `alt`). The hens, rooster and farm are drawings
+  (`assets/farm/SOURCES.txt`): never call them YOLKO's hens or YOLKO's farm, in a caption, alt
+  text or copy.
+- Flat drawings in that one hand only. No hand-coded shapes standing in for drawings, no fake 3D
+  (soft shadows, gloss, gradients), no engravings or collage, no photo or picture box here.
 - This screen is the one place on the shop with motion that runs unasked, because Kanna asked
   for it. It is not a licence for moving decoration anywhere else.
 - Share previews (`og:image`, `twitter:image`) and the JSON-LD images stay the free range photo.
-- On the yolk sun the words under the heading are ink, and Order now is `.btn-ink`.
 
 How it holds together:
-- In the page the land comes before the words, so the words always paint in front of it; the
-  sun sits behind both (`z-index: -1` inside `.hero-rise`, whose `clip-path` cuts the sun off at
-  the horizon). The heading and its two small scripts stay together, as the ad landing test needs.
-- Every picture is in `index.html` and placed by the stylesheet, so with no script, or with
-  reduced motion, the scene is a still (reduced motion keeps a few eggs on the ground, and the sun
-  does not rise). `range.js` only moves things, pauses while the tab is hidden or the strip is off
-  screen, and reads how far the hens may walk from `--walk-lo` / `--walk-hi` on `.hero-land`.
-- Computers (from 901px): the land is pinned to the bottom of `.hero-rise`; `--gap` is the clear
-  ground under the buttons and the hens are sized to walk under them (`--hen`). The hens keep left
-  of the farm. The farm shrinks with the window (`min(84%, 16vw)`) so it never meets the buttons.
-- Phones and upright tablets: the land sits under the buttons and the hens share the whole width,
-  so the farm is drawn at half strength for the hens to read in front of it, and the nest is left
-  out. The horizon rests just above the bottom of the first screen (`svh`, which holds still
-  while the browser's bars slide away). On a short phone (iPhone SE, mini) the heading, gaps,
-  buttons and hens each give up a little height so the eggs stay on the first screen.
-- The pictures are `assets/range/*.webp` (cream-filled cut-outs, so one piece can pass in front of
-  another). The scans and the script that cuts them out are in the project files, not the repo.
+- `index.html` holds one empty box, `<div class="farm" data-farm aria-hidden="true">`, first
+  inside `.hero-copy`, so the words always paint in front of it. `farm.js` (no library) waits for
+  every drawing to load, then builds and moves the scene; with no script the first screen is just
+  the words on cream. The heading and its two small scripts stay together, as the ad landing test
+  needs.
+- `farm.js` measures the heading, the line under it and the buttons, then fits the hill, the
+  hens' size and where they may walk around them (`measure()`), so every ad heading works. In a
+  short window the hill starts further right to stay clear of the buttons. It rebuilds when the
+  width changes.
+- A hen is a body picture (one per pose, legs cut off) on two drawn "rubber hose" legs that end
+  in sneaker pictures: feet stay planted while she walks, and she only stops on a footfall. The
+  numbers in `M` and `SHOE` at the top of `farm.js` are each drawing's hips, leg gap and size;
+  they belong to the pictures, so change both together.
+- Reduced motion gives a still scene with six eggs in the row. The loop pauses while the tab is
+  hidden or the first screen is off screen.
+- Phones and upright tablets (to 900px): the farm fills the first screen behind the words, the
+  two buttons sit side by side on the hill, the egg row runs along the bottom under them, and the
+  facts follow below the fold. From 600px a third hen joins.
+- The pictures are `assets/farm/*.webp` (about 430 KB in all, loaded after the words). The
+  source drawings and the scripts that cut them up are in the project files, not the repo.
 
-Measure after touching it: the heading takes at most three lines for every ad landing, and the
-horizon is on the first screen, from 320 by 568 up to 430 by 739; then look at 600 to 834 wide
-upright, 901 by 700, 1024 by 768, 1024 by 1290, 1440 by 900 and 1920 by 1080, and once with
-reduced motion and once with scripts off.
+Measure after touching it: from 320 by 568 up to 430 by 932 the egg row is on the first screen
+and the button words fit; then look at 600 to 820 wide upright, 900 by 700, 1024 by 768, 1024 by
+1366, 1100 by 600, 1440 by 900, 1920 by 1080 and 2560 by 1440, each of the four ad headings, and
+once with reduced motion and once with scripts off. Let it run to 18 eggs once.
 
 ### Order section: "Big yolk" (13 Nov 2026)
 Kanna called the old order card "old style and cluttered", picked this from three drawn

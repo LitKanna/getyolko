@@ -4126,325 +4126,289 @@ body:has(> main > .notfound) > main {
   }
 }
 
-/* ---------- Home page first screen: "the range" (1 Dec 2026) ----------
-   Kanna asked for art on the page itself in place of the photo, then for the hens to move, a
-   farm, and eggs on screen. The words are centred over a flat yolk sun that comes up once, and
-   along the horizon a strip of land holds cut-outs from 1850s wood engravings (public domain,
-   assets/range/SOURCES.txt) that range.js moves. Home page only (.hero-range): every other
-   page keeps its photo. No price mark goes on the art, ever (AGENTS.md). */
-.hero-range {
-  --h1: clamp(2.75rem, min(6.6vw, 13 * var(--vvh)), 6rem);
-  /* The sun's radius. In a tall, narrow window it grows with the height, so its middle stays
-     at or under the horizon and it reads as a sun coming up, not a ball */
-  --sun: max(39vw, 50 * var(--vvh) + 4rem);
-  /* --gap is the clear ground between the buttons and the horizon; the hens are sized to
-     walk under the buttons */
-  --gap: clamp(5rem, 15 * var(--vvh), 8.5rem);
-  --hen: calc(var(--gap) * 0.82);
-  --egg-w: calc(var(--hen) * 0.2);
+/* ---------- Home page first screen: the farm (1 Dec 2026) ----------
+   A moving picture drawn on the page itself, in place of the photo box: a yolk hill, a barn and a
+   windmill on the skyline, hens that walk, peck and lay, and a row of eggs along the bottom line.
+   farm.js builds and moves it from the flat drawings in assets/farm/. Home page only (.hero-farm):
+   every other page keeps the plain .hero. Decoration only: no words and no price mark on the art. */
+.hero-farm {
+  --farm-line: clamp(3px, 0.3vw, 5px);
+  --facts-h: 4.25rem;
   position: relative;
   align-items: stretch;
+  padding: 0;
   overflow: hidden;
   overflow: clip;
-  padding-bottom: 0;
 }
 
-.hero-range .hero-grid {
-  grid-template-columns: minmax(0, 1fr);
+/* The words fill the first screen top to bottom: heading, line and buttons from the top, and the
+   three facts on their own strip under the picture's ground line. */
+.hero-farm .hero-grid {
+  display: flex;
+  flex: 0 0 auto;
   align-items: stretch;
 }
 
-.hero-range .hero-copy {
-  display: flex;
-  align-items: stretch;
-  text-align: center;
+.hero-farm .hero-copy {
+  flex: 1 1 auto;
+  padding-top: clamp(1.5rem, 9 * var(--vvh), 5.5rem);
 }
 
-/* From the top of the first screen down to the horizon, with the words in the middle of it.
-   The clip cuts the sun off at the horizon and makes this the one layer the sun (behind), the
-   land and the words (in front, they come later in the page) stack in. */
-.hero-rise {
+.hero-farm .hero-copy > :not(.farm) {
   position: relative;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  padding-bottom: var(--gap);
-  clip-path: inset(-100vh -100vw 0 -100vw);
+  z-index: 1;
 }
 
-.hero-words > * {
-  position: relative;
+.hero-farm h1,
+.hero-farm .hero-sub,
+.hero-farm .hero-cta {
+  max-width: min(47%, 41rem);
 }
 
-.hero-range .hero-words > * {
-  margin-inline: auto;
-}
-
-.hero-range h1 {
-  max-width: 17ch;
-  font-size: var(--h1);
-  text-wrap: balance;
-}
-
-/* The sun hangs from the heading, part way up its last line, so the heading sits on its rim */
-.hero-range h1::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: calc(100% - 0.6 * var(--h1));
-  left: 50%;
-  width: calc(2 * var(--sun));
-  height: calc(2 * var(--sun));
-  border-radius: 50%;
-  background: var(--yolk);
-  transform: translateX(-50%);
-  animation: range-sun 2.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  pointer-events: none;
-}
-
-@keyframes range-sun {
-  from { transform: translateX(-50%) translateY(40%); }
-}
-
-/* On the sun the words are ink, and Order now is the ink button (a yolk one would vanish) */
-.hero-range .hero-sub {
-  max-width: 44ch;
-  color: var(--ink);
-}
-
-.hero-range .hero-cta {
-  justify-content: center;
-}
-
-.hero-range .hero-facts {
-  justify-content: center;
-  margin: 0;
-  padding: clamp(1rem, 2.6 * var(--vvh), 1.5rem) 0 clamp(1.25rem, 3.4 * var(--vvh), 2rem);
+.hero-farm .hero-facts {
+  flex-wrap: nowrap;
+  align-items: center;
+  align-self: flex-start;
+  height: var(--facts-h);
+  margin-top: auto;
+  padding-top: 0;
   border-top: 0;
+  white-space: nowrap;
 }
 
-/* The land: the full width of the screen, its foot on the horizon line. --walk-lo and
-   --walk-hi say how far along it the hens may walk (range.js reads them). */
-.hero-land {
-  --walk-lo: 0.3;
-  --walk-hi: 0.69;
+.farm {
   position: absolute;
-  bottom: 0;
-  left: calc(50% - 50vw);
-  width: 100vw;
-  height: clamp(11rem, 34 * var(--vvh), 17rem);
+  inset: 0 0 var(--facts-h);
+  z-index: 0;
+  overflow: hidden;
+  border-bottom: var(--farm-line) solid var(--ink);
   pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
-.hl-line {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  background: var(--ink);
-}
-
-/* Each piece stands on the line at --x (a percentage of the land); --fx: -1 turns it round */
-.hl-piece,
-.hl-bird {
-  position: absolute;
-  bottom: 0;
-  left: calc(var(--x) * 1%);
-  width: auto;
+.farm img {
   max-width: none;
-  transform: translateX(-50%) scaleX(var(--fx, 1));
-  transform-origin: 50% 100%;
 }
 
-.hl-farm {
-  --x: 85;
-  height: min(84%, 16vw);
-}
-
-.hl-nest {
-  --x: 25.5;
-  height: calc(var(--hen) * 0.6);
-}
-
-.hl-cock {
-  --x: 13;
-  height: calc(var(--hen) * 1.36);
-}
-
-.hl-hen {
-  height: var(--hen);
-}
-
-.hl-hen-1 {
-  --x: 40;
-  --fx: -1;
-}
-
-.hl-hen-2 {
-  --x: 62;
-  --fx: -1;
-}
-
-.hl-eggs {
+.farm-sky,
+.farm-back,
+.farm-stage {
   position: absolute;
   inset: 0;
 }
 
-/* Once range.js is moving the birds it places them itself */
-.hero-land.is-live .hl-bird {
+.farm-sky > *,
+.farm-back > *,
+.farm-stage > * {
+  position: absolute;
+}
+
+.farm-hill {
+  position: absolute;
+  border: var(--farm-line) solid var(--ink);
+  border-radius: 50%;
+  background: var(--yolk);
+}
+
+.farm-wheel img {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: farm-spin 8s linear infinite;
+}
+
+.farm-cloud {
+  height: auto;
+  animation: farm-drift 48s ease-in-out infinite alternate;
+}
+
+/* The opening: the hill comes up, then the farm stands up from behind it */
+.farm.is-in .farm-hill,
+.farm.is-in .farm-back,
+.farm.is-in .farm-stage {
+  animation: farm-rise 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+}
+
+.farm.is-in .farm-piece,
+.farm.is-in .farm-wheel {
+  animation: farm-pop 0.62s cubic-bezier(0.3, 1.45, 0.5, 1) both;
+  animation-delay: var(--d, 0.3s);
+}
+
+.farm.is-still *,
+.farm.is-still .farm-hill {
+  animation: none !important;
+}
+
+.farm.is-asleep * {
+  animation-play-state: paused !important;
+}
+
+@keyframes farm-rise {
+  from { transform: translateY(42vh); }
+  to { transform: none; }
+}
+
+@keyframes farm-pop {
+  from { transform: translateY(108%); }
+  to { transform: none; }
+}
+
+@keyframes farm-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes farm-drift {
+  from { transform: translateX(-9%); }
+  to { transform: translateX(12%); }
+}
+
+/* A hen: a body picture on two drawn legs that end in sneaker pictures. farm.js sets every transform. */
+.fa,
+.fa-in,
+.fa-body {
+  position: absolute;
   left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.fa {
   will-change: transform;
 }
 
-.hl-egg {
+.fa-legs {
   position: absolute;
-  bottom: 2px;
+  left: -600px;
+  top: -700px;
+  width: 1200px;
+  max-width: none;
+  height: 800px;
+  overflow: visible;
+}
+
+.fa-shoe {
+  position: absolute;
   left: 0;
-  width: var(--egg-w);
-  height: calc(var(--egg-w) * 0.75);
-  margin-left: calc(var(--egg-w) * -0.5);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Cpath d='M2.8 15.8C2.8 8.4 10.6 3 20 3c9.6 0 17.2 6 17.2 12.6 0 6.8-7.6 12-17.2 12-9.4 0-17.2-4.6-17.2-11.8z' fill='%23faf7f0' stroke='%2314120e' stroke-width='2.1'/%3E%3Cpath d='M8 20.6c3.4 3.3 9 4.8 15.6 4M11.5 19.7c3 2.2 7.4 3.1 12.4 2.5M15.5 18.9c2.3 1.2 5.2 1.6 8.3 1.3' fill='none' stroke='%2314120e' stroke-width='.9' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-  transform: rotate(var(--t, 0deg)) scaleX(var(--f, 1));
-  transform-origin: 50% 86%;
-  animation: range-egg-in 1.3s 0.5s both;
+  top: 0;
+  transform-origin: 112px 52px;
 }
 
-/* A laid egg rocks and settles; a nest egg rolls out from under the sitting hen */
-.hl-egg-still {
-  animation: none;
+.fa-pose {
+  position: absolute;
 }
 
-.hl-egg-nest {
-  animation: range-egg-out 1s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+.fa-shadow,
+.farm-egg-shadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  background: rgba(20, 18, 14, 0.14);
 }
 
-@keyframes range-egg-in {
-  0% { transform: rotate(calc(var(--t) - 16deg)) scaleX(var(--f)); }
-  24% { transform: rotate(calc(var(--t) + 11deg)) scaleX(var(--f)); }
-  48% { transform: rotate(calc(var(--t) - 7deg)) scaleX(var(--f)); }
-  72% { transform: rotate(calc(var(--t) + 3.5deg)) scaleX(var(--f)); }
-  100% { transform: rotate(var(--t)) scaleX(var(--f)); }
+.fa-shadow {
+  width: 100px;
+  height: 100px;
 }
 
-@keyframes range-egg-out {
-  from { transform: translateX(calc(var(--egg-w) * 2.4)) rotate(calc(var(--t) + 170deg)) scaleX(var(--f)); }
-  to { transform: translateX(0) rotate(var(--t)) scaleX(var(--f)); }
+.farm-egg-shadow {
+  width: 20px;
+  height: 5px;
 }
 
-/* Phones and upright tablets: the land sits under the buttons, the hens share the whole
-   width, and the farm is drawn at half strength so the hens read in front of it. */
+.farm-egg {
+  left: 0;
+  top: 0;
+  z-index: 90;
+  will-change: transform;
+}
+
+.farm-egg-shadow {
+  z-index: 89;
+}
+
 @media (max-width: 900px) {
-  .hero-range {
-    --h1: clamp(2.75rem, 12.6vw, 3.5rem);
-    --sun: 135vw;
-    --hen: min(18vw, 7.5rem);
-    padding-top: 0.75rem;
+  /* A phone's first screen, top to bottom: heading and line, the hill with the hens, the two
+     buttons on the hill, and the row of eggs on the bottom line. The facts follow below it. */
+  .hero-farm {
+    --egg-h: calc((100vw - 2rem) / 13.54);
+    min-height: calc(var(--frame-h) - var(--topbar-h) - var(--announce-h) + var(--facts-h));
+    padding: 0;
   }
 
-  .hero-range h1 {
-    max-width: 12ch;
+  .hero-farm .hero-grid {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
-  /* The horizon sits just above the bottom of the first screen (svh, so it holds still while
-     the browser's bars slide away) */
-  .hero-rise {
-    min-height: calc(100svh - var(--topbar-h) - var(--announce-h) - 1.75rem);
-    padding-bottom: 0;
+  .hero-farm h1 {
+    margin-top: 1.25rem;
   }
 
-  .hero-words {
-    margin-block: auto;
+  .hero-farm h1,
+  .hero-farm .hero-sub,
+  .hero-farm .hero-cta {
+    max-width: none;
   }
 
-  .hero-land {
-    --walk-lo: 0.33;
-    --walk-hi: 0.93;
-    position: relative;
-    left: auto;
-    flex: none;
-    order: 1;
-    align-self: center;
-    height: calc(var(--hen) * 1.667);
-    margin-top: 0.75rem;
+  .hero-farm .hero-sub {
+    max-width: 34ch;
+    margin-bottom: clamp(5.5rem, 20 * var(--vvh), 9.5rem);
   }
 
-  .hl-farm {
-    --x: 73;
-    height: 96%;
-    opacity: 0.5;
+  .hero-farm .hero-cta {
+    flex-wrap: nowrap;
+    width: 100%;
+    margin-top: auto;
+    margin-bottom: calc(var(--egg-h) + 0.875rem);
   }
 
-  .hl-nest {
-    display: none;
+  .hero-farm .hero-cta .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 0.5rem;
+    white-space: nowrap;
   }
 
-  .hl-cock {
-    --x: 12;
+  .hero-farm .hero-facts {
+    flex-wrap: wrap;
+    align-self: stretch;
+    align-content: center;
+    margin-top: 0;
+    white-space: normal;
   }
 
-  .hero-range .hero-facts {
-    gap: 0.5rem 1.25rem;
-    padding: 1.25rem 0 1.75rem;
-  }
-}
-
-/* Narrowest phones (320px): a smaller heading, so it still takes three lines */
-@media (max-width: 350px) {
-  .hero-range {
-    --h1: clamp(2.25rem, 11.6vw, 2.75rem);
-  }
-}
-
-/* Short phones (an iPhone SE or mini): the heading, the gaps, the buttons and the hens give up
-   a little height each, so the horizon and its eggs still sit on the first screen. Worked out
-   from svh, which holds still while the browser's bars slide away. On an iPhone 13 (390 by
-   664) every size here comes out as it is above. */
-@supports (height: 1svh) {
-  @media (max-width: 900px) {
-    .hero-range {
-      --h1: clamp(2.25rem, min(12.6vw, 7.4svh), 3.5rem);
-      --hen: min(18vw, 7.5rem, 10.4svh);
-      padding-top: clamp(0.5rem, 1.8svh, 0.75rem);
-    }
-
-    .hero-range .hero-sub {
-      margin-top: clamp(0.75rem, 2.4svh, 1rem);
-      font-size: clamp(0.9375rem, 2.56svh, clamp(1.0625rem, 0.5vw + 0.875rem, 1.3125rem));
-    }
-
-    .hero-range .hero-cta {
-      gap: clamp(0.5rem, 1.8svh, 0.75rem);
-      margin-top: clamp(1rem, 4.8svh, 2rem);
-    }
-
-    .hero-range .hero-cta .btn {
-      min-height: clamp(2.75rem, 14.2svh - 2.156rem, 3.75rem);
-    }
-
-    .hero-land {
-      margin-top: clamp(0.5rem, 1.8svh, 0.75rem);
-    }
-  }
-
-  @media (max-width: 350px) {
-    .hero-range {
-      --h1: clamp(2.25rem, min(11.6vw, 7.4svh), 2.75rem);
-    }
-  }
-
-  /* Upright tablets have room to spare under the buttons, so the hens stand taller */
-  @media (min-width: 600px) and (max-width: 900px) {
-    .hero-range {
-      --hen: min(16vw, 9.5rem, 14svh);
+  @supports (height: 1svh) {
+    .hero-farm {
+      min-height: calc(100svh - var(--topbar-h) - var(--announce-h) + var(--facts-h));
     }
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hero-range h1::after,
-  .hl-egg {
-    animation: none;
+@media (max-width: 640px) {
+  .hero-farm {
+    --facts-h: 8.75rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .hero-farm .hero-cta .btn {
+    width: auto;
+    font-size: 0.9375rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .hero-farm .hero-cta {
+    gap: 0.5rem;
+  }
+
+  .hero-farm .hero-cta .btn {
+    padding: 0 0.25rem;
+    font-size: 0.8125rem;
   }
 }

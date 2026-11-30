@@ -626,71 +626,59 @@
   </header>
 
   <main id="top">
-    <section class="hero hero-range">
+    <section class="hero hero-farm">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <div class="hero-rise">
-            <!-- The range (1 Dec 2026): decoration only, moved by range.js. Cut-outs from 1850s wood
-                 engravings (assets/range/SOURCES.txt). They are not YOLKO's hens or YOLKO's farm, so
-                 nothing may caption them as such, and no price mark ever goes on the art. The land
-                 comes before the words so the words always paint in front of it. -->
-            <div class="hero-land" aria-hidden="true">
-              <img class="hl-piece hl-farm" src="assets/range/farm-699.webp?v=1" srcset="assets/range/farm-524.webp?v=1 524w, assets/range/farm-699.webp?v=1 699w" sizes="(max-width: 900px) 42vw, 23vw" width="699" height="480" alt="" decoding="async">
-              <div class="hl-eggs"></div>
-              <img class="hl-piece hl-nest" src="assets/range/nest.webp?v=1" width="240" height="150" alt="" loading="lazy" decoding="async">
-              <img class="hl-bird hl-cock" src="assets/range/cock.webp?v=1" width="236" height="320" alt="" data-face="1" decoding="async">
-              <img class="hl-bird hl-hen hl-hen-1" src="assets/range/hen-1.webp?v=1" width="188" height="240" alt="" data-face="-1" decoding="async">
-              <img class="hl-bird hl-hen hl-hen-2" src="assets/range/hen-2.webp?v=1" width="243" height="240" alt="" data-face="1" decoding="async">
-              <i class="hl-line"></i>
-            </div>
-            <div class="hero-words">
-              <h1 id="hero-title">Free range eggs delivered across Sydney</h1>
-              <script>
-              /* A visitor from an ad lands on the ad's own promise. Keyed on the ad's campaign name,
-                 which the visit log keeps for the whole session. A suburb named here must be on the
-                 delivery list; a heading must keep to three lines on a phone. `sub` replaces the line
-                 under the heading when the heading already says what that line says. Since 30 Nov 2026
-                 the shop sells free range 18 packs only, so every entry starts on one pack. */
-              (function () {
-                var AD_LANDINGS = {
-                  "surry-hills-test": { suburb: "Surry Hills", bundle: "fr1000x18-1", place: ["Surry Hills", "2010"] },
-                  "never-run-out": { title: "Eggs at your door every Saturday", bundle: "fr1000x18-1", place: ["Surry Hills", "2010"] },
-                  "more-egg": { title: "1\u00a0kg of free range eggs for $12", sub: "18 free range eggs in a pack. We bring them to your door on Saturday morning, $5 flat.", bundle: "fr1000x18-1", place: ["Surry Hills", "2010"] },
-                  "free-range": { title: "Free range eggs at your door", bundle: "fr1000x18-2" }
-                };
-                try {
-                  var q = new URLSearchParams(location.search);
-                  var campaign = q.get("utm_campaign");
-                  /* A link that names its own source is a new arrival, so the earlier ad no longer counts. */
-                  if (!campaign && !q.get("utm_source") && !q.get("src")) campaign = (JSON.parse(sessionStorage.getItem("yolko_attr") || "null") || {}).utm_campaign;
-                  campaign = String(campaign || "").toLowerCase();
-                  if (!Object.prototype.hasOwnProperty.call(AD_LANDINGS, campaign)) return;
-                  var land = AD_LANDINGS[campaign];
-                  var h = document.getElementById("hero-title");
-                  h.textContent = land.suburb ? "Free range eggs delivered to " + land.suburb : land.title;
-                  if (land.sub) h.setAttribute("data-sub", land.sub);
-                  /* The form starts on the pack the ad sells (app.js reads these). */
-                  var root = document.documentElement;
-                  if (land.bundle) root.setAttribute("data-ad-bundle", land.bundle);
-                  if (land.place) { root.setAttribute("data-ad-suburb", land.place[0]); root.setAttribute("data-ad-postcode", land.place[1]); }
-                } catch (e) {}
-              })();
-              </script>
-              <p class="hero-sub">18 free range eggs, 1&nbsp;kg a pack, for <strong data-price="fr1000x18-1">$12</strong>. We bring them to your door on Saturday morning, $5 flat.</p>
-              <script>
-              (function () {
-                try {
-                  var sub = document.getElementById("hero-title").getAttribute("data-sub");
-                  if (sub) document.querySelector(".hero-sub").innerHTML = sub;
-                } catch (e) {}
-              })();
-              </script>
+          <!-- The farm (1 Dec 2026): decoration only, built and moved by farm.js from the flat drawings
+               in assets/farm/. They are not YOLKO's hens or YOLKO's farm, so nothing may caption them
+               as such, and no words and no price mark ever go on the art. It comes before the words so
+               the words always paint in front of it; on a phone the buttons sit on its hill. -->
+          <div class="farm" data-farm aria-hidden="true"></div>
+          <h1 id="hero-title">Free range eggs delivered across Sydney</h1>
+          <script>
+          /* A visitor from an ad lands on the ad's own promise. Keyed on the ad's campaign name,
+             which the visit log keeps for the whole session. A suburb named here must be on the
+             delivery list; a heading must keep to three lines on a phone. `sub` replaces the line
+             under the heading when the heading already says what that line says. Since 30 Nov 2026
+             the shop sells free range 18 packs only, so every entry starts on one pack. */
+          (function () {
+            var AD_LANDINGS = {
+              "surry-hills-test": { suburb: "Surry Hills", bundle: "fr1000x18-1", place: ["Surry Hills", "2010"] },
+              "never-run-out": { title: "Eggs at your door every Saturday", bundle: "fr1000x18-1", place: ["Surry Hills", "2010"] },
+              "more-egg": { title: "1\u00a0kg of free range eggs for $12", sub: "18 free range eggs in a pack. We bring them to your door on Saturday morning, $5 flat.", bundle: "fr1000x18-1", place: ["Surry Hills", "2010"] },
+              "free-range": { title: "Free range eggs at your door", bundle: "fr1000x18-2" }
+            };
+            try {
+              var q = new URLSearchParams(location.search);
+              var campaign = q.get("utm_campaign");
+              /* A link that names its own source is a new arrival, so the earlier ad no longer counts. */
+              if (!campaign && !q.get("utm_source") && !q.get("src")) campaign = (JSON.parse(sessionStorage.getItem("yolko_attr") || "null") || {}).utm_campaign;
+              campaign = String(campaign || "").toLowerCase();
+              if (!Object.prototype.hasOwnProperty.call(AD_LANDINGS, campaign)) return;
+              var land = AD_LANDINGS[campaign];
+              var h = document.getElementById("hero-title");
+              h.textContent = land.suburb ? "Free range eggs delivered to " + land.suburb : land.title;
+              if (land.sub) h.setAttribute("data-sub", land.sub);
+              /* The form starts on the pack the ad sells (app.js reads these). */
+              var root = document.documentElement;
+              if (land.bundle) root.setAttribute("data-ad-bundle", land.bundle);
+              if (land.place) { root.setAttribute("data-ad-suburb", land.place[0]); root.setAttribute("data-ad-postcode", land.place[1]); }
+            } catch (e) {}
+          })();
+          </script>
+          <p class="hero-sub">18 free range eggs, 1&nbsp;kg a pack, for <strong data-price="fr1000x18-1">$12</strong>. We bring them to your door on Saturday morning, $5 flat.</p>
+          <script>
+          (function () {
+            try {
+              var sub = document.getElementById("hero-title").getAttribute("data-sub");
+              if (sub) document.querySelector(".hero-sub").innerHTML = sub;
+            } catch (e) {}
+          })();
+          </script>
 
-              <div class="hero-cta">
-                <a class="btn btn-ink btn-lg" href="#order">Order now</a>
-                <a class="btn btn-ghost btn-lg" href="#areas">Check your suburb</a>
-              </div>
-            </div>
+          <div class="hero-cta">
+            <a class="btn btn-ink btn-lg" href="#order">Order now</a>
+            <a class="btn btn-ghost btn-lg" href="#areas">Check your suburb</a>
           </div>
 
           <ul class="hero-facts">
@@ -1118,7 +1106,7 @@
 
   <script src="track.js?v=4"></script>
   <script src="config.js?v=91"></script>
-  <script src="range.js?v=1"></script>
+  <script src="farm.js?v=1" defer></script>
   <script src="app.js?v=171"></script>
 </body>
 </html>
