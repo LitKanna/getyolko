@@ -68,6 +68,7 @@ const read = (page) => page.evaluate(() => ({
   buy: document.getElementById("buynow-btn").textContent.replace(/\s+/g, " ").trim(),
   eggs: document.getElementById("pick-eggs").textContent,
   heroPrice: document.querySelector(".hero-sub strong").textContent,
+  bar: document.querySelector(".mobile-cta-text").textContent.replace(/\s+/g, " ").trim(),
   text: document.body.innerText,
 }));
 
@@ -88,6 +89,7 @@ try {
   ok(!r.often, "weekly is not offered on free range (only cage trays repeat)");
   ok(/27/.test(r.buy), "Buy now shows $22 plus $5 delivery: " + r.buy);
   ok(r.heroPrice === "$12", "the hero says $12 a pack: " + r.heroPrice);
+  ok(r.bar === "18 free range eggs · $12 Saturday delivery", "the phone order bar keeps its price and says Saturday delivery once: " + r.bar);
   ok(/free range/i.test(r.faq) && !/Pace Farm|cage/i.test(r.faq), "the FAQ answer is about free range: " + r.faq);
   for (const word of [/Pace Farm/i, /Canobolas/i, /extra.large/i, /\$13\b/, /tray of 30/i, /Weekly orders/]) {
     ok(!word.test(r.text), "the page never says " + word);
