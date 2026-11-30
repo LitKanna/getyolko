@@ -33,6 +33,13 @@ export const VARIETIES = [
 
 export const VARIETY = Object.fromEntries(VARIETIES.map((v) => [v.id, v]));
 
+/**
+ * Kanna can take the main cage tray off the shop (Kanna, 30 Nov 2026: "completely hide 30-pack
+ * eggs, and then completely move to 1 kg eggs"). settings.mainOff hides it from the shop and stops
+ * it being bought; its prices stay saved, so turning it back on in Admin restores it as it was.
+ */
+export const mainOff = (settings) => settings?.mainOff === true;
+
 export function weightText(g) {
   return g >= 1000 ? `${String(g / 1000).replace(/\.?0+$/, "")}kg` : `${g}g`;
 }
@@ -136,6 +143,7 @@ export function stockProblem(settings, key, quantity) {
   const b = BUNDLES[key];
   if (!b) return { code: "bundle", error: "invalid order" };
   const v = VARIETY[b.variety];
+  if (v.main && mainOff(settings)) return { code: "not_sold", error: "Cage egg trays aren't on sale this week." };
   if (!(Number(settings.prices?.[key]) > 0)) {
     return { code: "not_sold", error: `${varietyName(v)} ${v.format === "dozen" ? "dozens" : unitNoun(v, 2)} aren't on sale this week.` };
   }
@@ -170,6 +178,7 @@ export function shopView(settings) {
   const out = [];
   for (const v of VARIETIES) {
     const left = stockOf(settings, v.id);
+    if (v.main && mainOff(settings)) continue;
     if (!v.main && left <= 0) continue;
     const options = bundlesOf(v.id)
       .map((k) => BUNDLES[k])

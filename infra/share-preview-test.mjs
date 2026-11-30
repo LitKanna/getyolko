@@ -14,7 +14,7 @@ const pages = fs.readdirSync(root).filter((f) => f.endsWith(".html") && /og:imag
 ok(pages.includes("index.html") && pages.length >= 16, "the homepage and the built pages are here");
 
 // 1. The share picture: one photo on every page, and small enough for WhatsApp to draw it.
-const image = shareImage(13);
+const image = shareImage();
 const file = path.join(root, new URL(image).pathname);
 ok(fs.existsSync(file), "the share picture is on disk");
 const jpg = fs.readFileSync(file);
@@ -64,23 +64,23 @@ for (const ua of [
 ]) ok(!isLinkPreviewAgent(ua), `gets the shop: ${String(ua).slice(0, 30)}`);
 
 // 4. What the card says.
-const card = referralCard({ code: "FRESH5", trayPrice: 13, deliveryFee: SITE_DELIVERY_FEE });
+const card = referralCard({ code: "FRESH5", packPrice: 12, deliveryFee: SITE_DELIVERY_FEE });
 ok(card.title === "Your first egg delivery is free | YOLKO", "card title");
 ok(card.description.includes("$5 delivery is free on your first order"), "the card says what the link gives");
-ok(card.description.includes("$13") && card.description.includes("cage eggs"), "the card names the price and the eggs plainly");
+ok(card.description.includes("$12") && card.description.includes("free range eggs"), "the card names the price and the eggs plainly");
 ok(card.description.includes("Order by Thursday night"), "the card gives the cutoff");
 ok(!/[!—–]|cheapest/i.test(card.title + card.description), "the card keeps the brand voice");
 ok(card.html.includes('<meta property="og:url" content="https://getyolko.com/r/FRESH5">'), "the card belongs to the share link");
 ok(card.html.includes(`<meta property="og:image" content="${image}">`), "the card shows the share picture");
 ok(card.html.includes('<meta name="robots" content="noindex">'), "the card page is not for search engines");
-ok(!referralCard({ code: 'A"><b>', trayPrice: 13, deliveryFee: 5 }).html.includes("<b>"), "a code cannot break out of the card page");
+ok(!referralCard({ code: 'A"><b>', packPrice: 12, deliveryFee: 5 }).html.includes("<b>"), "a code cannot break out of the card page");
 
 // 5. The Worker's side: only for a link-reading app, and only for a code that gives the free delivery.
 const i = worker.indexOf("async function shareLinkCard(");
 const j = worker.indexOf("\n}\n", i);
 ok(i > 0 && j > i, "shareLinkCard is in the Worker");
 const kv = { "ref:code:ABCDEF": JSON.stringify({ phone: "0400000000", name: "Sam" }) };
-let tray = 13;
+let pack = 12;
 const shareLinkCard = new Function(
   "isLinkPreviewAgent", "referralCard", "cleanRefCode", "HOUSE_REF_CODES", "refCodeKey", "getSettings", "SITE_DELIVERY_FEE",
   `${worker.slice(i, j + 2)}\nreturn shareLinkCard;`
@@ -90,7 +90,7 @@ const shareLinkCard = new Function(
   (c) => (/^[A-HJKMNP-Z2-9]{6}$/.test(String(c || "").trim().toUpperCase()) ? String(c).trim().toUpperCase() : null),
   new Set(["FRESH5"]),
   (c) => `ref:code:${c}`,
-  async () => ({ prices: { tray1: tray } }),
+  async () => ({ prices: { "fr1000x18-1": pack } }),
   SITE_DELIVERY_FEE
 );
 const env = { DATA: { get: async (k) => kv[k] ?? null } };
@@ -107,7 +107,7 @@ ok((await shareLinkCard(req(FB), env, "ZZZZZZ")) === null, "a code nobody owns g
 ok((await shareLinkCard(req(FB), env, "nope")) === null, "a broken code gets the shop");
 ok((await shareLinkCard(req("Mozilla/5.0 Chrome/126 Safari/537.36"), env, "FRESH5")) === null, "a person gets the shop");
 ok((await shareLinkCard(req(""), env, "FRESH5")) === null, "no user agent gets the shop");
-tray = 0;
-ok((await shareLinkCard(req(FB), env, "FRESH5")) === null, "no card when the tray is not for sale");
+pack = 0;
+ok((await shareLinkCard(req(FB), env, "FRESH5")) === null, "no card when the free range pack is not for sale");
 
 if (!process.exitCode) console.log("share preview: all checks passed");

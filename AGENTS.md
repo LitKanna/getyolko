@@ -91,7 +91,8 @@ Round 5 (build 257), three things Kanna asked for on 15 Nov 2026:
 
 Page pictures (Kanna, 15 Nov 2026). Kanna did not want the chalk tray photo on every screen, so
 the Delivery page, the Suburbs page with its suburb pages, and the Bulk eggs page each show
-their own photograph in the hero. The homepage and the egg prices page keep the chalk photo.
+their own photograph in the hero. Since 30 Nov 2026 the homepage, and any page without its own
+picture, shows the free range photo (see "Free range only" below); the egg prices page keeps its tray photo.
 - The three are REAL photographs, all public domain (CC0), each picked for what its page is
   about: a tray of brown eggs up close (`delivery`), Sydney's western suburbs from the air at
   dusk (`suburbs`), a café table seen from above with two omelettes, bread and coffee
@@ -111,7 +112,7 @@ their own photograph in the hero. The homepage and the egg prices page keep the 
 - In `infra/build-pages.mjs`, `heroSection({ picture })` shows a page picture and
   `page({ hero })` preloads it; both take a name from `PICTURES`, which also holds the alt
   text. Bump `PIC_V` when a picture changes. Share previews (`og:image`) and the JSON-LD
-  images stay the chalk photo.
+  images are the free range photo (`FR_PIC_V`, and `SHARE_IMG_V` in `share-preview.mjs`).
 - Rules for any new one: a real photograph free for a shop to use (CC0), no other brand, no
   farm or hens, no faces, no readable lettering, trays rather than cartons, and it must still
   read at 335 px wide on a phone.
@@ -136,18 +137,18 @@ one. A code that no longer exists shows nothing at all.
 
 Ad landing (23 Nov 2026). A visitor from an ad lands on the ad's own promise: the homepage
 heading changes by the link's `utm_campaign`, from the list `AD_LANDINGS` in the script right
-after `#hero-title` in `index.html`. `surry-hills-test` reads "Fresh eggs delivered to Surry
-Hills"; `never-run-out` reads "Eggs at your door every Saturday"; `more-egg` reads "1.75 kg of
-eggs for $13", and because that heading says the price, its `sub` takes the price out of the line
-under it. The words swap before the page paints, from the address or from `yolko_attr` in
+after `#hero-title` in `index.html`. `surry-hills-test` reads "Free range eggs delivered to
+Surry Hills"; `never-run-out` reads "Eggs at your door every Saturday"; `more-egg` reads "1 kg of
+free range eggs for $12", and because that heading says the price, its `sub` takes the price out
+of the line under it; `free-range` (the Page posts' link) reads "Free range eggs at your door". The words swap before the page paints, from the address or from `yolko_attr` in
 `sessionStorage` on a later page of the same visit. Nothing else changes, and nobody else sees
 it. A suburb on the list must be one we deliver to; a heading keeps to three lines on a phone
 (`npm run test:ad-landing`, then photograph every screen size). Since 27 Nov each entry may also
-carry `bundle` (the pack the order form starts on, as the ad sells one tray for $13) and `place`
+carry `bundle` (the pack the order form starts on; free range packs only since 30 Nov) and `place`
 (the example suburb and postcode in the address boxes, Surry Hills 2010 for these Surry Hills
 ads). The script puts them on `<html>` as `data-ad-bundle`, `data-ad-suburb` and
 `data-ad-postcode`, and `app.js` reads them; a `b=` in the link still wins. Everyone else starts
-on 2 trays with Strathfield 2135 as before.
+on 2 free range packs with Strathfield 2135 as before.
 
 The shop's own visits (23 Nov 2026). The owner's devices are not visitors and are never logged.
 Three things keep them out, and all three must stay: (1) `track.js` sends nothing from a browser
@@ -174,7 +175,7 @@ yellow is for the logo's yolk, Order / Buy buttons (`.btn-solid`), price highlig
 dots and the closing band; no orange. Rounded cards and pill buttons, a black announcement bar
 with the next Saturday date, and a black footer. Plain, short copy with no jargon. Never change,
 swap or re-crop the site images unless Kanna asks for that picture by name. The hero is the
-chalk-tray photo and stays exactly as it is. The order section shows `assets/brand/order-picture-*`
+free range photo with its yolk price tag (Kanna asked for a new front screen on 30 Nov 2026). The order section shows `assets/brand/order-picture-*`
 (Kanna asked for a new picture there on 13 Nov 2026 and turned down 3D drawings, photo edits,
 made-up photos, logo artwork and illustrations): a real public-domain (CC0) photograph of a fried
 egg on toast, with the YOLKO logo only as a small cream tag in the corner. It is not a photo of
@@ -403,7 +404,9 @@ who already ordered for that Saturday, and everything while `remind:off` is set 
 visit log or Meta pixel can read it, and `app.js` fills the form from `GET /api/reorder?t=`.
 Unsubscribe is `/api/reminders/stop?t=` (GET asks, POST stops, so mail scanners can't unsubscribe).
 
-Tray prices are fixed (Kanna, Nov 2026: $13 one tray, $25 two trays, $72 full box). Admin > Stock &
+Prices are fixed. Free range 18 packs, the only eggs on the shop since 30 Nov 2026: $12 a pack, $22
+two packs, $90 a full box of 9 packs. Cage trays, off the shop, keep $13 one tray, $25 two trays,
+$72 full box (Kanna, Nov 2026). Admin > Stock &
 prices saves exactly what is typed in each field. Nothing derives one tray price from another or from
 "A box of 6 costs you" (that field only changes the profit lines), and the Worker has no special cases
 that rewrite them. Shop, checkout, Stripe and emails all read `settings.prices` from KV.
@@ -787,6 +790,27 @@ repeats, so the Weekly switch hides on free range. Posts link to it with `b=`, e
 not that size (a box link with fewer than 9 packs left), it opens the kind on 2 packs; when the kind
 isn't on sale the form stays on the cage tray and the stock line says "Free range eggs aren't on
 sale this week".
+
+Free range only (Kanna, 30 Nov 2026: "our branding and our business model should be around free
+range eggs only, and only around 1 kg eggs"). The site sells the 18 pack and nothing else:
+- The cage trays are off the shop with `settings.mainOff` (Admin > Stock & prices > the cage tray >
+  "On the shop"). `shopView` leaves them out and `stockProblem` refuses them; their prices stay saved.
+- `index.html` carries `data-lead="fr1000x18"`: `app.js` starts the form on that tray (`homeTray`),
+  keeps the page's free range words when nothing is on sale ("Sold out this week"), turns an old
+  `?b=tray1|tray2|box` link into the same size of free range, and updates only the free range
+  JSON-LD (`applyLeadSeo`, by the `#product-<key>` at the end of each product's `@id`). The chalk
+  price picture and the cage SEO swaps run only when the lead is the cage tray.
+- `infra/build-pages.mjs` writes every page with `PRICE` / `PACKS` for the 18 pack. `WEEKLY` is
+  false because weekly and fortnightly orders only repeat cage trays (`isSubBundle`): the pages then
+  leave out the Prices switch, the "Free on weekly orders" fact (it reads "1,500 hens a hectare",
+  printed on the pack), the footer link and the weekly FAQs. Set it to true once free range repeats.
+- Words: "free range eggs", "18 eggs, 1 kg a pack". Never "extra large" (about 56 g an egg is
+  large), never the farm's name and never the old supplier's. The hero photo is a CC0 bowl of brown
+  eggs, not YOLKO's own: swap it for Kanna's photo of an open pack (label out of shot) when it comes.
+- The share link card (`referralCard`) names the free range pack price from `prices["fr1000x18-1"]`.
+- `npm run check:live` fails if the live homepage lacks $12 / $22 / $90 or "free range", if any page
+  names the supplier or says extra large, or if cage trays are still on the shop.
+
 `npm run test:variety-link` (a real browser, pretend settings; `SHOTS=dir` saves phone and
 computer pictures) checks all of this.
 
@@ -840,7 +864,8 @@ motion. Apple devices get SF Pro; others get the self-hosted Inter.
 push to main, so wait for it to go green before merging.
 
 `infra/shop-rules-test.mjs` (`npm run test:rules`) holds Kanna's standing rules that a script can
-see: fixed prices ($13, $25, $72 a box, $5 delivery; a box is never "$77"), the private mobile never
+see: fixed prices (free range $12, $22, $90 a box; cage $13, $25, $72; $5 delivery; a box is never
+quoted with the delivery added), the private mobile never
 shown, no Sydney Markets address or 2129, no pop-ups on the shop, no "cheapest" claims, plain
 words (no "a real person", never "homes only"), no em dashes, Saturday 6am to 12pm delivery, and
 mail only from orders@getyolko.com. If it goes red, fix the change, not the rule. When Kanna
