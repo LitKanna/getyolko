@@ -4125,3 +4125,290 @@ body:has(> main > .notfound) > main {
     font-size: 0.875rem;
   }
 }
+
+/* ---------- Home page first screen: the farm (1 Dec 2026) ----------
+   A moving picture drawn on the page itself, in place of the photo box: a yolk hill, a barn and a
+   windmill on the skyline, hens that walk, peck and lay, and a row of eggs along the bottom line.
+   farm.js builds and moves it from the flat drawings in assets/farm/. Home page only (.hero-farm):
+   every other page keeps the plain .hero. Decoration only: no words and no price mark on the art. */
+.hero-farm {
+  --farm-line: clamp(3px, 0.3vw, 5px);
+  --facts-h: 4.25rem;
+  position: relative;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* The words fill the first screen top to bottom: heading, line and buttons from the top, and the
+   three facts on their own strip under the picture's ground line. */
+.hero-farm .hero-grid {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+}
+
+.hero-farm .hero-copy {
+  flex: 1 1 auto;
+  padding-top: clamp(1.5rem, 9 * var(--vvh), 5.5rem);
+}
+
+.hero-farm .hero-copy > :not(.farm) {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-farm h1,
+.hero-farm .hero-sub,
+.hero-farm .hero-cta {
+  max-width: min(47%, 41rem);
+}
+
+.hero-farm .hero-facts {
+  flex-wrap: nowrap;
+  align-items: center;
+  align-self: flex-start;
+  height: var(--facts-h);
+  margin-top: auto;
+  padding-top: 0;
+  border-top: 0;
+  white-space: nowrap;
+}
+
+.farm {
+  position: absolute;
+  inset: 0 0 var(--facts-h);
+  z-index: 0;
+  overflow: hidden;
+  border-bottom: var(--farm-line) solid var(--ink);
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.farm img {
+  max-width: none;
+}
+
+.farm-sky,
+.farm-back,
+.farm-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.farm-sky > *,
+.farm-back > *,
+.farm-stage > * {
+  position: absolute;
+}
+
+.farm-hill {
+  position: absolute;
+  border: var(--farm-line) solid var(--ink);
+  border-radius: 50%;
+  background: var(--yolk);
+}
+
+.farm-wheel img {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: farm-spin 8s linear infinite;
+}
+
+.farm-cloud {
+  height: auto;
+  animation: farm-drift 48s ease-in-out infinite alternate;
+}
+
+/* The opening: the hill comes up, then the farm stands up from behind it */
+.farm.is-in .farm-hill,
+.farm.is-in .farm-back,
+.farm.is-in .farm-stage {
+  animation: farm-rise 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+}
+
+.farm.is-in .farm-piece,
+.farm.is-in .farm-wheel {
+  animation: farm-pop 0.62s cubic-bezier(0.3, 1.45, 0.5, 1) both;
+  animation-delay: var(--d, 0.3s);
+}
+
+.farm.is-still *,
+.farm.is-still .farm-hill {
+  animation: none !important;
+}
+
+.farm.is-asleep * {
+  animation-play-state: paused !important;
+}
+
+@keyframes farm-rise {
+  from { transform: translateY(42vh); }
+  to { transform: none; }
+}
+
+@keyframes farm-pop {
+  from { transform: translateY(108%); }
+  to { transform: none; }
+}
+
+@keyframes farm-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes farm-drift {
+  from { transform: translateX(-9%); }
+  to { transform: translateX(12%); }
+}
+
+/* A hen: a body picture on two drawn legs that end in sneaker pictures. farm.js sets every transform. */
+.fa,
+.fa-in,
+.fa-body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.fa {
+  will-change: transform;
+}
+
+.fa-legs {
+  position: absolute;
+  left: -600px;
+  top: -700px;
+  width: 1200px;
+  max-width: none;
+  height: 800px;
+  overflow: visible;
+}
+
+.fa-shoe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 112px 52px;
+}
+
+.fa-pose {
+  position: absolute;
+}
+
+.fa-shadow,
+.farm-egg-shadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  background: rgba(20, 18, 14, 0.14);
+}
+
+.fa-shadow {
+  width: 100px;
+  height: 100px;
+}
+
+.farm-egg-shadow {
+  width: 20px;
+  height: 5px;
+}
+
+.farm-egg {
+  left: 0;
+  top: 0;
+  z-index: 90;
+  will-change: transform;
+}
+
+.farm-egg-shadow {
+  z-index: 89;
+}
+
+@media (max-width: 900px) {
+  /* A phone's first screen, top to bottom: heading and line, the hill with the hens, the two
+     buttons on the hill, and the row of eggs on the bottom line. The facts follow below it. */
+  .hero-farm {
+    --egg-h: calc((100vw - 2rem) / 13.54);
+    min-height: calc(var(--frame-h) - var(--topbar-h) - var(--announce-h) + var(--facts-h));
+    padding: 0;
+  }
+
+  .hero-farm .hero-grid {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hero-farm h1 {
+    margin-top: 1.25rem;
+  }
+
+  .hero-farm h1,
+  .hero-farm .hero-sub,
+  .hero-farm .hero-cta {
+    max-width: none;
+  }
+
+  .hero-farm .hero-sub {
+    max-width: 34ch;
+    margin-bottom: clamp(5.5rem, 20 * var(--vvh), 9.5rem);
+  }
+
+  .hero-farm .hero-cta {
+    flex-wrap: nowrap;
+    width: 100%;
+    margin-top: auto;
+    margin-bottom: calc(var(--egg-h) * 1.45 + 0.5rem);      /* the egg row, and air above it for the hop it does */
+  }
+
+  /* the two buttons share the row by the length of their words, so both keep the same side padding */
+  .hero-farm .hero-cta .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 0.75rem;
+    white-space: nowrap;
+  }
+
+  .hero-farm .hero-facts {
+    flex-wrap: wrap;
+    align-self: stretch;
+    align-content: center;
+    margin-top: 0;
+    white-space: normal;
+  }
+
+  @supports (height: 1svh) {
+    .hero-farm {
+      min-height: calc(100svh - var(--topbar-h) - var(--announce-h) + var(--facts-h));
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-farm {
+    --facts-h: 8.75rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .hero-farm .hero-cta .btn {
+    width: auto;
+    font-size: 0.9375rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .hero-farm .hero-cta {
+    gap: 0.5rem;
+  }
+
+  .hero-farm .hero-cta .btn {
+    padding: 0 0.5rem;
+  }
+}

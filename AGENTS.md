@@ -91,8 +91,9 @@ Round 5 (build 257), three things Kanna asked for on 15 Nov 2026:
 
 Page pictures (Kanna, 15 Nov 2026). Kanna did not want the chalk tray photo on every screen, so
 the Delivery page, the Suburbs page with its suburb pages, and the Bulk eggs page each show
-their own photograph in the hero. Since 30 Nov 2026 the homepage, and any page without its own
-picture, shows the free range photo (see "Free range only" below); the egg prices page keeps its tray photo.
+their own photograph in the hero. Since 30 Nov 2026 any page without its own picture shows the
+free range photo (see "Free range only" below); the egg prices page keeps its tray photo. The
+homepage has no photo on its first screen (see "Home page first screen").
 - The three are REAL photographs, all public domain (CC0), each picked for what its page is
   about: a tray of brown eggs up close (`delivery`), Sydney's western suburbs from the air at
   dusk (`suburbs`), a café table seen from above with two omelettes, bread and coffee
@@ -174,14 +175,85 @@ ink `#14120e`, muted `#6b675e`, yolk `#ffd32a`, green `#1f7a4d` only for the sto
 yellow is for the logo's yolk, Order / Buy buttons (`.btn-solid`), price highlights, the timeline
 dots and the closing band; no orange. Rounded cards and pill buttons, a black announcement bar
 with the next Saturday date, and a black footer. Plain, short copy with no jargon. Never change,
-swap or re-crop the site images unless Kanna asks for that picture by name. The hero is the
-free range photo with its yolk price tag (Kanna asked for a new front screen on 30 Nov 2026). The order section shows `assets/brand/order-picture-*`
+swap or re-crop the site images unless Kanna asks for that picture by name. The homepage's first
+screen is "the farm": moving art on the page itself, not a photo (see "Home page first screen"
+below; beside its yolk hill the Order now button is the ink one, `.btn-ink`). Every other page's
+hero keeps its photo; a page without its own picture shows the free range photo with its yolk
+price tag. The order section shows `assets/brand/order-picture-*`
 (Kanna asked for a new picture there on 13 Nov 2026 and turned down 3D drawings, photo edits,
 made-up photos, logo artwork and illustrations): a real public-domain (CC0) photograph of a fried
 egg on toast, with the YOLKO logo only as a small cream tag in the corner. It is not a photo of
 YOLKO's own eggs, so never caption it as one, and never swap in a drawn or computer-made picture. It
 has no price in it, so it does not swap with the tray price the way the hero does
 (`orderBrandPicture` in `app.js`).
+
+### Home page first screen: "the farm" (1 Dec 2026)
+Kanna did not like the photo on the front page ("be more creative and amazing think diff"), then
+asked for something other than a picture in a box: "Instead of image like carve an art on that
+page not a photo but an art on the page itself", and then: "If the hens are animated and egg farm
+as well then eggs on screen would be nice to watch". Two tries were turned down before this one:
+pieces drawn in code ("So ugly not at all creative no taste"), and old wood engravings moved as
+cut-outs ("So ugly animation and design ... no taste and creativity very weak design"). Do not go
+back to either. The price mark the first try carried was turned down for good: "I dont likee the
+price tag on that art never do that".
+
+What it is, on the homepage only (`.hero.hero-farm`). The words keep the left. A flat yolk hill
+with an ink edge climbs from the bottom left corner to the right, and the page's ink ground line
+runs the full width under it. On the skyline: a rooster on a fence post, a windmill whose wheel
+turns, a red barn. Three hens (two on a phone or a narrow hill) in red sneakers stroll the hill on drawn legs,
+peck, doze, and squat to lay. Each egg hops out, rolls down and lines up along the ground line
+from the heading's left edge; at 18 eggs, one pack, the rooster crows, the row hops in a wave,
+rolls away, and it starts again. The three facts sit on their own strip under the ground line.
+The drawings are in the Egg Crew's hand (bold even ink outline, flat colour, one darker tone).
+
+Rules:
+- Never a price tag, sticker or any price mark on the art. No words in the art at all. The price
+  lives in the line under the heading (shop rule 11 checks this).
+- The art is decoration (`aria-hidden`, empty `alt`). The hens, rooster and farm are drawings
+  (`assets/farm/SOURCES.txt`): never call them YOLKO's hens or YOLKO's farm, in a caption, alt
+  text or copy.
+- Flat drawings in that one hand only. No hand-coded shapes standing in for drawings, no fake 3D
+  (soft shadows, gloss, gradients), no engravings or collage, no photo or picture box here.
+- This screen is the one place on the shop with motion that runs unasked, because Kanna asked
+  for it. It is not a licence for moving decoration anywhere else.
+- Share previews (`og:image`, `twitter:image`) and the JSON-LD images stay the free range photo.
+
+How it holds together:
+- `index.html` holds one empty box, `<div class="farm" data-farm aria-hidden="true">`, first
+  inside `.hero-copy`, so the words always paint in front of it. `farm.js` (no library) waits for
+  every drawing to load, then builds and moves the scene; with no script the first screen is just
+  the words on cream. The heading and its two small scripts stay together, as the ad landing test
+  needs.
+- `farm.js` measures the heading, the line under it and the buttons, then fits the hill, the
+  hens' size and where they may walk around them (`measure()`), so every ad heading works. In a
+  short window the hill starts further right to stay clear of the buttons. It rebuilds when the
+  width changes.
+- A hen is a body picture (one per pose, legs cut off) on two drawn "rubber hose" legs that end
+  in sneaker pictures: feet stay planted while she walks, and she only stops on a footfall. The
+  numbers in `M` and `SHOE` at the top of `farm.js` are each drawing's hips, leg gap and size;
+  they belong to the pictures, so change both together.
+- Nothing stands on anything else (Kanna, 1 Dec 2026: "Check for any design issues before u put
+  it live"). A hen picks a place to stop that is clear of the other hens, of where they are
+  heading and of the rooster (`clearSpot`, `apart`, `onRooster`); she turns away from the screen
+  edge or a close neighbour before she pecks (`inTheWay`); the hop the row does at 18 eggs stays
+  under the buttons (`g.hop`); in a short window, where the row sits beside the buttons, it rolls
+  away to the right, never across them (`g.out`). A hill with room for fewer than two hens side
+  by side gets two hens, not three. Hens walking past each other is fine.
+- Reduced motion gives a still scene with six eggs in the row. The loop pauses while the tab is
+  hidden or the first screen is off screen.
+- Phones and upright tablets (to 900px): the farm fills the first screen behind the words, the
+  two buttons sit side by side on the hill, the egg row runs along the bottom under them, and the
+  facts follow below the fold. From 600px a third hen joins.
+- The pictures are `assets/farm/*.webp` (about 430 KB in all, loaded after the words). The
+  source drawings and the scripts that cut them up are in the project files, not the repo.
+
+Measure after touching it: from 320 by 568 up to 430 by 932 the egg row is on the first screen
+and the button words fit; then look at 600 to 820 wide upright, 900 by 700, 1024 by 768, 1024 by
+1366, 1100 by 600, 1440 by 900, 1920 by 1080 and 2560 by 1440, each of the four ad headings, and
+once with reduced motion and once with scripts off. Let it run to 18 eggs once. Then watch it
+move: a still cannot show a hen standing on another. The project files' `farm-film.mjs` has a
+long watch (`WATCH=1`) that steps three minutes at a size, measures every hen, the rooster, the
+eggs and the words four times a second, and reports anything standing on anything else.
 
 ### Order section: "Big yolk" (13 Nov 2026)
 Kanna called the old order card "old style and cluttered", picked this from three drawn
@@ -805,8 +877,9 @@ range eggs only, and only around 1 kg eggs"). The site sells the 18 pack and not
   leave out the Prices switch, the "Free on weekly orders" fact (it reads "1,500 hens a hectare",
   printed on the pack), the footer link and the weekly FAQs. Set it to true once free range repeats.
 - Words: "free range eggs", "18 eggs, 1 kg a pack". Never "extra large" (about 56 g an egg is
-  large), never the farm's name and never the old supplier's. The hero photo is a CC0 bowl of brown
-  eggs, not YOLKO's own: swap it for Kanna's photo of an open pack (label out of shot) when it comes.
+  large), never the farm's name and never the old supplier's. The free range hero photo (on the
+  pages that show it, and in share previews) is a CC0 bowl of brown eggs, not YOLKO's own: swap it
+  for Kanna's photo of an open pack (label out of shot) when it comes.
 - The share link card (`referralCard`) names the free range pack price from `prices["fr1000x18-1"]`.
 - `npm run check:live` fails if the live homepage lacks $12 / $22 / $90 or "free range", if any page
   names the supplier or says extra large, or if cage trays are still on the shop.
@@ -867,8 +940,8 @@ push to main, so wait for it to go green before merging.
 see: fixed prices (free range $12, $22, $90 a box; cage $13, $25, $72; $5 delivery; a box is never
 quoted with the delivery added), the private mobile never
 shown, no Sydney Markets address or 2129, no pop-ups on the shop, no "cheapest" claims, plain
-words (no "a real person", never "homes only"), no em dashes, Saturday 6am to 12pm delivery, and
-mail only from orders@getyolko.com. If it goes red, fix the change, not the rule. When Kanna
+words (no "a real person", never "homes only"), no em dashes, Saturday 6am to 12pm delivery,
+mail only from orders@getyolko.com, and no price mark or words on the front page art. If it goes red, fix the change, not the rule. When Kanna
 corrects something new about the shop that a script could catch, add a rule there in the same PR.
 Code comments are skipped, so notes about a rule do not trip it.
 

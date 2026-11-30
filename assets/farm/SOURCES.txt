@@ -1,0 +1,25 @@
+The farm: the drawings behind the home page's first screen (1 Dec 2026)
+
+What these are
+  Flat cartoon drawings of hens, a rooster, a barn, a windmill, a fence, a cloud, an egg and a
+  sneaker, in the same hand as YOLKO's Egg Crew characters: bold even ink outline, flat colour,
+  one darker tone for shading. farm.js builds the moving scene from them.
+
+Where they came from
+  Drawn for YOLKO with an image tool (five sheets, 1 Dec 2026), then sharpened, cut out of their
+  plain background, split into single poses and traced to flat shapes. The hens' drawn legs and
+  sneakers were taken off so farm.js can draw legs that walk. Nothing here is copied from another
+  artist's work, a photo or a stock library.
+
+What they are not
+  They are not pictures of YOLKO's hens or of any real farm. They are decoration only: never
+  caption them as YOLKO's own, and never put a price, a sticker or any words on them.
+
+Files
+  hen-*.webp, wen-*.webp   the brown hen and the white hen, one picture a pose, without legs
+  roo-*-full.webp          the rooster, whole, one picture a pose
+  shoe.webp                the sneaker every hen leg ends in (toe to the right)
+  egg.webp, barn.webp, tower.webp, wheel.webp, fence.webp, cloud.webp
+
+The source sheets and the scripts that cut them up are kept in the project files
+(site/front-page-picture/farm-crew/), not in this repo.

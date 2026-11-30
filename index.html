@@ -92,9 +92,8 @@
   <link rel="manifest" href="/site.webmanifest">
   <!-- icons:end -->
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2" crossorigin>
-  <link rel="preload" as="image" type="image/webp" imagesrcset="assets/pictures/free-range-640.webp?v=1 640w, assets/pictures/free-range-928.webp?v=1 928w, assets/pictures/free-range-1120.webp?v=1 1120w" imagesizes="(max-width: 900px) calc(100vw - 40px), (min-width: 1600px) 35vw, 560px" fetchpriority="high">
   <link rel="stylesheet" href="assets/fonts.css?v=77">
-  <link rel="stylesheet" href="styles-modern.css?v=170">
+  <link rel="stylesheet" href="styles-modern.css?v=171">
 
   <script id="yolko-jsonld" type="application/ld+json">
   {
@@ -627,9 +626,14 @@
   </header>
 
   <main id="top">
-    <section class="hero">
+    <section class="hero hero-farm">
       <div class="wrap hero-grid">
         <div class="hero-copy">
+          <!-- The farm (1 Dec 2026): decoration only, built and moved by farm.js from the flat drawings
+               in assets/farm/. They are not YOLKO's hens or YOLKO's farm, so nothing may caption them
+               as such, and no words and no price mark ever go on the art. It comes before the words so
+               the words always paint in front of it; on a phone the buttons sit on its hill. -->
+          <div class="farm" data-farm aria-hidden="true"></div>
           <h1 id="hero-title">Free range eggs delivered across Sydney</h1>
           <script>
           /* A visitor from an ad lands on the ad's own promise. Keyed on the ad's campaign name,
@@ -673,7 +677,7 @@
           </script>
 
           <div class="hero-cta">
-            <a class="btn btn-solid btn-lg" href="#order">Order now</a>
+            <a class="btn btn-ink btn-lg" href="#order">Order now</a>
             <a class="btn btn-ghost btn-lg" href="#areas">Check your suburb</a>
           </div>
 
@@ -683,18 +687,6 @@
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 20.5c0-9 6-15.5 15-16 .5 9.5-6 16-15 16zM4.5 20.5 13 12"/></svg>1,500 hens a hectare</li>
           </ul>
         </div>
-
-        <aside class="hero-showcase" aria-label="This week's free range eggs">
-          <div class="showcase-card">
-            <div class="showcase-rotator" data-rotator="hero">
-              <picture class="showcase-photo is-active">
-                <source type="image/webp" srcset="assets/pictures/free-range-640.webp?v=1 640w, assets/pictures/free-range-928.webp?v=1 928w, assets/pictures/free-range-1120.webp?v=1 1120w" sizes="(max-width: 900px) calc(100vw - 40px), (min-width: 1600px) 35vw, 560px">
-                <img id="hero-tray-img" src="assets/pictures/free-range-928.jpg?v=1" srcset="assets/pictures/free-range-640.jpg?v=1 640w, assets/pictures/free-range-928.jpg?v=1 928w, assets/pictures/free-range-1120.jpg?v=1 1120w" sizes="(max-width: 900px) calc(100vw - 40px), (min-width: 1600px) 35vw, 560px" width="1120" height="1120" fetchpriority="high" decoding="async" alt="Brown eggs in a wooden bowl on a grey linen cloth">
-              </picture>
-            </div>
-            <p class="showcase-tag"><span class="st-kind">Free range</span><span class="st-price" data-price="fr1000x18-1">$12</span><span class="st-what">18 eggs · 1&nbsp;kg</span><span class="st-del">+ $5 delivery</span></p>
-          </div>
-        </aside>
       </div>
     </section>
 
@@ -1114,6 +1106,7 @@
 
   <script src="track.js?v=4"></script>
   <script src="config.js?v=91"></script>
+  <script src="farm.js?v=1" defer></script>
   <script src="app.js?v=171"></script>
 </body>
 </html>
