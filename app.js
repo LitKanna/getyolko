@@ -1442,7 +1442,8 @@ function applyPickupDaysOnly(pickup) {
 function applyPickup(pickup) {
   window.__YOLKO_PICKUP = pickup;
 
-  const ctaSpan = document.querySelector(".mobile-cta-text span");
+  // The second line of the bar. The first line holds a price <span> too, so pick the direct child.
+  const ctaSpan = document.querySelector(".mobile-cta-text > span");
   if (ctaSpan) ctaSpan.textContent = "Saturday delivery";
 
   const buyBtn = document.getElementById("buynow-btn");
