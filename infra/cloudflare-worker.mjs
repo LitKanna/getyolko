@@ -95,7 +95,7 @@ const DEFAULT_SETTINGS = {
   stock: {}, // every other variety: { fr1500: 12, cage600: 30 }. 0 or missing = not on the shop
   trayWeight: "1.75",
   boxCost: 55, // what a box of 6 main trays costs
-  trayCosts: {}, // what a box of 6 costs, for each other tray variety
+  trayCosts: {}, // what a full box costs (perBox in catalogue.mjs: 6, or 9 free range 18 packs), for each other tray variety
   // Wholesale case cost (15 dozen packs) per dozen variety. Each one is independent.
   dozenCosts: {
     cage600: 75, cage700: 75, cage800: 75,
