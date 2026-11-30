@@ -91,8 +91,9 @@ Round 5 (build 257), three things Kanna asked for on 15 Nov 2026:
 
 Page pictures (Kanna, 15 Nov 2026). Kanna did not want the chalk tray photo on every screen, so
 the Delivery page, the Suburbs page with its suburb pages, and the Bulk eggs page each show
-their own photograph in the hero. Since 30 Nov 2026 the homepage, and any page without its own
-picture, shows the free range photo (see "Free range only" below); the egg prices page keeps its tray photo.
+their own photograph in the hero. Since 30 Nov 2026 any page without its own picture shows the
+free range photo (see "Free range only" below); the egg prices page keeps its tray photo. The
+homepage has had no photo on its first screen since 1 Dec 2026 (see "Home page first screen").
 - The three are REAL photographs, all public domain (CC0), each picked for what its page is
   about: a tray of brown eggs up close (`delivery`), Sydney's western suburbs from the air at
   dusk (`suburbs`), a café table seen from above with two omelettes, bread and coffee
@@ -174,14 +175,69 @@ ink `#14120e`, muted `#6b675e`, yolk `#ffd32a`, green `#1f7a4d` only for the sto
 yellow is for the logo's yolk, Order / Buy buttons (`.btn-solid`), price highlights, the timeline
 dots and the closing band; no orange. Rounded cards and pill buttons, a black announcement bar
 with the next Saturday date, and a black footer. Plain, short copy with no jargon. Never change,
-swap or re-crop the site images unless Kanna asks for that picture by name. The hero is the
-free range photo with its yolk price tag (Kanna asked for a new front screen on 30 Nov 2026). The order section shows `assets/brand/order-picture-*`
+swap or re-crop the site images unless Kanna asks for that picture by name. The homepage's first
+screen is "the range": art on the page itself, not a photo (see "Home page first screen" below;
+on its yolk sun the Order now button is the ink one, `.btn-ink`). Every other page's hero keeps
+its photo; a page without its own picture shows the free range photo with its yolk price tag. The order section shows `assets/brand/order-picture-*`
 (Kanna asked for a new picture there on 13 Nov 2026 and turned down 3D drawings, photo edits,
 made-up photos, logo artwork and illustrations): a real public-domain (CC0) photograph of a fried
 egg on toast, with the YOLKO logo only as a small cream tag in the corner. It is not a photo of
 YOLKO's own eggs, so never caption it as one, and never swap in a drawn or computer-made picture. It
 has no price in it, so it does not swap with the tray price the way the hero does
 (`orderBrandPicture` in `app.js`).
+
+### Home page first screen: "the range" (1 Dec 2026)
+Kanna did not like the photo on the front page ("be more creative and amazing think diff"), then
+asked for something other than a picture in a box: "Instead of image like carve an art on that
+page not a photo but an art on the page itself". Three pieces drawn in code were turned down ("So
+ugly not at all creative no taste"), and so was their price mark: "I dont likee the price tag on
+that art never do that". A real engraved rooster and hens on flat colour was the first thing Kanna
+built on: "If the hens are animated and egg farm as well then eggs on screen would be nice to
+watch". That is what the first screen is now, on the homepage only (`.hero.hero-range`).
+
+What it is. The words are centred. A flat yolk sun (`.hero-range h1::after`) comes up once behind
+them. Along a full-width ink horizon a strip of land (`.hero-land`) holds cut-outs from 1850s wood
+engravings: a rooster, a hen on a straw nest, two walking hens, a farm. `range.js` moves them: the
+hens waddle, turn, peck and squat to lay, and the eggs stay where they fall; the nest hen adds up
+to three; at 18 eggs, one pack, the rooster crows, the eggs roll off to the right and it starts
+again. The three facts sit under the horizon.
+
+Rules:
+- Never a price tag, sticker or any price mark on the art. No words in the art at all. The price
+  lives in the line under the heading (shop rule 11 checks this).
+- The art is decoration (`aria-hidden`, empty `alt`). The birds and the farm are from old French
+  prints (Charles Jacque, public domain at The Met; `assets/range/SOURCES.txt`): never call them
+  YOLKO's hens or YOLKO's farm, in a caption, alt text or copy.
+- Real art on flat colour only. No fake 3D (soft shadows, gloss, gradients), no clip art, no
+  Egg Crew characters on the site, and no photo or picture box on this screen.
+- This screen is the one place on the shop with motion that runs unasked, because Kanna asked
+  for it. It is not a licence for moving decoration anywhere else.
+- Share previews (`og:image`, `twitter:image`) and the JSON-LD images stay the free range photo.
+- On the yolk sun the words under the heading are ink, and Order now is `.btn-ink`.
+
+How it holds together:
+- In the page the land comes before the words, so the words always paint in front of it; the
+  sun sits behind both (`z-index: -1` inside `.hero-rise`, whose `clip-path` cuts the sun off at
+  the horizon). The heading and its two small scripts stay together, as the ad landing test needs.
+- Every picture is in `index.html` and placed by the stylesheet, so with no script, or with
+  reduced motion, the scene is a still (reduced motion keeps a few eggs on the ground, and the sun
+  does not rise). `range.js` only moves things, pauses while the tab is hidden or the strip is off
+  screen, and reads how far the hens may walk from `--walk-lo` / `--walk-hi` on `.hero-land`.
+- Computers (from 901px): the land is pinned to the bottom of `.hero-rise`; `--gap` is the clear
+  ground under the buttons and the hens are sized to walk under them (`--hen`). The hens keep left
+  of the farm. The farm shrinks with the window (`min(84%, 16vw)`) so it never meets the buttons.
+- Phones and upright tablets: the land sits under the buttons and the hens share the whole width,
+  so the farm is drawn at half strength for the hens to read in front of it, and the nest is left
+  out. The horizon rests just above the bottom of the first screen (`svh`, which holds still
+  while the browser's bars slide away). On a short phone (iPhone SE, mini) the heading, gaps,
+  buttons and hens each give up a little height so the eggs stay on the first screen.
+- The pictures are `assets/range/*.webp` (cream-filled cut-outs, so one piece can pass in front of
+  another). The scans and the script that cuts them out are in the project files, not the repo.
+
+Measure after touching it: the heading takes at most three lines for every ad landing, and the
+horizon is on the first screen, from 320 by 568 up to 430 by 739; then look at 600 to 834 wide
+upright, 901 by 700, 1024 by 768, 1024 by 1290, 1440 by 900 and 1920 by 1080, and once with
+reduced motion and once with scripts off.
 
 ### Order section: "Big yolk" (13 Nov 2026)
 Kanna called the old order card "old style and cluttered", picked this from three drawn
@@ -805,8 +861,9 @@ range eggs only, and only around 1 kg eggs"). The site sells the 18 pack and not
   leave out the Prices switch, the "Free on weekly orders" fact (it reads "1,500 hens a hectare",
   printed on the pack), the footer link and the weekly FAQs. Set it to true once free range repeats.
 - Words: "free range eggs", "18 eggs, 1 kg a pack". Never "extra large" (about 56 g an egg is
-  large), never the farm's name and never the old supplier's. The hero photo is a CC0 bowl of brown
-  eggs, not YOLKO's own: swap it for Kanna's photo of an open pack (label out of shot) when it comes.
+  large), never the farm's name and never the old supplier's. The free range hero photo (on the
+  pages that show it, and in share previews) is a CC0 bowl of brown eggs, not YOLKO's own: swap it
+  for Kanna's photo of an open pack (label out of shot) when it comes.
 - The share link card (`referralCard`) names the free range pack price from `prices["fr1000x18-1"]`.
 - `npm run check:live` fails if the live homepage lacks $12 / $22 / $90 or "free range", if any page
   names the supplier or says extra large, or if cage trays are still on the shop.
@@ -867,8 +924,8 @@ push to main, so wait for it to go green before merging.
 see: fixed prices (free range $12, $22, $90 a box; cage $13, $25, $72; $5 delivery; a box is never
 quoted with the delivery added), the private mobile never
 shown, no Sydney Markets address or 2129, no pop-ups on the shop, no "cheapest" claims, plain
-words (no "a real person", never "homes only"), no em dashes, Saturday 6am to 12pm delivery, and
-mail only from orders@getyolko.com. If it goes red, fix the change, not the rule. When Kanna
+words (no "a real person", never "homes only"), no em dashes, Saturday 6am to 12pm delivery,
+mail only from orders@getyolko.com, and no price mark or words on the front page art. If it goes red, fix the change, not the rule. When Kanna
 corrects something new about the shop that a script could catch, add a rule there in the same PR.
 Code comments are skipped, so notes about a rule do not trip it.
 

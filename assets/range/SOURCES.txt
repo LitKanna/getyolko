@@ -1,0 +1,17 @@
+The range: the engraved rooster, hens and farm on the home page first screen (1 Dec 2026)
+
+All are wood engravings after drawings by Charles Jacque (French, 1813-1894) from the magazine
+Le Magasin Pittoresque, held by The Metropolitan Museum of Art, New York. The Met marks all three
+public domain (Open Access, Creative Commons Zero): free to use for any purpose, no credit required.
+Checked 1 Dec 2026 at https://collectionapi.metmuseum.org/public/collection/v1/objects/<object>
+
+  cock.webp, hen-1.webp, hen-2.webp   object 834594, image DP888870, September 1861
+  nest.webp                           object 834590, image DP888851, about 1852
+  farm-699.webp, farm-524.webp        object 834953, image DP888858, "Interior View of a Farm", about 1852
+  Scans: https://images.metmuseum.org/CRDImages/dp/original/<image>.jpg
+
+Each piece is a paper cut-out: the ink lines (#14120e) on a shape filled with the page cream (#faf7f0),
+clear outside, so one piece can pass in front of another. The farm's sky is masked off.
+
+They are decoration. Never say they are YOLKO's hens or YOLKO's farm, and never put the first
+print's own French title on the site (it uses the breed's old name). Say "rooster and hens".
