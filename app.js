@@ -986,10 +986,11 @@ function setTrayVariety(id) {
     if (label.hidden) return;
     input.value = key;
     const b = BUNDLES[key];
-    const unit = !main && v.eggs !== 30 ? `${v.eggs} pack` : "tray";
+    // An 18 pack reads "1 pack", "2 packs", "6 packs": "box" only ever means six trays of 30.
+    const unit = !main && v.eggs !== 30 ? "pack" : "tray";
     label.querySelector(".bo-name").textContent = main
       ? MAIN_TRAY_TEXT[opt].name
-      : opt === "one" ? `1 ${unit}` : opt === "two" ? `2 ${unit}s` : "Full box";
+      : opt === "one" ? `1 ${unit}` : opt === "two" ? `2 ${unit}s` : unit === "pack" ? "6 packs" : "Full box";
     label.querySelector(".bo-eggs").textContent = main ? MAIN_TRAY_TEXT[opt].eggs : `${b.eggs} eggs`;
     const price = label.querySelector(".bo-price");
     price.id = "bp-" + key;
@@ -1013,6 +1014,9 @@ function setTrayVariety(id) {
   document.querySelectorAll('#tray-kinds input[name="trayVariety"]').forEach((r) => {
     r.checked = r.value === trayVariety;
   });
+  // The line under "Order your eggs" names what is picked: the main tray is extra-large cage.
+  const kindLine = document.querySelector(".order-head p span");
+  if (kindLine) kindLine.textContent = main ? "Extra-large eggs." : `${KIND_TITLE[v.kind]} eggs.`;
   refreshStockNote();
   refreshSubmitPrice();
 }
@@ -1096,6 +1100,25 @@ form?.addEventListener("change", (e) => {
   if (e.target && e.target.name === "bundle") refreshStockNote();
 });
 
+/**
+ * A post for another kind of egg links to it, e.g. /?b=fr1000x18-2#order. Those options only exist
+ * once the shop's settings arrive, so the pick waits for them, once. If that kind isn't on sale
+ * this week the form keeps the usual tray and the stock line says so (the shop has no pop-ups).
+ */
+let linkedPickDone = false;
+function pickLinkedOption() {
+  if (linkedPickDone) return;
+  linkedPickDone = true;
+  const key = new URLSearchParams(location.search).get("b") || document.documentElement.getAttribute("data-ad-bundle") || "";
+  if (!key || ["tray1", "tray2", "box"].includes(key)) return;
+  if (selectBundle(key)) return;
+  const kind = (/^(fr|cf|cage)\d/.exec(key) || [])[1];
+  if (!kind || !stockNote) return;
+  stockNote.textContent = `${KIND_TITLE[kind]} eggs aren't on sale this week`;
+  stockNote.classList.add("is-out");
+  stockNote.hidden = false;
+}
+
 /** Pick an option by its key, switching the tray kind first when it belongs to another tray. */
 function selectBundle(key) {
   const v = varietyOfKey(key);
@@ -1144,6 +1167,7 @@ function applySettings(settings) {
   renderDozens();
   refreshStockNote();
   refreshSubmitPrice();
+  pickLinkedOption();
 
   // Product type from admin (cage trays or free-range packs)
   applyProductType(settings.trayWeight);
@@ -1255,7 +1279,19 @@ const PRODUCT_TYPES = {
 function applyProductType(key) {
   const product = PRODUCT_TYPES[key] || PRODUCT_TYPES["1.75"];
   const faqEggs = document.getElementById("faq-eggs");
-  if (faqEggs) faqEggs.textContent = product.faq;
+  if (faqEggs) faqEggs.textContent = product.faq + otherTraysLine();
+}
+
+/** " Free range 18 packs this week too: 18 eggs, 1 kg a pack, $11 a pack." for each other tray on sale. */
+function otherTraysLine() {
+  return SHOP.filter((v) => !v.main && v.format === "tray").map((v) => {
+    const one = v.options.find((o) => o.option === "one") || v.options[0];
+    const unit = v.eggs === 30 ? "tray" : "pack";
+    const name = v.eggs === 30 ? `${KIND_TITLE[v.kind]} trays` : `${KIND_TITLE[v.kind]} ${v.eggs} packs`;
+    const weight = String(v.weight).replace(/(\d)(k?g)$/, "$1\u00a0$2");
+    const price = one.packs === 1 ? `$${one.price} a ${unit}` : `$${one.price} for ${one.packs} ${unit}s`;
+    return ` ${name} this week too: ${v.eggs} eggs, ${weight} a ${unit}, ${price}.`;
+  }).join("");
 }
 
 function formatTime(hhmm) {
