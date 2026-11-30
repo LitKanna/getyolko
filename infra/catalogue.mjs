@@ -6,6 +6,9 @@
  * shows on the shop only when it has a price and stock. The main tray (cage 1.75kg, 30 eggs)
  * keeps its old keys tray1 / tray2 / box and its old stock field traysAvailable, so orders,
  * reminders and links from before this change still work.
+ *
+ * Free range 1kg 18 pack added 30 Nov 2026 for Kanna's Canobolas free range test. The supplier
+ * box holds 9 packs, so it sells by the pack: 1 pack or 2 packs.
  */
 
 export const MAIN = "cage1750";
@@ -19,7 +22,7 @@ const dozen = (kind, grams) => ({ id: kind + grams, format: "dozen", kind, grams
 
 export const VARIETIES = [
   tray("cage", 1750), tray("cage", 1500), tray("cage", 1000), tray("cage", 1000, 18),
-  tray("fr", 1750), tray("fr", 1500),
+  tray("fr", 1750), tray("fr", 1500), tray("fr", 1000, 18),
   tray("cf", 1750), tray("cf", 1500),
   dozen("cage", 500), dozen("cage", 600), dozen("cage", 700), dozen("cage", 800),
   dozen("fr", 500), dozen("fr", 600), dozen("fr", 700), dozen("fr", 800),

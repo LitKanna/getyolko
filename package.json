@@ -25,6 +25,7 @@
                     "test:visits":  "node infra/visit-engagement-test.mjs",
                     "test:track":  "node infra/track-test.mjs",
                     "test:ad-landing":  "node infra/ad-landing-test.mjs",
+                    "test:variety-link":  "node infra/variety-link-test.mjs",
                     "deploy":  "npx wrangler deploy"
                 },
     "repository":  {

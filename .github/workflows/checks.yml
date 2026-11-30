@@ -34,9 +34,12 @@ jobs:
         run: npm ci
 
       - name: Shop rules and unit checks
-        run: node infra/run-checks.mjs --skip=track
+        run: node infra/run-checks.mjs --skip=track,variety-link
 
       - name: Browser check (visit tracker)
         run: |
           npx playwright install --with-deps chromium
           npm run -s test:track
+
+      - name: Browser check (links to free range and other eggs)
+        run: npm run -s test:variety-link

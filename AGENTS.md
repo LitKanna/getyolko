@@ -759,7 +759,7 @@ Worker's `AI` binding), 3 a cron tick, and at once when a story without one is o
 ### Egg varieties, stock and prices (Nov 2026)
 `infra/catalogue.mjs` is the one list of everything YOLKO can sell, as Kanna set it out: trays
 (cage 1.75kg, which is the main tray, cage 1.5kg, cage 1kg, cage 1kg 18 pack, free range and cage
-free at 1.5kg and 1.75kg) and dozens (cage and free range 500 to 800g, cage free 600 to 800g).
+free at 1.5kg and 1.75kg, free range 1kg 18 pack) and dozens (cage and free range 500 to 800g, cage free 600 to 800g).
 Barn laid is cage free. Keys: the main tray keeps `tray1` / `tray2` / `box` and its stock stays
 `traysAvailable`; other trays are `<id>-1`, `<id>-2`, `<id>-box` (e.g. `fr1500-2`); dozens are
 `<id>` and `<id>case` (15 dozens). Every other variety's stock is `settings.stock[<id>]` and its
@@ -771,6 +771,19 @@ stock from their own variety (`stockHeld: { variety, units }`; older `{ trays, d
 still release). Admin > Stock & prices lists every variety under Trays or Dozens, then kind; stock
 is typed in the row and saved from the save bar, prices open in a sheet that saves at once. Prices
 never move by themselves (Kanna, 3 Nov 2026: $13 / $25 / $72 for the main tray, fixed).
+
+Free range 1kg 18 pack (`fr1000x18`, 30 Nov 2026): Kanna's Canobolas free range test. The supplier
+box holds 9 packs, so it sells as 1 pack (`fr1000x18-1`) or 2 packs (`fr1000x18-2`); leave
+`fr1000x18-box` at 0, because "box" only ever means six trays of 30. Its stock is counted in packs.
+On the shop an 18 pack reads "1 pack", "2 packs" (and "6 packs", never "Full box"), the line under
+"Order your eggs" names the kind picked ("Free range eggs." in place of "Extra-large eggs."), and
+the FAQ answer "What eggs are they?" gains one sentence per other tray on sale. Only the main tray
+repeats, so the Weekly switch hides on free range. Posts link to it with `b=`, e.g.
+`/?b=fr1000x18-2&utm_source=facebook&utm_medium=page&utm_campaign=free-range#order`: `app.js`
+(`pickLinkedOption`) picks that kind and size once the settings arrive; when it isn't on sale the
+form stays on the cage tray and the stock line says "Free range eggs aren't on sale this week".
+`npm run test:variety-link` (a real browser, pretend settings; `SHOTS=dir` saves phone and
+computer pictures) checks all of this.
 
 ### Admin page design (Apple HIG, Oct 2026)
 `infra/admin.html` follows Apple's Human Interface Guidelines. Keep: 44 x 44 pt touch targets
