@@ -2044,6 +2044,8 @@ async function copyText(text, msg) {
 /* Every egg the shop sells: dozens and trays, then kind, then weight (the Worker's catalogue.mjs).
    A key names its variety, so any order can be read before the catalogue has loaded. */
 const MAIN_V = "cage1750";
+/** Trays or packs in a full box where it isn't 6: perBox in infra/catalogue.mjs (the free range 18 pack box holds 9). */
+const BOX_OF = { fr1000x18: 9 };
 const KIND_NAME = { cage: "Cage", fr: "Free range", cf: "Cage free" };
 const KIND_ORDER = ["cage", "fr", "cf"];
 function weightText(g) { return g >= 1000 ? String(g / 1000).replace(/\.?0+$/, "") + "kg" : g + "g"; }
@@ -2053,7 +2055,7 @@ function varietyOf(id) {
   const g = Number(m[2]);
   const format = g >= 1000 ? "tray" : "dozen";
   const eggs = m[3] ? Number(m[3]) : format === "tray" ? 30 : 12;
-  return { id: id, kind: m[1], grams: g, format: format, eggs: eggs, main: id === MAIN_V, weight: weightText(g),
+  return { id: id, kind: m[1], grams: g, format: format, eggs: eggs, main: id === MAIN_V, weight: weightText(g), perBox: format === "tray" ? BOX_OF[id] || 6 : 0,
     name: KIND_NAME[m[1]] + " " + weightText(g) + (format === "tray" && eggs !== 30 ? " " + eggs + " pack" : "") };
 }
 /** One unit of stock: tray, pack (an 18 pack), dozen. */
@@ -2072,7 +2074,7 @@ function bundleInfo(key) {
     else if (varietyOf(key) && varietyOf(key).format === "dozen") { v = varietyOf(key); option = "dozen"; }
   }
   if (!v) return null;
-  packs = option === "box" ? 6 : option === "two" ? 2 : option === "case" ? 15 : 1;
+  packs = option === "box" ? v.perBox : option === "two" ? 2 : option === "case" ? 15 : 1;
   return { key: key, v: v, option: option, packs: packs, eggs: packs * v.eggs, kind: option === "case" ? "case" : v.format };
 }
 function infoOf(o) { return bundleInfo(o && o.bundle) || bundleInfo("tray1"); }
@@ -2089,7 +2091,7 @@ function shortItem(o) {
     const label = KIND_NAME[b.v.kind] + (b.option === "case" ? " case " : " dozen ") + b.v.weight;
     return (q > 1 ? q + "× " : "") + label + (b.option === "case" ? " (15 dozens)" : "");
   }
-  const count = b.option === "box" ? (q === 1 ? "Full box (6 " + unitWord(b.v, 2) + ")" : q + " boxes (" + n + " " + unitWord(b.v, 2) + ")") : plural(n, unitWord(b.v, 1), unitWord(b.v, 2));
+  const count = b.option === "box" ? (q === 1 ? "Full box (" + n + " " + unitWord(b.v, 2) + ")" : q + " boxes (" + n + " " + unitWord(b.v, 2) + ")") : plural(n, unitWord(b.v, 1), unitWord(b.v, 2));
   return b.v.main ? count : count + ", " + b.v.name;
 }
 function itemLine(o) { return shortItem(o) + " · " + eggsFor(o).toLocaleString() + " eggs"; }
@@ -3283,7 +3285,7 @@ function priceLine(d, v) {
   if (v.format === "tray") {
     if (p(0) > 0) parts.push("1 for " + money(p(0)));
     if (p(1) > 0) parts.push("2 for " + money(p(1)));
-    if (p(2) > 0) parts.push("6 for " + money(p(2)));
+    if (p(2) > 0) parts.push((v.perBox || 6) + " for " + money(p(2)));
   } else {
     if (p(0) > 0) parts.push(money(p(0)) + " a dozen");
     if (p(1) > 0) parts.push(money(p(1)) + " a case");
@@ -3374,8 +3376,9 @@ function stFormat(t) {
 /** Profit on one option: its price less what that many trays or dozens cost. */
 function optionProfit(v, i, price, cost) {
   if (!(price > 0) || cost == null) return null;
-  const per = v.format === "tray" ? cost / 6 : cost / DOZENS_IN_CASE;
-  const n = v.format === "tray" ? [1, 2, 6][i] : [1, DOZENS_IN_CASE][i];
+  const box = v.perBox || 6;
+  const per = v.format === "tray" ? cost / box : cost / DOZENS_IN_CASE;
+  const n = v.format === "tray" ? [1, 2, box][i] : [1, DOZENS_IN_CASE][i];
   return price - per * n;
 }
 /** A variety's prices and cost, in a sheet that saves straight to the shop. */
@@ -3384,8 +3387,9 @@ function editVariety(id) {
   if (!v || !DRAFT) return;
   const d = DRAFT;
   const unit = unitWord(v, 1), units = unitWord(v, 2);
-  const names = v.format === "tray" ? ["1 " + unit, "2 " + units, "Box of 6"] : ["1 dozen", "Case of 15"];
-  const costName = v.format === "tray" ? "A box of 6 costs you" : "A case of 15 costs you";
+  const box = v.perBox || 6;
+  const names = v.format === "tray" ? ["1 " + unit, "2 " + units, "Box of " + box] : ["1 dozen", "Case of 15"];
+  const costName = v.format === "tray" ? "A box of " + box + " costs you" : "A case of 15 costs you";
   const html = '<div class="vsheet">' +
     (v.main ? "" : '<p class="vs-left">' + esc(plural(d.stock[v.id], unitWord(v, 1), unitWord(v, 2)) + " left" + (d.stock[v.id] > 0 ? "" : ". Add stock in the list to put these on the shop")) + "</p>") +
     v.bundles.map(function (k, i) {
@@ -4665,7 +4669,7 @@ function pwMineRow(g, mine) {
   if (v.format === "tray") {
     const two = p[v.main ? "tray2" : g + "-2"], box = p[v.main ? "box" : g + "-box"];
     if (two > 0) parts.push("2 for " + money(two));
-    if (box > 0) parts.push("6 for " + money(box));
+    if (box > 0) parts.push(v.perBox + " for " + money(box));
   } else if (p[g + "case"] > 0) parts.push("15 for " + money(p[g + "case"]));
   return pwRowHtml("div", "", "me", 'YOLKO <i class="tagm">You</i>', parts.join(" · "), money(mine), "");
 }

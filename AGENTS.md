@@ -772,16 +772,21 @@ still release). Admin > Stock & prices lists every variety under Trays or Dozens
 is typed in the row and saved from the save bar, prices open in a sheet that saves at once. Prices
 never move by themselves (Kanna, 3 Nov 2026: $13 / $25 / $72 for the main tray, fixed).
 
-Free range 1kg 18 pack (`fr1000x18`, 30 Nov 2026): Kanna's Canobolas free range test. The supplier
-box holds 9 packs, so it sells as 1 pack (`fr1000x18-1`) or 2 packs (`fr1000x18-2`); leave
-`fr1000x18-box` at 0, because "box" only ever means six trays of 30. Its stock is counted in packs.
-On the shop an 18 pack reads "1 pack", "2 packs" (and "6 packs", never "Full box"), the line under
+Free range 1kg 18 pack (`fr1000x18`, 30 Nov 2026): Kanna's Canobolas free range test. It sells as
+1 pack (`fr1000x18-1`), 2 packs (`fr1000x18-2`) or the supplier's full box of 9 packs
+(`fr1000x18-box`; Kanna, 30 Nov 2026: "Full box has 9 packs"). Kanna's prices: $12, $22, $90, plus
+$5 delivery. A variety's box size is `perBox` in `infra/catalogue.mjs` (6 for every other tray);
+Admin keeps its own copy in `BOX_OF`, and shop rule 10 fails if the two differ. Its stock is counted
+in packs, so the box shows only while 9 or more are left; its cost in Admin is "A box of 9 costs
+you". On the shop an 18 pack reads "1 pack", "2 packs", "Full box", the line under
 "Order your eggs" names the kind picked ("Free range eggs." in place of "Extra-large eggs."), and
 the FAQ answer "What eggs are they?" gains one sentence per other tray on sale. Only the main tray
 repeats, so the Weekly switch hides on free range. Posts link to it with `b=`, e.g.
 `/?b=fr1000x18-2&utm_source=facebook&utm_medium=page&utm_campaign=free-range#order`: `app.js`
-(`pickLinkedOption`) picks that kind and size once the settings arrive; when it isn't on sale the
-form stays on the cage tray and the stock line says "Free range eggs aren't on sale this week".
+(`pickLinkedOption`) picks that kind and size once the settings arrive; if the kind is on sale but
+not that size (a box link with fewer than 9 packs left), it opens the kind on 2 packs; when the kind
+isn't on sale the form stays on the cage tray and the stock line says "Free range eggs aren't on
+sale this week".
 `npm run test:variety-link` (a real browser, pretend settings; `SHOTS=dir` saves phone and
 computer pictures) checks all of this.
 

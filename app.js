@@ -986,11 +986,11 @@ function setTrayVariety(id) {
     if (label.hidden) return;
     input.value = key;
     const b = BUNDLES[key];
-    // An 18 pack reads "1 pack", "2 packs", "6 packs": "box" only ever means six trays of 30.
+    // An 18 pack reads "1 pack", "2 packs", "Full box" (the free range box holds 9 packs).
     const unit = !main && v.eggs !== 30 ? "pack" : "tray";
     label.querySelector(".bo-name").textContent = main
       ? MAIN_TRAY_TEXT[opt].name
-      : opt === "one" ? `1 ${unit}` : opt === "two" ? `2 ${unit}s` : unit === "pack" ? "6 packs" : "Full box";
+      : opt === "one" ? `1 ${unit}` : opt === "two" ? `2 ${unit}s` : "Full box";
     label.querySelector(".bo-eggs").textContent = main ? MAIN_TRAY_TEXT[opt].eggs : `${b.eggs} eggs`;
     const price = label.querySelector(".bo-price");
     price.id = "bp-" + key;
@@ -1112,6 +1112,11 @@ function pickLinkedOption() {
   const key = new URLSearchParams(location.search).get("b") || document.documentElement.getAttribute("data-ad-bundle") || "";
   if (!key || ["tray1", "tray2", "box"].includes(key)) return;
   if (selectBundle(key)) return;
+  // The kind is on sale but not that size (a full box with fewer packs left than a box holds):
+  // open the kind on two, or the nearest size it still sells.
+  const same = SHOP.find((v) => !v.main && key.startsWith(v.id + "-"));
+  const near = same && ["two", "one", "box"].map((opt) => same.options.find((o) => o.option === opt)).find(Boolean);
+  if (near && selectBundle(near.key)) return;
   const kind = (/^(fr|cf|cage)\d/.exec(key) || [])[1];
   if (!kind || !stockNote) return;
   stockNote.textContent = `${KIND_TITLE[kind]} eggs aren't on sale this week`;

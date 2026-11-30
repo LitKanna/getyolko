@@ -7,8 +7,9 @@
  * keeps its old keys tray1 / tray2 / box and its old stock field traysAvailable, so orders,
  * reminders and links from before this change still work.
  *
- * Free range 1kg 18 pack added 30 Nov 2026 for Kanna's Canobolas free range test. The supplier
- * box holds 9 packs, so it sells by the pack: 1 pack or 2 packs.
+ * Free range 1kg 18 pack added 30 Nov 2026 for Kanna's Canobolas free range test. It sells as
+ * 1 pack, 2 packs or the supplier's full box, which holds 9 packs (Kanna, 30 Nov 2026: "Full box
+ * has 9 packs"). Every other tray's box is 6 trays.
  */
 
 export const MAIN = "cage1750";
@@ -17,12 +18,13 @@ export const TRAYS_PER_BOX = 6;
 export const KINDS = { cage: "Cage", fr: "Free range", cf: "Cage free" };
 export const KIND_ORDER = ["cage", "fr", "cf"];
 
-const tray = (kind, grams, eggs = 30) => ({ id: kind + grams + (eggs === 30 ? "" : "x" + eggs), format: "tray", kind, grams, eggs });
+/** perBox: how many trays or packs a full box holds. */
+const tray = (kind, grams, eggs = 30, perBox = TRAYS_PER_BOX) => ({ id: kind + grams + (eggs === 30 ? "" : "x" + eggs), format: "tray", kind, grams, eggs, perBox });
 const dozen = (kind, grams) => ({ id: kind + grams, format: "dozen", kind, grams, eggs: 12 });
 
 export const VARIETIES = [
   tray("cage", 1750), tray("cage", 1500), tray("cage", 1000), tray("cage", 1000, 18),
-  tray("fr", 1750), tray("fr", 1500), tray("fr", 1000, 18),
+  tray("fr", 1750), tray("fr", 1500), tray("fr", 1000, 18, 9),
   tray("cf", 1750), tray("cf", 1500),
   dozen("cage", 500), dozen("cage", 600), dozen("cage", 700), dozen("cage", 800),
   dozen("fr", 500), dozen("fr", 600), dozen("fr", 700), dozen("fr", 800),
@@ -47,13 +49,13 @@ export function unitNoun(v, n = 1) {
   return n === 1 ? one : v.format === "dozen" ? "dozens" : `${one}s`;
 }
 
-function trayLabel(v, packs) {
+function trayLabel(v, packs, option) {
   const kind = KINDS[v.kind];
   const w = weightText(v.grams);
   const noun = v.eggs === 30 ? "egg tray" : `${v.eggs} pack`;
   const eggs = v.eggs * packs;
   if (packs === 1) return `${kind} ${noun} ${w} (${eggs} eggs)`;
-  if (packs === TRAYS_PER_BOX) return `Box of 6 ${kind.toLowerCase()} ${noun}s ${w} (${eggs} eggs)`;
+  if (option === "box") return `Box of ${packs} ${kind.toLowerCase()} ${noun}s ${w} (${eggs} eggs)`;
   return `${packs} ${kind.toLowerCase()} ${noun}s ${w} (${eggs} eggs)`;
 }
 
@@ -64,9 +66,9 @@ export const BUNDLES = {};
 for (const v of VARIETIES) {
   if (v.format === "tray") {
     const keys = v.main ? ["tray1", "tray2", "box"] : [`${v.id}-1`, `${v.id}-2`, `${v.id}-box`];
-    [["one", 1], ["two", 2], ["box", TRAYS_PER_BOX]].forEach(([option, packs], i) => {
+    [["one", 1], ["two", 2], ["box", v.perBox]].forEach(([option, packs], i) => {
       const key = keys[i];
-      BUNDLES[key] = { key, variety: v.id, packs, eggs: v.eggs * packs, option, label: v.main ? MAIN_LABELS[key] : trayLabel(v, packs) };
+      BUNDLES[key] = { key, variety: v.id, packs, eggs: v.eggs * packs, option, label: v.main ? MAIN_LABELS[key] : trayLabel(v, packs, option) };
     });
   } else {
     const kind = KINDS[v.kind];

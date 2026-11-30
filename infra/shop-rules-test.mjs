@@ -134,9 +134,25 @@ function find(files, re) {
   for (const h of find([...SHOP, ...SENT], /getyolkonow@gmail\.com/i)) fail(rule, h.where, `"${h.text}"`);
 }
 
+// 10. A full box is 6 trays of 30, except the free range 18 pack box, which holds 9 packs (Kanna,
+//     30 Nov 2026: "Full box has 9 packs"). Admin counts boxes with its own copy, so it must match.
+{
+  const rule = "A FULL BOX IS 6 TRAYS, OR 9 FREE RANGE 18 PACKS";
+  const { VARIETIES } = await import("./catalogue.mjs");
+  const sizes = Object.fromEntries(VARIETIES.filter((v) => v.format === "tray").map((v) => [v.id, v.perBox]));
+  if (sizes.cage1750 !== 6) fail(rule, "infra/catalogue.mjs", `the main box holds ${sizes.cage1750} trays`);
+  if (sizes.fr1000x18 !== 9) fail(rule, "infra/catalogue.mjs", `the free range 18 pack box holds ${sizes.fr1000x18} packs`);
+  const m = /const BOX_OF = (\{[^}]*\});/.exec(read("infra/admin.html"));
+  const admin = m ? Function(`return ${m[1]}`)() : null;
+  if (!admin) fail(rule, "infra/admin.html", "BOX_OF is gone");
+  else for (const [id, n] of Object.entries(sizes)) {
+    if ((admin[id] || 6) !== n) fail(rule, "infra/admin.html", `BOX_OF says ${admin[id] || 6} for ${id}, the catalogue says ${n}`);
+  }
+}
+
 if (failures.length) {
   console.error(`shop rules: ${failures.length} broken\n\n  ${failures.join("\n\n  ")}\n`);
   console.error("These are Kanna's standing rules. Fix the change, not the rule. See AGENTS.md \"Shop rules\".");
   process.exit(1);
 }
-console.log(`shop rules: all 9 rules hold across ${SHOP.length + SENT.length} files`);
+console.log(`shop rules: all 10 rules hold across ${SHOP.length + SENT.length} files`);

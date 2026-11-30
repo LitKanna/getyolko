@@ -24,7 +24,9 @@ function settingsWith(extra = {}) {
   };
   return { ...s, shop: shopView(s) };
 }
-const FREE_RANGE = settingsWith({ prices: { "fr1000x18-1": 11, "fr1000x18-2": 20 }, stock: { fr1000x18: 9 } });
+const FREE_RANGE = settingsWith({ prices: { "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-box": 90 }, stock: { fr1000x18: 18 } });
+// Fewer than 9 packs left: the full box of 9 can't be bought, so it isn't offered.
+const FREE_RANGE_LOW = settingsWith({ prices: { "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-box": 90 }, stock: { fr1000x18: 8 } });
 const CAGE_ONLY = settingsWith();
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
@@ -59,6 +61,7 @@ const read = (page) => page.evaluate(() => ({
   often: !document.getElementById("often-picker").hidden,
   faq: document.getElementById("faq-eggs").textContent,
   buy: document.getElementById("buynow-btn").textContent.replace(/\s+/g, " ").trim(),
+  eggs: document.getElementById("pick-eggs").textContent,
 }));
 
 const LINK = "https://getyolko.com/?b=fr1000x18-2&utm_source=facebook&utm_medium=page&utm_campaign=free-range#order";
@@ -71,14 +74,20 @@ try {
   let r = await read(page);
   ok(r.chips.join("|") === "Cage 1.75kg|Free range 1kg 18 pack", "both kinds are offered: " + r.chips.join("|"));
   ok(r.kind === "fr1000x18" && r.bundle === "fr1000x18-2", "the link picks free range, 2 packs: " + r.kind + " " + r.bundle);
-  ok(r.sizes.join("|") === "1 pack|2 packs", "an 18 pack is sold as 1 pack or 2 packs, never a box: " + r.sizes.join("|"));
-  ok(r.price === "20", "the big price is the 2 packs price: " + r.price);
+  ok(r.sizes.join("|") === "1 pack|2 packs|Full box", "an 18 pack is sold as 1 pack, 2 packs or the full box: " + r.sizes.join("|"));
+  ok(r.price === "22", "the big price is the 2 packs price: " + r.price);
   ok(r.kindLine === "Free range eggs.", "the line under the heading names free range, not extra-large: " + r.kindLine);
-  ok(r.stock === "9 packs left this week", "the stock line counts packs: " + r.stock);
+  ok(r.stock === "18 packs left this week", "the stock line counts packs: " + r.stock);
   ok(!r.often, "weekly is not offered on free range (only the main tray repeats)");
-  ok(/\$25\b/.test(r.buy) || /25/.test(r.buy), "Buy now shows $20 plus $5 delivery: " + r.buy);
-  ok(r.faq.endsWith(" Free range 18 packs this week too: 18 eggs, 1 kg a pack, $11 a pack."), "the FAQ answer adds the free range pack: " + r.faq);
+  ok(/27/.test(r.buy), "Buy now shows $22 plus $5 delivery: " + r.buy);
+  ok(r.faq.endsWith(" Free range 18 packs this week too: 18 eggs, 1 kg a pack, $12 a pack."), "the FAQ answer adds the free range pack: " + r.faq);
   if (shots) await page.locator("#order").screenshot({ path: `${shots}/free-range-link-phone.png` });
+  // The full box holds 9 packs: 162 eggs for $90 (Kanna's prices, 30 Nov 2026: $12, $22, $90).
+  await page.locator('#tray-picker [data-opt="box"]').click();
+  r = await read(page);
+  ok(r.bundle === "fr1000x18-box" && r.price === "90" && r.eggs === "162 eggs", "the full box is 9 packs, 162 eggs, $90: " + r.bundle + " " + r.price + " " + r.eggs);
+  if (shots) await page.locator("#order").screenshot({ path: `${shots}/free-range-box-phone.png` });
+  await page.locator('#tray-picker [data-opt="two"]').click();
   // Back to the cage tray: everything about it is as before.
   await page.locator('#tray-kinds .kind-chip:has-text("Cage")').click();
   r = await read(page);
@@ -107,7 +116,14 @@ try {
   if (shots) await page.locator("#order").screenshot({ path: `${shots}/plain-visit-phone.png` });
   await ctx.close();
 
-  // 5. A link for a kind that doesn't exist changes nothing and says nothing odd.
+  // 5. Only 8 packs left: no full box, and a link to the box opens free range on 2 packs.
+  ({ ctx, page } = await open("https://getyolko.com/?b=fr1000x18-box#order", FREE_RANGE_LOW));
+  r = await read(page);
+  ok(r.sizes.join("|") === "1 pack|2 packs", "with 8 packs left the box is not offered: " + r.sizes.join("|"));
+  ok(r.bundle === "fr1000x18-2" && r.stock === "8 packs left this week", "a box link then opens 2 packs and says what is left: " + r.bundle + " / " + r.stock);
+  await ctx.close();
+
+  // 6. A link for a kind that doesn't exist changes nothing and says nothing odd.
   ({ ctx, page } = await open("https://getyolko.com/?b=nonsense#order", FREE_RANGE));
   r = await read(page);
   ok(r.bundle === "tray2" && r.stock === "30 trays left this week", "an unknown b= is ignored");
