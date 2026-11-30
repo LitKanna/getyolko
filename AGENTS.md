@@ -543,7 +543,8 @@ The order section: under Your details, one three-way switch (`#often-picker`: On
 Fortnightly), each option with its delivery cost under it. Kanna's plan said one "Make it weekly"
 switch; with fortnightly added it became one switch with three choices, still no pop-up. Picking
 a repeat swaps the Thursday reminder row for a note with no box (`#repeat-note`, since build 258:
-"$25 every Thursday night" in bold, then "From 26 Nov. Skip or cancel any time."; the date is the
+"$25 every Thursday night" in bold, then "From 26 Nov. Skip or cancel any time."; the script
+writes the amount, so the page's own HTML holds no price there; the date is the
 first Thursday the saved card is charged, `repeatChargeDate` in app.js, counted the way the Worker
 does; today's payment is on the button). Kanna found the first version, a grey box that read
 "$25 today, then every Thursday night", unclear. It also drops the $5 and makes the button say Subscribe. The
@@ -941,7 +942,9 @@ see: fixed prices (free range $12, $22, $90 a box; cage $13, $25, $72; $5 delive
 quoted with the delivery added), the private mobile never
 shown, no Sydney Markets address or 2129, no pop-ups on the shop, no "cheapest" claims, plain
 words (no "a real person", never "homes only"), no em dashes, Saturday 6am to 12pm delivery,
-mail only from orders@getyolko.com, and no price mark or words on the front page art. If it goes red, fix the change, not the rule. When Kanna
+mail only from orders@getyolko.com, no price mark or words on the front page art, and no cage
+tray price ($13, $25, $72) left in any page's HTML while the shop is free range only, hidden words
+included (search engines read them). If it goes red, fix the change, not the rule. When Kanna
 corrects something new about the shop that a script could catch, add a rule there in the same PR.
 Code comments are skipped, so notes about a rule do not trip it.
 
