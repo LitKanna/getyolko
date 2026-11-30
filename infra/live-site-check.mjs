@@ -8,7 +8,14 @@
 const BASE = (process.argv[2] || "https://getyolko.com").replace(/\/$/, "");
 const PRIVATE_PHONE = /0433[ -]?975[ -]?055|61[ -]?433[ -]?975[ -]?055/;
 const PRIVATE_PLACE = /\b2129\b|Sydney Markets|Paddy'?s Markets/i;
-const PRICES = { tray1: 13, tray2: 25, box: 72 };
+// Free range 18 packs are the only eggs on the shop since 30 Nov 2026 (Kanna). The cage trays are
+// off the shop (settings.mainOff) and keep their saved prices, $13, $25 and $72.
+const PRICES = { "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-box": 90, tray1: 13, tray2: 25, box: 72 };
+const NEVER_SAID = [
+  [/Pace Farm/i, "names the old supplier"],
+  [/Canobolas/i, "names the free range farm"],
+  [/extra.large/i, "calls the eggs extra large (an 18 pack of 1 kg is large)"],
+];
 
 const fails = [];
 const warns = [];
@@ -46,16 +53,19 @@ for (const path of pages) {
   if (PRIVATE_PHONE.test(page.body)) fail(`${path}: shows Kanna's private mobile`);
   if (PRIVATE_PLACE.test(page.body)) fail(`${path}: names Kanna's private place or postcode`);
   const words = text(page.body);
-  for (const m of words.matchAll(/\$\s?77\b/g)) {
+  for (const m of words.matchAll(/\$\s?(77|95)\b/g)) {
     const near = words.slice(Math.max(0, m.index - 80), m.index + 80);
-    if (!/deliver/i.test(near)) fail(`${path}: "$77" without delivery beside it (the box is $72)`);
+    if (!/deliver/i.test(near)) fail(`${path}: "${m[0]}" without delivery beside it (a box is $90)`);
   }
+  // The egg prices page names what other shops sell; only YOLKO's own words are checked there.
+  if (!/egg-prices/.test(path)) for (const [re, why] of NEVER_SAID) if (re.test(words)) fail(`${path}: ${why}`);
   if (/\bSunday delivery|deliver(?:y|ies)? on Sundays?\b/i.test(words)) fail(`${path}: mentions Sunday delivery`);
 }
 
 const home = await get("/");
 const homeWords = text(home.body);
-for (const p of ["$13", "$25", "$72"]) if (!homeWords.includes(p)) fail(`home page: no ${p} price`);
+for (const p of ["$12", "$22", "$90"]) if (!homeWords.includes(p)) fail(`home page: no ${p} price`);
+if (!/free range/i.test(homeWords)) fail("home page: does not say free range");
 if (!/6\s?am (?:to|and|-|until) 12\s?pm/i.test(homeWords)) fail("home page: Saturday 6am to 12pm is missing");
 
 let settings = null;
@@ -68,8 +78,9 @@ if (settings) {
   for (const [k, v] of Object.entries(PRICES)) {
     if (Number(settings.prices?.[k]) !== v) fail(`checkout price ${k} is ${settings.prices?.[k]}, should be ${v}`);
   }
-  const stock = Number(settings.traysAvailable ?? settings.trays);
-  if (Number.isFinite(stock) && stock <= 0) warn("stock is 0 trays: the shop shows sold out");
+  if (settings.mainOff !== true) fail("cage trays are on the shop: Admin should have them off (free range only)");
+  const stock = Number(settings.stock?.fr1000x18);
+  if (!(stock > 0)) warn("stock is 0 free range packs: the shop shows sold out");
 }
 
 if (builds.size > 1) warn(`pages answer with different builds: ${[...builds].join(", ")}`);

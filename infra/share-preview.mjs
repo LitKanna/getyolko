@@ -1,9 +1,9 @@
 /**
  * How a YOLKO link looks when someone shares it (Facebook, Messenger, WhatsApp, iMessage).
  *
- * The picture: WhatsApp only draws a link picture under 600 KB, and the 1536 px chalkboard
- * photo is just over that. So every page points og:image at the 928 px copy of the same
- * photo (about 260 KB), which Facebook still shows as a large card.
+ * The picture: WhatsApp only draws a link picture under 600 KB. Every page points og:image at
+ * the 928 px copy of the free range photo (about 130 KB), which Facebook still shows as a large
+ * card. Since 30 Nov 2026 YOLKO sells free range 18 packs only, so the card speaks of those.
  *
  * Share links: getyolko.com/r/CODE and ?ref=CODE give a new customer free delivery, but they
  * land on the homepage, whose card says delivery is $5. The apps that read a link only to
@@ -12,13 +12,13 @@
  */
 export const SHARE_IMG_PX = 928;
 export const SHARE_IMG_MAX_BYTES = 600 * 1024;
-// Same number as IMG_V in build-pages.mjs: bump both when the photo files change.
-export const SHARE_IMG_V = "112";
+// Same number as FR_PIC_V in build-pages.mjs: bump both when the photo files change.
+export const SHARE_IMG_V = "1";
 
 const SITE = "https://getyolko.com";
 
-export function shareImage(trayPrice) {
-  return `${SITE}/assets/chalk-tray/${trayPrice}-${SHARE_IMG_PX}.jpg?v=${SHARE_IMG_V}`;
+export function shareImage() {
+  return `${SITE}/assets/pictures/free-range-${SHARE_IMG_PX}.jpg?v=${SHARE_IMG_V}`;
 }
 
 // Apps that fetch a link only to draw its card. iMessage calls itself both of the first two.
@@ -33,15 +33,15 @@ const esc = (s) =>
   String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 /** The card for a share link: what it says, and the page a link-reading app is given. */
-export function referralCard({ code, trayPrice, deliveryFee }) {
+export function referralCard({ code, packPrice, deliveryFee }) {
   const title = "Your first egg delivery is free | YOLKO";
   const description =
     `With this link the $${deliveryFee} delivery is free on your first order. ` +
-    `A tray of 30 Pace Farm cage eggs is $${trayPrice}, delivered across Sydney on Saturday morning. ` +
+    `A pack of 18 free range eggs is $${packPrice}, delivered across Sydney on Saturday morning. ` +
     "Order by Thursday night.";
   const url = `${SITE}/r/${code}`;
-  const image = shareImage(trayPrice);
-  const alt = `Stacked trays of Pace Farm eggs under a chalkboard sign: fresh eggs, $${trayPrice} a tray`;
+  const image = shareImage();
+  const alt = "Brown eggs in a wooden bowl on a grey linen cloth";
   const html = `<!doctype html>
 <html lang="en-AU">
 <head>

@@ -681,6 +681,48 @@ section {
   display: none !important;
 }
 
+/* The free range hero's price tag, on the photo's bottom left corner (30 Nov 2026). The
+   delivery fee sits under the price, so the price is never read alone. */
+.showcase-tag {
+  position: absolute;
+  left: clamp(0.75rem, 2.4vw, 1.25rem);
+  bottom: clamp(0.75rem, 2.4vw, 1.25rem);
+  z-index: 3;
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.875rem 1.125rem 1rem;
+  border-radius: var(--r-md);
+  background: var(--yolk);
+  color: var(--ink);
+  line-height: 1;
+  box-shadow: var(--shadow-float);
+}
+
+.showcase-tag .st-kind {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.showcase-tag .st-price {
+  font-size: clamp(2.75rem, 5vw, 3.75rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+.showcase-tag .st-what {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.showcase-tag .st-del {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  opacity: 0.78;
+}
+
 /* ---------- Section heads ---------- */
 .section-head {
   display: grid;

@@ -4,6 +4,11 @@ const BUNDLES = {
   tray1: { label: "1 tray (30 eggs)", price: 13, eggs: 30, kind: "tray" },
   tray2: { label: "2 trays (60 eggs)", price: 25, eggs: 60, kind: "tray" },
   box: { label: "Full box (6 trays, 180 eggs)", price: 72, eggs: 180, kind: "tray" },
+  // The free range 18 pack the homepage leads with (Kanna, 30 Nov 2026). The shop's settings
+  // replace these with the live prices and labels (learnShop).
+  "fr1000x18-1": { label: "Free range 18 pack 1kg (18 eggs)", price: 12, eggs: 18, kind: "tray", variety: "fr1000x18", fromShop: true },
+  "fr1000x18-2": { label: "2 free range 18 packs 1kg (36 eggs)", price: 22, eggs: 36, kind: "tray", variety: "fr1000x18", fromShop: true },
+  "fr1000x18-box": { label: "Box of 9 free range 18 packs 1kg (162 eggs)", price: 90, eggs: 162, kind: "tray", variety: "fr1000x18", fromShop: true },
   cage600: { label: "Cage dozen 600g", price: 6, eggs: 12, kind: "dozen", housing: "cage", weight: "600g" },
   cage700: { label: "Cage dozen 700g", price: 7, eggs: 12, kind: "dozen", housing: "cage", weight: "700g" },
   cage800: { label: "Cage dozen 800g", price: 8, eggs: 12, kind: "dozen", housing: "cage", weight: "800g" },
@@ -21,6 +26,14 @@ const BUNDLES = {
 const BUNDLE_KEYS = Object.keys(BUNDLES);
 
 const config = typeof SITE_CONFIG === "object" && SITE_CONFIG !== null ? SITE_CONFIG : {};
+
+/**
+ * The egg the page leads with: <html data-lead="fr1000x18"> on the homepage since 30 Nov 2026,
+ * when Kanna moved the shop to free range 18 packs and took the cage tray off. The cage tray's own
+ * hero (chalkboard price photo, "30 eggs" bar, cage SEO text) only runs while it leads.
+ */
+const LEAD = document.documentElement.getAttribute("data-lead") || "cage1750";
+const LEAD_IS_MAIN = LEAD === "cage1750";
 
 const form = document.getElementById("order-form");
 const doneSection = document.getElementById("done");
@@ -413,7 +426,7 @@ async function applyPublishedAssets(apiBase) {
   }
 }
 
-applyChalkPriceImage(BUNDLES.tray1.price);
+if (LEAD_IS_MAIN) applyChalkPriceImage(BUNDLES.tray1.price);
 
 /* ---------- Scroll effects, throttled to one update per frame ---------- */
 const topbar = document.querySelector(".topbar");
@@ -456,7 +469,7 @@ const qtyValue = document.getElementById("qty-value");
 
 function currentBundle() {
   const checked = document.querySelector('input[name="bundle"]:checked');
-  return checked ? checked.value : "tray2";
+  return checked ? checked.value : LEAD_IS_MAIN ? "tray2" : `${LEAD}-2`;
 }
 
 const DELIVERY_FEE = 5;
@@ -572,7 +585,7 @@ function placeThumbs() {
 // The big price shows what is picked; the Buy button shows the whole order with delivery.
 function refreshSubmitPrice() {
   const key = currentBundle();
-  const b = BUNDLES[key] || BUNDLES.tray2;
+  const b = BUNDLES[key] || BUNDLES[LEAD_IS_MAIN ? "tray2" : `${LEAD}-2`] || BUNDLES.tray2;
   if (pickPrice && pickNum) {
     const text = money(b.price).slice(1);
     if (pickPrice.textContent !== text) {
@@ -831,7 +844,8 @@ function showFirstInvalid(input) {
 
 /* ---------- Live prices and stock from the shop API ---------- */
 const API_BASE = location.hostname.endsWith("getyolko.com") ? "" : "https://getyolko.com";
-applyPublishedAssets(API_BASE);
+// Pictures published from Admin replace the cage tray's hero, so only while it leads.
+if (LEAD_IS_MAIN) applyPublishedAssets(API_BASE);
 
 /* ---------- Flyer / QR / campaign visit tracking ---------- */
 (function trackYolkoVisit() {
@@ -928,7 +942,7 @@ applyPublishedAssets(API_BASE);
 // price and stock (infra/catalogue.mjs). Nothing else is shown. With only the main tray in stock
 // the order form looks exactly as it always has.
 let SHOP = [];
-let trayVariety = "cage1750";
+let trayVariety = LEAD;
 let mainTraysLeft = null;
 const KIND_WORD = { cage: "cage", fr: "free range", cf: "cage free" };
 const KIND_TITLE = { cage: "Cage", fr: "Free range", cf: "Cage free" };
@@ -964,6 +978,12 @@ function shopVariety(id) {
 
 function varietyOfKey(key) {
   return SHOP.find((v) => v.options.some((o) => o.key === key)) || null;
+}
+
+/** The tray the form starts on: the page's lead if it's on sale, else the main tray, else any tray. */
+function homeTray() {
+  const trays = SHOP.filter((v) => v.format === "tray");
+  return (trays.find((v) => v.id === LEAD) || trays.find((v) => v.main) || trays[0] || { id: "cage1750" }).id;
 }
 
 /** Point the three tray cards at one tray variety: its keys, prices and egg counts. */
@@ -1029,10 +1049,11 @@ function renderTrayKinds() {
   if (trays.length < 2) {
     box.hidden = true;
     box.innerHTML = "";
-    setTrayVariety("cage1750");
+    // No tray on sale at all on the free range page: keep its own words, the stock line says sold out.
+    if (trays.length || LEAD_IS_MAIN) setTrayVariety(homeTray());
     return;
   }
-  if (!trays.some((v) => v.id === trayVariety)) trayVariety = "cage1750";
+  if (!trays.some((v) => v.id === trayVariety)) trayVariety = homeTray();
   box.innerHTML = trays.map((v) => `<label class="kind-chip">
       <input type="radio" name="trayVariety" value="${escHtml(v.id)}"${v.id === trayVariety ? " checked" : ""}>
       <span>${escHtml(v.name)}</span>
@@ -1079,6 +1100,13 @@ function refreshStockNote() {
   const v = varietyOfKey(currentBundle());
   if (!v || v.main) {
     if (!Number.isFinite(mainTraysLeft)) return;
+    // The cage tray is off the shop and the picked egg isn't on sale (the free range page, sold out).
+    if (!shopVariety("cage1750")) {
+      stockNote.textContent = "Sold out this week. Check back Wednesday.";
+      stockNote.classList.add("is-out");
+      stockNote.hidden = false;
+      return;
+    }
     stockNote.textContent = mainTraysLeft > 0
       ? `${mainTraysLeft} ${mainTraysLeft === 1 ? "tray" : "trays"} left this week`
       : "Sold out this week. Check back Wednesday.";
@@ -1110,7 +1138,20 @@ function pickLinkedOption() {
   if (linkedPickDone) return;
   linkedPickDone = true;
   const key = new URLSearchParams(location.search).get("b") || document.documentElement.getAttribute("data-ad-bundle") || "";
-  if (!key || ["tray1", "tray2", "box"].includes(key)) return;
+  if (!key) return;
+  const MAIN_OPT = { tray1: "one", tray2: "two", box: "box" };
+  if (MAIN_OPT[key] && shopVariety("cage1750")) {
+    if (LEAD_IS_MAIN) return; // the form already starts on the cage tray
+    selectBundle(key);
+    return;
+  }
+  // An old cage tray link while cage trays are off the shop: the same size of the tray on sale.
+  if (MAIN_OPT[key]) {
+    const home = shopVariety(homeTray());
+    const o = home && (home.options.find((x) => x.option === MAIN_OPT[key]) || home.options.find((x) => x.option === "two"));
+    if (o) selectBundle(o.key);
+    return;
+  }
   if (selectBundle(key)) return;
   // The kind is on sale but not that size (a full box with fewer packs left than a box holds):
   // open the kind on two, or the nearest size it still sells.
@@ -1145,16 +1186,18 @@ function applySettings(settings) {
 
   const p1 = BUNDLES.tray1.price;
 
-  cacheTray1Price(p1);
-  applyChalkPriceImage(p1);
+  if (LEAD_IS_MAIN) {
+    cacheTray1Price(p1);
+    applyChalkPriceImage(p1);
 
-  // Hero
-  const leadStrong = document.querySelector(".hero-sub strong");
-  if (leadStrong) leadStrong.textContent = `$${p1}`;
+    // Hero
+    const leadStrong = document.querySelector(".hero-sub strong");
+    if (leadStrong) leadStrong.textContent = `$${p1}`;
 
-  // Mobile bar
-  const ctaStrong = document.querySelector(".mobile-cta-text strong");
-  if (ctaStrong) ctaStrong.textContent = `30 eggs · $${p1}`;
+    // Mobile bar
+    const ctaStrong = document.querySelector(".mobile-cta-text strong");
+    if (ctaStrong) ctaStrong.textContent = `30 eggs · $${p1}`;
+  }
 
   // Form options and submit chip
   BUNDLE_KEYS.forEach((key) => {
@@ -1168,20 +1211,43 @@ function applySettings(settings) {
   const stock = Number(settings.traysAvailable);
   if (Number.isFinite(stock)) mainTraysLeft = stock;
   learnShop(settings.shop);
+  // The lead pack's prices ([data-price="fr1000x18-1"]) are known only now.
+  if (!LEAD_IS_MAIN) applyPriceLabels();
   renderTrayKinds();
   renderDozens();
   refreshStockNote();
   refreshSubmitPrice();
   pickLinkedOption();
 
-  // Product type from admin (cage trays or free-range packs)
-  applyProductType(settings.trayWeight);
+  // Product type from admin (cage trays or free-range packs). The free range page says its own.
+  if (LEAD_IS_MAIN) applyProductType(settings.trayWeight);
 
   // Pickup days and hours
   if (settings.pickup) applyPickup(settings.pickup);
 
   // Keep SERP/social/JSON-LD in sync with live admin settings
-  applySeoMeta(settings);
+  if (LEAD_IS_MAIN) applySeoMeta(settings);
+  else applyLeadSeo();
+}
+
+/** The free range page's structured data follows the live pack prices (ids #product-<key>). */
+function applyLeadSeo() {
+  const script = document.getElementById("yolko-jsonld");
+  if (!script) return;
+  let data;
+  try {
+    data = JSON.parse(script.textContent);
+  } catch {
+    return;
+  }
+  const v = shopVariety(LEAD);
+  (Array.isArray(data["@graph"]) ? data["@graph"] : []).forEach((node) => {
+    const key = /#product-(.+)$/.exec(String((node && node["@id"]) || ""))?.[1];
+    if (!key || !BUNDLES[key] || !node.offers) return;
+    node.offers.price = Number(BUNDLES[key].price).toFixed(2);
+    node.offers.availability = v && v.options.some((o) => o.key === key) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock";
+  });
+  script.textContent = JSON.stringify(data);
 }
 
 /** Every [data-price] and [data-per-egg] on the page follows the live admin prices. */

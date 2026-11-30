@@ -1,10 +1,11 @@
-// CHROMIUM_PATH=/path/to/chromium node infra/variety-link-test.mjs : links to another kind of egg.
+// CHROMIUM_PATH=/path/to/chromium node infra/variety-link-test.mjs : the free range shop.
 // The real homepage (index.html, app.js, styles) is served to Chromium as getyolko.com from this
 // repo, with a pretend /api/settings. Nothing leaves the machine and no visit is recorded.
 //
-// A post for free range links to /?b=fr1000x18-2#order. The form must open on that kind and size
-// once the shop says it is on sale, say so plainly when it is not, and leave everyone else's page
-// exactly as before. SHOTS=dir also saves a phone and a computer picture of the order section.
+// Since 30 Nov 2026 YOLKO sells free range 18 packs only (Kanna): index.html leads with them
+// (data-lead) and Admin takes the cage trays off the shop (settings.mainOff). Posts link to
+// /?b=fr1000x18-2#order, and older posts and ads still link to the cage keys (?b=tray1). Every
+// one of them must open on free range. SHOTS=dir also saves a phone and a computer picture.
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { chromium, devices } from "playwright";
@@ -16,18 +17,23 @@ const TYPES = { ".html": "text/html", ".js": "application/javascript", ".css": "
 
 function settingsWith(extra = {}) {
   const s = {
-    prices: { tray1: 13, tray2: 25, box: 72, ...(extra.prices || {}) },
+    prices: { tray1: 13, tray2: 25, box: 72, "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-box": 90, ...(extra.prices || {}) },
     traysAvailable: 30,
-    stock: extra.stock || {},
+    stock: { fr1000x18: 18, ...(extra.stock || {}) },
+    mainOff: extra.mainOff !== false,
     trayWeight: "1.75",
     pickup: { Saturday: { enabled: true, open: "06:00", close: "12:00" } },
   };
   return { ...s, shop: shopView(s) };
 }
-const FREE_RANGE = settingsWith({ prices: { "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-box": 90 }, stock: { fr1000x18: 18 } });
+// The live shop: cage trays off, 18 packs of free range.
+const LIVE = settingsWith();
 // Fewer than 9 packs left: the full box of 9 can't be bought, so it isn't offered.
-const FREE_RANGE_LOW = settingsWith({ prices: { "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-box": 90 }, stock: { fr1000x18: 8 } });
-const CAGE_ONLY = settingsWith();
+const LOW = settingsWith({ stock: { fr1000x18: 8 } });
+// Every pack sold.
+const SOLD_OUT = settingsWith({ stock: { fr1000x18: 0 } });
+// The minutes between the new page going live and Admin taking the cage trays off.
+const BOTH = settingsWith({ mainOff: false });
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 
@@ -52,7 +58,6 @@ async function open(url, settings, device = devices["iPhone 13"]) {
 
 const read = (page) => page.evaluate(() => ({
   chips: document.getElementById("tray-kinds").hidden ? [] : [...document.querySelectorAll("#tray-kinds .kind-chip")].map((c) => c.textContent.trim()),
-  kind: document.querySelector('#tray-kinds input:checked')?.value || null,
   bundle: document.querySelector('input[name="bundle"]:checked')?.value || null,
   sizes: [...document.querySelectorAll("#tray-picker [data-opt]")].filter((l) => !l.hidden).map((l) => l.querySelector(".bo-name").textContent),
   price: document.getElementById("pick-price").textContent,
@@ -62,6 +67,8 @@ const read = (page) => page.evaluate(() => ({
   faq: document.getElementById("faq-eggs").textContent,
   buy: document.getElementById("buynow-btn").textContent.replace(/\s+/g, " ").trim(),
   eggs: document.getElementById("pick-eggs").textContent,
+  heroPrice: document.querySelector(".hero-sub strong").textContent,
+  text: document.body.innerText,
 }));
 
 const LINK = "https://getyolko.com/?b=fr1000x18-2&utm_source=facebook&utm_medium=page&utm_campaign=free-range#order";
@@ -69,64 +76,77 @@ const shots = process.env.SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
 
 try {
-  // 1. The free range link, free range on sale: the form opens on 2 packs of free range.
-  let { ctx, page } = await open(LINK, FREE_RANGE);
+  // 1. A plain visit to the live shop: free range only, 2 packs to start.
+  let { ctx, page } = await open("https://getyolko.com/", LIVE);
   let r = await read(page);
-  ok(r.chips.join("|") === "Cage 1.75kg|Free range 1kg 18 pack", "both kinds are offered: " + r.chips.join("|"));
-  ok(r.kind === "fr1000x18" && r.bundle === "fr1000x18-2", "the link picks free range, 2 packs: " + r.kind + " " + r.bundle);
+  ok(r.chips.length === 0, "one kind on sale, so no kind chips: " + r.chips.join("|"));
+  ok(r.bundle === "fr1000x18-2", "the form starts on 2 free range packs: " + r.bundle);
   ok(r.sizes.join("|") === "1 pack|2 packs|Full box", "an 18 pack is sold as 1 pack, 2 packs or the full box: " + r.sizes.join("|"));
-  ok(r.price === "22", "the big price is the 2 packs price: " + r.price);
-  ok(r.kindLine === "Free range eggs.", "the line under the heading names free range, not extra-large: " + r.kindLine);
+  ok(r.price === "22" && r.eggs === "36 eggs", "the big price is the 2 packs price: " + r.price + " " + r.eggs);
+  ok(r.kindLine === "Free range eggs.", "the line under the heading names free range: " + r.kindLine);
   ok(r.stock === "18 packs left this week", "the stock line counts packs: " + r.stock);
-  ok(!r.often, "weekly is not offered on free range (only the main tray repeats)");
+  ok(!r.often, "weekly is not offered on free range (only cage trays repeat)");
   ok(/27/.test(r.buy), "Buy now shows $22 plus $5 delivery: " + r.buy);
-  ok(r.faq.endsWith(" Free range 18 packs this week too: 18 eggs, 1 kg a pack, $12 a pack."), "the FAQ answer adds the free range pack: " + r.faq);
-  if (shots) await page.locator("#order").screenshot({ path: `${shots}/free-range-link-phone.png` });
+  ok(r.heroPrice === "$12", "the hero says $12 a pack: " + r.heroPrice);
+  ok(/free range/i.test(r.faq) && !/Pace Farm|cage/i.test(r.faq), "the FAQ answer is about free range: " + r.faq);
+  for (const word of [/Pace Farm/i, /Canobolas/i, /extra.large/i, /\$13\b/, /tray of 30/i, /Weekly orders/]) {
+    ok(!word.test(r.text), "the page never says " + word);
+  }
+  if (shots) await page.locator("#order").screenshot({ path: `${shots}/plain-visit-phone.png` });
   // The full box holds 9 packs: 162 eggs for $90 (Kanna's prices, 30 Nov 2026: $12, $22, $90).
   await page.locator('#tray-picker [data-opt="box"]').click();
   r = await read(page);
   ok(r.bundle === "fr1000x18-box" && r.price === "90" && r.eggs === "162 eggs", "the full box is 9 packs, 162 eggs, $90: " + r.bundle + " " + r.price + " " + r.eggs);
   if (shots) await page.locator("#order").screenshot({ path: `${shots}/free-range-box-phone.png` });
-  await page.locator('#tray-picker [data-opt="two"]').click();
-  // Back to the cage tray: everything about it is as before.
-  await page.locator('#tray-kinds .kind-chip:has-text("Cage")').click();
+  await page.locator('#tray-picker [data-opt="one"]').click();
   r = await read(page);
-  ok(r.bundle === "tray2" && r.price === "25" && r.kindLine === "Extra-large eggs." && r.often && r.sizes.join("|") === "1 tray|2 trays|Full box", "switching back gives the cage trays, extra-large, weekly offered");
+  ok(r.bundle === "fr1000x18-1" && r.price === "12" && r.eggs === "18 eggs", "one pack is 18 eggs, $12: " + r.bundle + " " + r.price);
   await ctx.close();
 
-  // 2. A computer, same link.
-  ({ ctx, page } = await open(LINK, FREE_RANGE, { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 }));
+  // 2. The free range post link, on a phone and on a computer.
+  ({ ctx, page } = await open(LINK, LIVE));
+  r = await read(page);
+  ok(r.bundle === "fr1000x18-2" && r.price === "22", "the post link opens 2 packs: " + r.bundle);
+  if (shots) await page.locator("#order").screenshot({ path: `${shots}/free-range-link-phone.png` });
+  await ctx.close();
+  ({ ctx, page } = await open(LINK, LIVE, { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 }));
   r = await read(page);
   ok(r.bundle === "fr1000x18-2", "on a computer too");
   if (shots) await page.locator("#order").screenshot({ path: `${shots}/free-range-link-computer.png` });
   await ctx.close();
 
-  // 3. The same link after the test week: free range is not on sale.
-  ({ ctx, page } = await open(LINK, CAGE_ONLY));
-  r = await read(page);
-  ok(r.chips.length === 0 && r.bundle === "tray2" && r.price === "25", "the cage form is as usual");
-  ok(r.stock === "Free range eggs aren't on sale this week", "the stock line says free range is off: " + r.stock);
-  ok(!/Free range/.test(r.faq), "the FAQ says nothing about free range");
-  await ctx.close();
+  // 3. Old cage links from earlier posts and ads open the same size of free range.
+  for (const [b, want] of [["tray1", "fr1000x18-1"], ["tray2", "fr1000x18-2"], ["box", "fr1000x18-box"]]) {
+    ({ ctx, page } = await open(`https://getyolko.com/?b=${b}#order`, LIVE));
+    r = await read(page);
+    ok(r.bundle === want && r.kindLine === "Free range eggs.", `an old ?b=${b} link opens ${want}: ` + r.bundle);
+    await ctx.close();
+  }
 
-  // 4. Everyone else, with free range on sale: the cage tray stays the start.
-  ({ ctx, page } = await open("https://getyolko.com/", FREE_RANGE));
-  r = await read(page);
-  ok(r.kind === "cage1750" && r.bundle === "tray2" && r.kindLine === "Extra-large eggs." && r.stock === "30 trays left this week", "a plain visit starts on 2 cage trays: " + JSON.stringify(r));
-  if (shots) await page.locator("#order").screenshot({ path: `${shots}/plain-visit-phone.png` });
-  await ctx.close();
-
-  // 5. Only 8 packs left: no full box, and a link to the box opens free range on 2 packs.
-  ({ ctx, page } = await open("https://getyolko.com/?b=fr1000x18-box#order", FREE_RANGE_LOW));
+  // 4. Only 8 packs left: no full box, and a link to the box opens 2 packs.
+  ({ ctx, page } = await open("https://getyolko.com/?b=fr1000x18-box#order", LOW));
   r = await read(page);
   ok(r.sizes.join("|") === "1 pack|2 packs", "with 8 packs left the box is not offered: " + r.sizes.join("|"));
   ok(r.bundle === "fr1000x18-2" && r.stock === "8 packs left this week", "a box link then opens 2 packs and says what is left: " + r.bundle + " / " + r.stock);
   await ctx.close();
 
-  // 6. A link for a kind that doesn't exist changes nothing and says nothing odd.
-  ({ ctx, page } = await open("https://getyolko.com/?b=nonsense#order", FREE_RANGE));
+  // 5. Every pack sold: the page keeps its free range words and says so, with no cage prices.
+  ({ ctx, page } = await open("https://getyolko.com/", SOLD_OUT));
   r = await read(page);
-  ok(r.bundle === "tray2" && r.stock === "30 trays left this week", "an unknown b= is ignored");
+  ok(r.stock === "Sold out this week. Check back Wednesday.", "sold out says so: " + r.stock);
+  ok(r.kindLine === "Free range eggs." && !/\$13\b|\$25\b|\$72\b/.test(r.text), "and shows no cage tray or price");
+  await ctx.close();
+
+  // 6. Before Admin takes the cage trays off, free range still leads.
+  ({ ctx, page } = await open("https://getyolko.com/", BOTH));
+  r = await read(page);
+  ok(r.bundle === "fr1000x18-2" && r.kindLine === "Free range eggs.", "free range leads while cage trays are still on: " + r.bundle);
+  await ctx.close();
+
+  // 7. A link for a kind that doesn't exist changes nothing and says nothing odd.
+  ({ ctx, page } = await open("https://getyolko.com/?b=nonsense#order", LIVE));
+  r = await read(page);
+  ok(r.bundle === "fr1000x18-2" && r.stock === "18 packs left this week", "an unknown b= is ignored: " + r.bundle + " / " + r.stock);
   await ctx.close();
 } finally {
   await browser.close();

@@ -92,6 +92,7 @@ const DEFAULT_SETTINGS = {
     fr600case: 120, fr700case: 135, fr800case: 150,
   },
   traysAvailable: 24, // the main cage 1.75kg tray
+  mainOff: false, // true takes the main cage tray off the shop (catalogue.mjs mainOff)
   stock: {}, // every other variety: { fr1500: 12, cage600: 30 }. 0 or missing = not on the shop
   trayWeight: "1.75",
   boxCost: 55, // what a box of 6 main trays costs
@@ -3899,9 +3900,10 @@ async function shareLinkCard(request, env, rawCode) {
   if (!code) return null;
   if (!HOUSE_REF_CODES.has(code) && !(await env.DATA.get(refCodeKey(code)))) return null;
   const settings = await getSettings(env);
-  const trayPrice = Number(settings.prices.tray1);
-  if (!(trayPrice > 0)) return null;
-  const card = referralCard({ code, trayPrice, deliveryFee: SITE_DELIVERY_FEE });
+  // The card names the free range pack, the only eggs on the shop since 30 Nov 2026.
+  const packPrice = Number(settings.prices["fr1000x18-1"]);
+  if (!(packPrice > 0)) return null;
+  const card = referralCard({ code, packPrice, deliveryFee: SITE_DELIVERY_FEE });
   return new Response(request.method === "HEAD" ? null : card.html, {
     status: 200,
     headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex", "Cache-Control": "no-store" },
@@ -4247,7 +4249,7 @@ async function reconcileOrders(env) {
 // How many trays (any tray variety) an order takes. See catalogue.mjs.
 const traysFor = traysIn;
 
-const STORED_SETTINGS = ["prices", "traysAvailable", "stock", "trayWeight", "boxCost", "trayCosts", "dozenCosts", "pickup"];
+const STORED_SETTINGS = ["prices", "traysAvailable", "stock", "trayWeight", "boxCost", "trayCosts", "dozenCosts", "pickup", "mainOff"];
 
 /** Save settings without the fields getSettings works out on read. */
 async function putStock(env, settings) {
@@ -4661,6 +4663,8 @@ async function handleApi(request, env, url, ctx) {
       pickup: Object.fromEntries(
         WEEK_DAYS.map((d) => [d, cleanPickupDay((body?.pickup || {})[d], current.pickup[d])])
       ),
+      // Cage trays off the shop (catalogue.mjs mainOff). Only a true/false sent here changes it.
+      mainOff: typeof body?.mainOff === "boolean" ? body.mainOff : current.mainOff === true,
     };
     await putStock(env, next);
     if (next.traysAvailable !== current.traysAvailable) {

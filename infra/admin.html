@@ -3186,7 +3186,7 @@ function normalizeSettings(s) {
   if (s.catalogue && Array.isArray(s.catalogue.varieties)) CAT = s.catalogue;
   if (!CAT) throw new Error("no catalogue");
   const p = s.prices || {};
-  const out = { stock: {}, prices: {}, costs: {}, trayWeight: s.trayWeight || "1.75", pickup: {} };
+  const out = { stock: {}, prices: {}, costs: {}, trayWeight: s.trayWeight || "1.75", pickup: {}, mainOff: s.mainOff === true };
   CAT.varieties.forEach(function (v) {
     out.stock[v.id] = Math.max(0, Math.floor(Number(v.main ? s.traysAvailable : (s.stock || {})[v.id]) || 0));
     const c = v.main ? s.boxCost : v.format === "tray" ? (s.trayCosts || {})[v.id] : (s.dozenCosts || {})[v.id];
@@ -3277,8 +3277,8 @@ function stepperHtml(id, value, unit, disabled, label) {
 }
 function websiteStockText(n) { return n > 0 ? "Shop shows “" + plural(n, "tray") + " left this week.”" : "Shop shows “Sold out this week. Check back Wednesday.”"; }
 function hasPrice(d, v) { return v.bundles.some(function (k) { return d.prices[k] > 0; }); }
-/** On the shop: the main tray always is; anything else with stock and a price. */
-function onShop(d, v) { return v.main || (d.stock[v.id] > 0 && hasPrice(d, v)); }
+/** On the shop: the main tray unless it's switched off; anything else with stock and a price. */
+function onShop(d, v) { return v.main ? !d.mainOff : d.stock[v.id] > 0 && hasPrice(d, v); }
 function priceLine(d, v) {
   const p = function (i) { return d.prices[v.bundles[i]]; };
   const parts = [];
@@ -3295,7 +3295,7 @@ function priceLine(d, v) {
 /** The one line under a variety: where it stands on the shop, then its prices. */
 function varSub(d, v) {
   const pl = priceLine(d, v);
-  if (v.main) return d.stock[v.id] > 0 ? pl : "Sold out · " + pl;
+  if (v.main) return d.mainOff ? "Off the shop · " + pl : d.stock[v.id] > 0 ? pl : "Sold out · " + pl;
   if (!hasPrice(d, v)) return d.stock[v.id] > 0 ? "Needs a price to go on the shop" : "No prices yet";
   return pl;
 }
@@ -3391,6 +3391,8 @@ function editVariety(id) {
   const names = v.format === "tray" ? ["1 " + unit, "2 " + units, "Box of " + box] : ["1 dozen", "Case of 15"];
   const costName = v.format === "tray" ? "A box of " + box + " costs you" : "A case of 15 costs you";
   const html = '<div class="vsheet">' +
+    // Kanna, 30 Nov 2026: cage trays can come off the shop completely (catalogue.mjs mainOff).
+    (v.main ? '<div class="srow"><div class="t"><b>On the shop</b><span>Off hides these trays from the shop. The prices stay saved.</span></div><label class="toggle"><input type="checkbox" data-vonshop="1"' + (d.mainOff ? "" : " checked") + ' aria-label="On the shop"><span></span></label></div>' : "") +
     (v.main ? "" : '<p class="vs-left">' + esc(plural(d.stock[v.id], unitWord(v, 1), unitWord(v, 2)) + " left" + (d.stock[v.id] > 0 ? "" : ". Add stock in the list to put these on the shop")) + "</p>") +
     v.bundles.map(function (k, i) {
       return '<label class="srow"><span class="t"><b>' + esc(names[i]) + '</b><span class="profit" id="vs-pf-' + i + '"></span></span>' +
@@ -3401,7 +3403,8 @@ function editVariety(id) {
   const read = function (wrap) {
     const prices = v.bundles.map(function (k, i) { const x = wrap.querySelector('[data-vi="' + i + '"]').value; return x === "" ? 0 : Math.round(Number(x)); });
     const cx = wrap.querySelector("[data-vc]").value;
-    return { prices: prices, cost: cx === "" ? null : Math.max(0, Number(cx)) };
+    const sw = wrap.querySelector("[data-vonshop]");
+    return { prices: prices, cost: cx === "" ? null : Math.max(0, Number(cx)), onShop: sw ? sw.checked : null };
   };
   const paint = function (wrap) {
     const val = read(wrap);
@@ -3429,6 +3432,7 @@ function editVariety(id) {
     submit: async function (val) {
       const body = { prices: {} };
       v.bundles.forEach(function (k, i) { body.prices[k] = val.prices[i]; });
+      if (v.main && val.onShop != null) body.mainOff = !val.onShop;
       if (val.cost != null) {
         if (v.main) body.boxCost = val.cost;
         else if (v.format === "tray") body.trayCosts = { [v.id]: val.cost };
@@ -3441,6 +3445,7 @@ function editVariety(id) {
       // What was just saved is what the owner sees, not an older unsaved edit.
       v.bundles.forEach(function (k) { DRAFT.prices[k] = SAVED.prices[k]; });
       DRAFT.costs[v.id] = SAVED.costs[v.id];
+      DRAFT.mainOff = SAVED.mainOff;
       renderStock();
       renderWeek();
       renderOrdersMeta();

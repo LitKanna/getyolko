@@ -45,18 +45,24 @@ function find(files, re) {
   return hits;
 }
 
-// 1. Prices are fixed at $13 a tray, $25 for two, $72 a box, $5 delivery (Kanna, 3 Nov 2026).
-//    They never follow cost, competitors or a ratio, and a box is never quoted as $77
-//    ($77 is a box plus the $5 delivery on a one-off order).
+// 1. Prices are fixed (Kanna). Free range, the only eggs on the shop since 30 Nov 2026: $12 a pack
+//    of 18, $22 for two, $90 a full box of 9 packs, $5 delivery. The cage trays are off the shop,
+//    and their saved prices stay $13 a tray, $25 for two, $72 a box (3 Nov 2026). Prices never
+//    follow cost, competitors or a ratio, and a box is never quoted with the delivery added
+//    ($77 for cage, $95 for free range: a box plus the $5 delivery on a one-off order).
 {
-  const rule = "PRICES ARE FIXED: $13 one tray, $25 two trays, $72 a box, $5 delivery";
+  const rule = "PRICES ARE FIXED: free range $12 a pack, $22 two, $90 a box; cage $13/$25/$72; $5 delivery";
   const app = read("app.js");
   for (const [key, price] of [["tray1", 13], ["tray2", 25], ["box", 72]]) {
     const m = app.match(new RegExp(`\\b${key}:\\s*\\{[^}]*price:\\s*(\\d+)`));
     if (!m || Number(m[1]) !== price) fail(rule, "app.js", `BUNDLES.${key} is $${m ? m[1] : "?"}, must be $${price}`);
   }
+  for (const [key, price] of [["fr1000x18-1", 12], ["fr1000x18-2", 22], ["fr1000x18-box", 90]]) {
+    const m = app.match(new RegExp(`"${key}":\\s*\\{[^}]*price:\\s*(\\d+)`));
+    if (!m || Number(m[1]) !== price) fail(rule, "app.js", `BUNDLES["${key}"] is $${m ? m[1] : "?"}, must be $${price}`);
+  }
   const pages = read("infra/build-pages.mjs").match(/const PRICE = \{([^}]*)\}/);
-  const want = { tray1: 13, tray2: 25, box: 72, delivery: 5 };
+  const want = { pack1: 12, pack2: 22, box: 90, delivery: 5 };
   for (const [k, v] of Object.entries(want)) {
     const m = pages && pages[1].match(new RegExp(`${k}:\\s*(\\d+)`));
     if (!m || Number(m[1]) !== v) fail(rule, "infra/build-pages.mjs", `PRICE.${k} is ${m ? m[1] : "missing"}, must be ${v}`);
@@ -65,8 +71,8 @@ function find(files, re) {
   if (!worker || worker.slice(1).join("/") !== "13/25/72") {
     fail(rule, "infra/cloudflare-worker.mjs", `default prices are ${worker ? worker.slice(1).join("/") : "missing"}, must be 13/25/72`);
   }
-  for (const h of find([...SHOP, ...SENT], /box[^.$\n]{0,40}\$77\b|\$77\b[^.\n]{0,25}\bbox\b/i)) {
-    if (!/deliver/i.test(h.text)) fail(rule, h.where, `a box is $72, not $77: "${h.text}"`);
+  for (const h of find([...SHOP, ...SENT], /box[^.$\n]{0,40}\$(77|95)\b|\$(77|95)\b[^.\n]{0,25}\bbox\b/i)) {
+    if (!/deliver/i.test(h.text)) fail(rule, h.where, `a box is $72 (cage) or $90 (free range), never with delivery added: "${h.text}"`);
   }
 }
 
