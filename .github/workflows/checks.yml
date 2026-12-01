@@ -34,7 +34,7 @@ jobs:
         run: npm ci
 
       - name: Shop rules and unit checks
-        run: node infra/run-checks.mjs --skip=track,variety-link
+        run: node infra/run-checks.mjs --skip=track,variety-link,farm-once
 
       - name: Browser check (visit tracker)
         run: |
@@ -43,3 +43,6 @@ jobs:
 
       - name: Browser check (links to free range and other eggs)
         run: npm run -s test:variety-link
+
+      - name: Browser check (the front page art opens once)
+        run: npm run -s test:farm-once

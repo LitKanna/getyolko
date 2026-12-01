@@ -4141,6 +4141,17 @@ body:has(> main > .notfound) > main {
   overflow: clip;
 }
 
+/* The first screen keeps one size while a tablet's or a phone's bars slide away and back as you scroll.
+   --vvh and --frame-h follow the height you can see, which changes with every slide; each change moved the
+   words and resized the picture, and the art was built again from its opening (Kanna, 1 Dec 2026: "fix it to
+   load only once per page load"). svh is the height with the bars showing, so it stays put. */
+@supports (height: 1svh) {
+  .hero-farm {
+    --vvh: 1svh;
+    --frame-h: 100svh;
+  }
+}
+
 /* The words fill the first screen top to bottom: heading, line and buttons from the top, and the
    three facts on their own strip under the picture's ground line. */
 .hero-farm .hero-grid {
