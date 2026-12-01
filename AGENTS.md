@@ -234,12 +234,21 @@ How it holds together:
 - Her legs must look right in any single frame, because people screenshot it (Kanna, 1 Dec 2026,
   from a phone: "The chickens legs look wierd are they properly aligned??"; a hen that stopped
   used to stay frozen in mid stride, legs crossed, one sneaker on the other). Standing still she
-  is as drawn: two straight legs under her hips (`HIPS`), sneakers flat and side by side. Walking,
+  is as drawn: two legs under her hips, sneakers flat and side by side. Walking,
   the front foot steps out and the back foot follows on paths wider than the hips (`TRACK`), so
   the legs never cross and a sneaker never lands on the other; a planted foot never slides. A walk
   starts and stops at a rest moment (`h.rest`), one foot flat under its hip, and the walk eases in
   and out over `SETTLE`. After touching any of it, look at close-ups of each hen, standing and
   frame by frame through a walk and a stop, at phone size (the project files' `legs.mjs`).
+- A leg never comes away from the body (Kanna, 1 Dec 2026, of a pecking hen: "Bent is ok but there
+  is a disconnect do u see that??"; the legs used to hang from one level line that stayed put
+  while the body tipped, so a leg's round top floated under her). Each leg joins the body at that
+  drawing's own hip (`hips` in `M`, measured when the legs were cut off: the two are rarely
+  level), follows the body as it tips, squashes and leans (`spot` in `draw`), and starts `TUCK`
+  higher, hidden behind the body. Her feet stay where they stand when the pose changes. The
+  squat's body has a notch where a thick thigh was cut out; a hidden ink stroke (`plug`) fills it.
+  The bend in the legs is liked: keep it. A new pose needs its two hips measured, then a close-up
+  of every moment of it (`poses.mjs` and `legs.mjs` in the project files).
 - Only the brown hens lay (Kanna, 1 Dec 2026: "Why would white chicken given brown egg"). The
   eggs are brown, so the white hen walks, pecks and dozes but never lays, and there is no white
   egg: the shop sells brown eggs.
