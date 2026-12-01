@@ -86,7 +86,7 @@ try {
   ok(r.price === "22" && r.eggs === "36 eggs", "the big price is the 2 packs price: " + r.price + " " + r.eggs);
   ok(r.kindLine === "Free range eggs.", "the line under the heading names free range: " + r.kindLine);
   ok(r.stock === "18 packs left this week", "the stock line counts packs: " + r.stock);
-  ok(!r.often, "weekly is not offered on free range (only cage trays repeat)");
+  ok(r.often, "the packs can be weekly or fortnightly (Kanna, 2 Dec 2026)");
   ok(/27/.test(r.buy), "Buy now shows $22 plus $5 delivery: " + r.buy);
   ok(r.heroPrice === "$12", "the hero says $12 a pack: " + r.heroPrice);
   ok(r.bar === "18 free range eggs · $12 Saturday delivery", "the phone order bar keeps its price and says Saturday delivery once: " + r.bar);
@@ -95,6 +95,14 @@ try {
     ok(!word.test(r.text), "the page never says " + word);
   }
   if (shots) await page.locator("#order").screenshot({ path: `${shots}/plain-visit-phone.png` });
+  // Weekly on 2 packs: the $5 goes, the button says Subscribe, the note says what Thursday night takes.
+  await page.locator('#often-picker label:has(input[value="1"])').click();
+  r = await read(page);
+  const note = await page.evaluate(() => (document.getElementById("repeat-note").hidden ? "" : document.getElementById("repeat-note").textContent.replace(/\s+/g, " ").trim()));
+  ok(/Subscribe/.test(r.buy) && /22/.test(r.buy) && !/27/.test(r.buy), "Weekly on 2 packs: Subscribe for $22, delivery free: " + r.buy);
+  ok(/^\$22 every Thursday night/.test(note) && /Skip or cancel any time/.test(note), "the note says $22 every Thursday night: " + note);
+  if (shots) await page.locator("#order").screenshot({ path: `${shots}/free-range-weekly-phone.png` });
+  await page.locator('#often-picker label:has(input[value="0"])').click();
   // The full box holds 9 packs: 162 eggs for $90 (Kanna's prices, 30 Nov 2026: $12, $22, $90).
   await page.locator('#tray-picker [data-opt="box"]').click();
   r = await read(page);

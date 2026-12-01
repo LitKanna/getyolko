@@ -608,8 +608,19 @@ per A4 sheet with print CSS; the `?m=card` tag shows card scans as `utm_medium=c
 
 ### Weekly and fortnightly orders (15 Nov 2026)
 Kanna asked for a way to subscribe and settled on "weekly and fortnightly". Same prices as any
-order, never a discount: the pull is free delivery. Only the main tray repeats (1 tray, 2 trays,
-Full box), because it is the one thing the shop always has.
+order, never a discount: the pull is free delivery. Trays and packs repeat (1, 2 or a full box,
+`isSubBundle` in the Worker, `canRepeat` in app.js), dozens do not. Until 2 Dec 2026 only the main
+cage tray did; after the free range switch Kanna chose weekly for the free range 18 packs too.
+
+Packs are kept for subscribers (since 2 Dec 2026). The free range stock is limited, so every
+running repeat order whose next delivery is the Saturday the shop is selling (or the one being
+charged) has its packs kept back: `keepForSubs` writes `sub:kept` ({ variety: packs }) whenever a
+repeat order changes and every Friday-morning cron tick, `getSettings` reads it as
+`settings.kept`, and the shop offers and checks only `sellableOf` (stock less kept, catalogue.mjs).
+Stock itself only moves when an order is paid, as before. Nothing is kept while the admin has
+paused everyone. Admin > Stock & prices says "2 kept for weekly" beside the price line; the public
+`/api/settings` never shows `kept`. A repeat order on a size that is off the shop (no price, or
+cage trays with `mainOff`) is not charged and the shop gets the alert email.
 
 How it works. It is a saved card that the Worker's own cron charges, not a Stripe Billing
 subscription (Stripe bills on a fixed UTC clock that cannot follow "Thursday night, Sydney time"
@@ -629,11 +640,12 @@ A declined card writes no order, emails the customer an Update card button, and 
 by the cron; a new card entered before Friday noon is charged at once. Two failures in a row pause
 the order (`pauseWhy: "card"`) until the card is updated. A Stripe outage blames nobody: the same
 charge is retried with the same idempotency key until noon, and the shop gets one alert email.
-Repeat orders are charged even when the shop shows sold out, so keep stock for them.
+Repeat orders are charged even when the shop shows sold out: their packs were kept, so set stock
+to every pack you will have, subscribers' included.
 
 KV: `sub:<id>`, `sub:index`, `sub:tok:<token>` (a plain id string, the secret in the customer's
 links), `sub:run:<id>:<saturday>` (the order id a charge uses, so a retry never makes a second
-order), `sub:off` (pause for everyone), `sub:lastrun`, `sub:alert:<saturday>`.
+order), `sub:off` (pause for everyone), `sub:lastrun`, `sub:alert:<saturday>`, `sub:kept`.
 
 The customer's page is `/subscription?t=<token>` (`subPage`, the shop's cream look, noindex):
 skip, undo, pause, start again, change (size, how many, how often), new card, cancel. A GET only

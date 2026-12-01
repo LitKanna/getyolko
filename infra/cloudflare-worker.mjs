@@ -5,7 +5,7 @@ import { newsView, runNewsPoll, runScheduledNews, saveNewsFeed, isGithubRelay, t
 import { getBriefs, attachBriefs, runBriefs, briefNow } from "./news-brief.mjs";
 import { growersView, runGrowersCheck, runScheduledGrowers } from "./growers.mjs";
 import {
-  MAIN, DOZENS_PER_CASE, VARIETIES, BUNDLES, BUNDLE_KEYS, isBundle, bundleLabel,
+  MAIN, DOZENS_PER_CASE, VARIETIES, VARIETY, KINDS, BUNDLES, BUNDLE_KEYS, isBundle, bundleLabel, mainOff,
   stockOf, addStock, holdFor, heldBy, traysIn, stockProblem, catalogueView, shopView,
 } from "./catalogue.mjs";
 import { qrcode } from "qrcode-generator";
@@ -2876,11 +2876,13 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;min-he
  * KV: `sub:<id>` (the record), `sub:index` (ids, newest first), `sub:tok:<token>` (the secret in
  * a customer's links, pointing at the id), `sub:run:<id>:<saturday>` (the order id a charge
  * will use, so a retried charge can never make a second order), `sub:off` (the admin's pause for
- * everyone) and `sub:lastrun` (how the last charge run went).
+ * everyone), `sub:lastrun` (how the last charge run went) and `sub:kept` (packs kept back from
+ * the shop for the next run, by variety: see keepForSubs).
  */
 const SUB_INDEX = "sub:index";
 const SUB_OFF = "sub:off";
 const SUB_LAST_RUN = "sub:lastrun";
+const SUB_KEPT = "sub:kept";
 const subKey = (id) => `sub:${id}`;
 const subTokKey = (t) => `sub:tok:${t}`;
 const subRunKey = (id, iso) => `sub:run:${id}:${iso}`;
@@ -2902,8 +2904,26 @@ const SUB_PAGE = "https://getyolko.com/subscription";
 const REPEAT_WORD = { 1: "Weekly", 2: "Fortnightly" };
 const REPEAT_EVERY = { 1: "Every Saturday", 2: "Every second Saturday" };
 
-/** Only the main tray repeats: it is the one thing the shop always has. */
-const isSubBundle = (key) => isBundle(key) && BUNDLES[key].variety === MAIN;
+/**
+ * Trays and packs repeat (1, 2 or a full box), dozens do not. Until 2 Dec 2026 only the main cage
+ * tray did; Kanna then chose weekly for the free range 18 packs too ("Yes, weekly for free range").
+ * Their packs are kept back from the shop for each subscriber (keepForSubs), so Friday's charge
+ * always has eggs behind it.
+ */
+const isSubBundle = (key) => isBundle(key) && VARIETY[BUNDLES[key].variety]?.format === "tray";
+/** A size a repeat order can be set to today: it repeats, has a price, and is on the shop. */
+const subOnSale = (settings, key) =>
+  isSubBundle(key) && Number(settings?.prices?.[key]) > 0 && !(BUNDLES[key].variety === MAIN && mainOff(settings));
+/** "tray" or "pack": what the customer and the admin count a repeat order in. */
+const subUnit = (key) => (VARIETY[BUNDLES[key]?.variety]?.eggs === 30 ? "tray" : "pack");
+/** "1 pack", "2 packs", "Full box": a size on the Change screens. */
+function subSizeName(key) {
+  const b = BUNDLES[key];
+  if (!b) return "";
+  return b.option === "box" ? "Full box" : `${b.packs} ${subUnit(key)}${b.packs === 1 ? "" : "s"}`;
+}
+/** Every size a repeat order can be changed to today, in shop order. */
+const subSizes = (settings) => BUNDLE_KEYS.filter((k) => subOnSale(settings, k));
 const subWord = (sub) => REPEAT_WORD[sub?.every === 2 ? 2 : 1].toLowerCase();
 const subStep = (sub) => 7 * (sub?.every === 2 ? 2 : 1);
 
@@ -2974,7 +2994,8 @@ function subItem(sub, settings) {
   const bundle = isSubBundle(sub?.bundle) ? sub.bundle : "tray1";
   const quantity = Math.min(SUB_QTY_SHOP_MAX, Math.max(1, Math.floor(Number(sub?.quantity)) || 1));
   const unit = Number(settings?.prices?.[bundle]) || 0;
-  return { bundle, quantity, unit, subtotal: unit * quantity, total: unit * quantity, trays: BUNDLES[bundle].packs * quantity, label: emailItem(quantity, bundleLabel(bundle)) };
+  // `trays` counts trays or packs, whichever the size is made of (`word` says which).
+  return { bundle, quantity, unit, subtotal: unit * quantity, total: unit * quantity, trays: BUNDLES[bundle].packs * quantity, word: subUnit(bundle), label: emailItem(quantity, bundleLabel(bundle)) };
 }
 
 /** Everything a page or the admin shows about one repeat order right now. */
@@ -3010,6 +3031,32 @@ async function getSub(env, id) {
 
 async function putSub(env, sub) {
   await env.DATA.put(subKey(sub.id), JSON.stringify(sub));
+  // Any change can move what the next run needs: keep the shop's count in step.
+  await keepForSubs(env).catch((err) => console.log("kept packs not updated", String(err?.message || err)));
+}
+
+/**
+ * Packs the shop keeps back for repeat orders, by variety: every running order whose next
+ * delivery is the Saturday the shop is selling now (or the one being charged this morning). The
+ * shop sells only what is left after these (catalogue.mjs sellableOf), so a subscriber's packs
+ * can never be sold to someone else before Friday's charge. Nothing is kept while the admin has
+ * paused everyone. Stored in `sub:kept`; getSettings reads it as `settings.kept`.
+ */
+async function keepForSubs(env, now = new Date()) {
+  const kept = {};
+  if (!(await env.DATA.get(SUB_OFF))) {
+    const clock = subClock(now);
+    for (const sub of await allSubs(env)) {
+      if (sub.status !== "active" || subNext(sub, clock) > clock.open.iso) continue;
+      const item = subItem(sub);
+      const v = BUNDLES[item.bundle].variety;
+      kept[v] = (kept[v] || 0) + item.trays;
+    }
+  }
+  const before = await env.DATA.get(SUB_KEPT).catch(() => null);
+  const next = JSON.stringify(kept);
+  if (before !== next) await env.DATA.put(SUB_KEPT, next);
+  return kept;
 }
 
 async function allSubs(env) {
@@ -3137,6 +3184,7 @@ async function chargeSubscription(env, sub, iso, settings, now = new Date()) {
   if (!run || run.attempt !== attempt) {
     const priced = subItem(sub, settings);
     if (!(priced.unit > 0)) return { ok: false, off: true, error: `${bundleLabel(priced.bundle)} has no price, so it was not charged` };
+    if (!subOnSale(settings, priced.bundle)) return { ok: false, off: true, error: `${bundleLabel(priced.bundle)} is off the shop, so it was not charged` };
     // Fixed here: the order id and what is charged. A retry asks Stripe for exactly the same.
     run = { orderId: `order:${now.toISOString()}:${randomHex(3)}`, attempt, at: now.toISOString(), item: priced };
     await env.DATA.put(runKey, JSON.stringify(run), { expirationTtl: 60 * 86400 });
@@ -3453,7 +3501,11 @@ async function runSubscriptions(env, now = new Date()) {
   if (!(await getSubIndex(env)).length) return { skipped: "none" };
   if (await env.DATA.get(SUB_OFF)) return { skipped: "paused" };
   const subs = await allSubs(env);
-  return clock.charging ? runSubCharges(env, subs, clock, now) : runSubNotices(env, subs, clock, notice, now);
+  if (!clock.charging) return runSubNotices(env, subs, clock, notice, now);
+  const out = await runSubCharges(env, subs, clock, now);
+  // Orders have closed, so the shop now sells next Saturday: keep that run's packs back.
+  await keepForSubs(env, now).catch(() => null);
+  return out;
 }
 
 /**
@@ -3491,7 +3543,7 @@ async function subAct(env, sub, action, { now = new Date(), by = "customer", bun
     out = { ...sub, status: "cancelled", cancelledAt: at, cancelledBy: by };
     code = "cancelled";
   } else if (action === "change") {
-    const b = isSubBundle(bundle) ? bundle : sub.bundle;
+    const b = bundle && bundle !== sub.bundle && subOnSale(await getSettings(env), bundle) ? bundle : sub.bundle;
     const e = Number(every) === 2 ? 2 : Number(every) === 1 ? 1 : sub.every;
     // A number that is missing or out of range leaves how many as it was.
     const n = Number(quantity);
@@ -3588,6 +3640,7 @@ function subAdminView(sub, settings, clock) {
     quantity: st.item.quantity,
     item: st.item.label.replace(/ /g, " "),
     trays: st.item.trays,
+    unit: st.item.word,
     total: st.item.total,
     every: sub.every === 2 ? 2 : 1,
     status: sub.status,
@@ -3630,7 +3683,7 @@ async function subsAdmin(env, now = new Date()) {
     on: !off,
     subs: list,
     // What each size costs today, so the admin can show what a change comes to.
-    sizes: ["tray1", "tray2", "box"].filter((k) => isSubBundle(k) && Number(settings?.prices?.[k]) > 0).map((k) => ({ key: k, price: Number(settings.prices[k]), trays: BUNDLES[k].packs })),
+    sizes: subSizes(settings).map((k) => ({ key: k, price: Number(settings.prices[k]), trays: BUNDLES[k].packs, unit: subUnit(k), name: subSizeName(k) })),
     qtyMax: SUB_QTY_SHOP_MAX,
     week: {
       sat,
@@ -3638,6 +3691,8 @@ async function subsAdmin(env, now = new Date()) {
       charge: isoLabel(isoAddDays(sat, -2)),
       charging: !!clock.charging,
       due: due.length,
+      // Packs when every one of that Saturday's repeat orders is packs, else trays.
+      unit: [...due, ...done].every((s) => s.unit === "pack") && due.length + done.length ? "pack" : "tray",
       trays: due.reduce((n, s) => n + s.trays, 0),
       total: due.reduce((n, s) => n + s.total, 0),
       charged: done.length,
@@ -3758,9 +3813,15 @@ function subManagePage(sub, settings, { now = new Date(), ok = "", ask = "", tar
     );
   }
   if (ask === "change") {
-    const sizes = [["tray1", "1 tray"], ["tray2", "2 trays"], ["box", "Full box"]]
-      .filter(([key]) => Number(settings.prices?.[key]) > 0 || key === sub.bundle)
-      .map(([key, name]) => `<label><input type="radio" name="bundle" value="${key}"${key === st.item.bundle ? " checked" : ""}>${name}</label>`)
+    // What the shop sells today, and theirs if it no longer does. Two kinds on sale say which is which.
+    const keys = [...new Set([...subSizes(settings), st.item.bundle])];
+    const kinds = new Set(keys.map((k) => BUNDLES[k].variety));
+    const sizes = keys
+      .map((key) => {
+        const name = subSizeName(key);
+        const kind = kinds.size > 1 ? `${KINDS[VARIETY[BUNDLES[key].variety].kind]} ` : "";
+        return `<label><input type="radio" name="bundle" value="${key}"${key === st.item.bundle ? " checked" : ""}>${htmlEscape(kind ? kind + name.toLowerCase() : name)}</label>`;
+      })
       .join("");
     // One to five, and whatever they have now if it is more.
     const many = [...new Set([1, 2, 3, 4, 5, st.item.quantity])]
@@ -4557,11 +4618,22 @@ function cleanCosts(map, keys) {
 }
 
 async function getSettings(env) {
-  return settingsFrom((await env.DATA.get("settings", "json")) || {});
+  const [stored, kept] = await Promise.all([env.DATA.get("settings", "json"), env.DATA.get(SUB_KEPT, "json").catch(() => null)]);
+  return settingsFrom(stored || {}, kept);
 }
 
-/** Settings as every page reads them, from what is stored in KV. */
-function settingsFrom(stored) {
+/** Packs kept back for repeat orders ({ variety: n }, see keepForSubs), cleaned. */
+function keptFrom(kept) {
+  const out = {};
+  for (const [id, n] of Object.entries(kept && typeof kept === "object" ? kept : {})) {
+    const v = Math.max(0, Math.floor(Number(n) || 0));
+    if (VARIETY[id] && v > 0) out[id] = v;
+  }
+  return out;
+}
+
+/** Settings as every page reads them, from what is stored in KV (and the packs kept for repeat orders). */
+function settingsFrom(stored, kept = null) {
   // Prices are exactly what the owner saved in Admin. Nothing here derives them from
   // each other or from a cost. 0 or missing = that option isn't sold.
   const prices = { ...DEFAULT_SETTINGS.prices };
@@ -4587,6 +4659,8 @@ function settingsFrom(stored) {
     ...stored,
     prices,
     stock,
+    // Never stored with the settings (STORED_SETTINGS): worked out from the repeat orders.
+    kept: keptFrom(kept),
     trayCosts: cleanCosts(stored.trayCosts, TRAY_VARIETIES),
     dozenCosts,
     // Older pages read one shared dozen count. It is now the sum of every dozen variety.
@@ -4613,7 +4687,9 @@ async function handleApi(request, env, url, ctx) {
   if (url.pathname === "/api/settings" && request.method === "GET") {
     const settings = await getSettings(env);
     const out = { ...settings, shop: shopView(settings) };
+    // The shop's `left` already leaves out what is kept for repeat orders; only the admin sees how much.
     if (isAdmin(request, env)) out.catalogue = catalogueView();
+    else delete out.kept;
     return json(out);
   }
 
@@ -4670,7 +4746,7 @@ async function handleApi(request, env, url, ctx) {
     if (next.traysAvailable !== current.traysAvailable) {
       syncMetaAdsForStock(env, next.traysAvailable).catch(() => {});
     }
-    const saved = settingsFrom(next);
+    const saved = settingsFrom(next, current.kept);
     return json({ ...saved, shop: shopView(saved), catalogue: catalogueView() });
   }
 
@@ -5356,6 +5432,7 @@ async function handleApi(request, env, url, ctx) {
     if (typeof body?.on === "boolean") {
       if (body.on) await env.DATA.delete(SUB_OFF);
       else await env.DATA.put(SUB_OFF, new Date().toISOString());
+      await keepForSubs(env).catch(() => null);
       return json(await subsAdmin(env));
     }
     const action = String(body?.action || "");

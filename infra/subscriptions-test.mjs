@@ -428,7 +428,7 @@ r = await call("POST", `${page}&do=change`, { form: { bundle: "box", every: "2" 
 sub = subOf();
 ok(r.to.endsWith("&ok=changed") && sub.bundle === "box" && sub.every === 2 && sub.nextRun === "2026-12-26", "change: full box, fortnightly, next delivery stays");
 r = await call("POST", `${page}&do=change`, { form: { bundle: "fr1500-1", every: "9" } });
-ok(subOf().bundle === "box" && subOf().every === 2, "change: only the main tray sizes and the two rhythms are taken");
+ok(subOf().bundle === "box" && subOf().every === 2, "change: only sizes on sale and the two rhythms are taken");
 r = await call("GET", `${page}&do=change`);
 ok(/name="quantity" value="1" checked/.test(r.text) && r.text.includes('name="quantity" value="5"') && !r.text.includes('name="quantity" value="6"'), "change page offers one to five, with theirs picked");
 r = await call("POST", `${page}&do=change`, { form: { bundle: "box", every: "2", quantity: "3" } });
@@ -539,6 +539,85 @@ ok(r.data.ok && r.data.saveCard === "ok" && r.data.chargeLater === "ok", "self-c
 stripe.charge = () => ({ status: 403, body: { error: { type: "invalid_request_error", message: "The provided key does not have the required permissions" } } });
 r = await call("POST", "/api/admin/subscriptions/check", { headers: admin });
 ok(!r.data.ok && /permissions/.test(r.data.chargeLater), "self-check: says when the key may not charge");
+
+/* ---------- 14. The free range 18 packs repeat too (Kanna, 2 Dec 2026), and their packs are kept ---------- */
+stripe.charge = null;
+store.set("settings", JSON.stringify({ prices: { tray1: 13, tray2: 25, box: 72, "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-box": 90 }, traysAvailable: 60, stock: { fr1000x18: 18 }, mainOff: true }));
+const packs = () => kv("settings").stock.fr1000x18;
+const kept = () => kv("sub:kept")?.fr1000x18 || 0;
+const shopLeft = async () => (await call("GET", "/api/settings")).data.shop.find((v) => v.id === "fr1000x18")?.left ?? 0;
+at("2027-02-22T10:00");
+r = await buy({ repeat: 1, bundle: "fr1000x18-2", phone: "0434567890", name: "Ana Silva", deliveryStreet: "3 Park Road" });
+const cs3 = [...stripe.sessions.values()].at(-1);
+ok(r.status === 200 && r.data.price === 22 && r.data.deliveryFee === 0 && cs3.sent.get("payment_intent_data[setup_future_usage]") === "off_session" && cs3.sent.get("metadata[repeat]") === "1", "free range weekly: 2 packs $22, delivery free, the card is kept");
+r = await buy({ repeat: 1, bundle: "tray2", phone: "0434567891", name: "Cage Buyer" });
+ok(r.status === 400, "cage trays stay off the shop, weekly or not");
+await pay(cs3.id, { email: "ana@example.com", customer: "cus_3", pm: "pm_30" });
+let ana = subOf(0);
+ok(ana.bundle === "fr1000x18-2" && ana.every === 1 && ana.status === "active" && ana.lastRun === "2027-02-27" && ana.nextRun === "2027-03-06", "free range weekly started: 27 Feb paid, next 6 Mar");
+ok(packs() === 16 && kept() === 0 && (await shopLeft()) === 16, "the first order took 2 packs; nothing is kept while 6 Mar is not on sale yet");
+r = await call("GET", "/api/settings");
+ok(r.status === 200 && !("kept" in r.data), "the public settings never say how many packs are kept");
+
+at("2027-02-26T00:15");
+await cron();
+ok(kept() === 2 && packs() === 16 && (await shopLeft()) === 14, "orders for 27 Feb close: Ana's 2 packs for 6 Mar are kept, the shop sells 14");
+r = await call("GET", "/api/settings", { headers: admin });
+ok(r.data.kept.fr1000x18 === 2 && r.data.stock.fr1000x18 === 16, "the admin sees the stock and what is kept");
+r = await buy({ bundle: "fr1000x18-2", quantity: 8, phone: "0434567892", name: "Big Buyer" });
+ok(r.status === 400 && r.data.code === "stock" && /Only 14 /.test(r.data.error), "a one-off order cannot take the kept packs");
+r = await buy({ bundle: "fr1000x18-1", phone: "0434567893", name: "Lee Wong", deliveryStreet: "5 Hill Street" });
+await pay([...stripe.sessions.values()].at(-1).id, { email: "lee@example.com", customer: "cus_4", pm: "pm_40" });
+ok(orderMail.at(-1).to === "lee@example.com" && orderMail.at(-1).html.includes("Make it weekly") && orderMail.at(-1).text.includes("Make it weekly"), "a one-off free range order: the email offers the weekly order");
+ok(packs() === 15 && kept() === 2 && (await shopLeft()) === 13, "it took 1 pack, and Ana's 2 stay kept");
+
+at("2027-03-04T10:15");
+await cron();
+const anaNotice = mailbox.find((m) => m.toAddress === "ana@example.com");
+ok(anaNotice && anaNotice.subject === "Your eggs come this Saturday, 6 Mar" && anaNotice.content.includes("$22.00"), "Thursday: Ana's notice, $22");
+at("2027-03-05T00:15");
+await cron();
+ana = subOf(0);
+const anaCharge = charges().at(-1);
+ok(anaCharge.params.get("amount") === "2200" && anaCharge.params.get("customer") === "cus_3" && anaCharge.params.get("metadata[bundle]") === "fr1000x18-2", "Friday: Ana's saved card is charged $22");
+ok(orders()[0].bundle === "fr1000x18-2" && orders()[0].pickupDate === "6 Mar" && orders()[0].subId === ana.id && orders()[0].deliveryFee === 0 && orders()[0].paymentStatus === "paid", "a paid order for 2 packs on 6 Mar, free delivery");
+ok(packs() === 13 && ana.nextRun === "2027-03-13" && kept() === 2 && (await shopLeft()) === 11, "the charge takes the 2 kept packs, and next week's 2 are kept again");
+
+const anaPage = `/subscription?t=${ana.token}`;
+r = await call("GET", `${anaPage}&do=change`);
+ok(r.text.includes('value="fr1000x18-1"') && r.text.includes('value="fr1000x18-box"') && r.text.includes(">2 packs<") && r.text.includes(">1 pack<") && r.text.includes(">Full box<") && !r.text.includes('value="tray1"'), "change page: the free range sizes, in packs, and no cage trays while they are off");
+r = await call("POST", `${anaPage}&do=change`, { form: { bundle: "tray1" } });
+ok(subOf(0).bundle === "fr1000x18-2", "change: a size off the shop is not taken");
+r = await call("POST", `${anaPage}&do=change`, { form: { bundle: "fr1000x18-box", every: "1", quantity: "1" } });
+ok(subOf(0).bundle === "fr1000x18-box" && kept() === 9 && (await shopLeft()) === 4, "change to a full box: 9 packs kept for 13 Mar");
+r = await call("GET", "/api/admin/subscriptions", { headers: admin });
+row = r.data.subs.find((x) => x.id === ana.id);
+ok(row.unit === "pack" && row.trays === 9 && r.data.week.unit === "pack" && r.data.sizes.map((z) => z.key).join() === "fr1000x18-1,fr1000x18-2,fr1000x18-box" && r.data.sizes[0].name === "1 pack" && r.data.sizes[2].name === "Full box", "admin: free range sizes, and counts in packs");
+r = await call("POST", "/api/admin/subscriptions", { headers: admin, body: { id: ana.id, action: "change", bundle: "box" } });
+ok(subOf(0).bundle === "fr1000x18-box", "admin: cage trays are not taken while they are off the shop");
+
+r = await call("POST", `${anaPage}&do=skip&for=2027-03-13`);
+ok(subOf(0).nextRun === "2027-03-20" && kept() === 0 && (await shopLeft()) === 13, "a skipped week keeps nothing back");
+r = await call("POST", `${anaPage}&do=unskip&for=2027-03-13`);
+ok(subOf(0).nextRun === "2027-03-13" && kept() === 9, "undo the skip: kept again");
+r = await call("POST", "/api/admin/subscriptions", { headers: admin, body: { on: false } });
+ok(kept() === 0 && (await shopLeft()) === 13, "paused for everyone: nothing kept");
+r = await call("POST", "/api/admin/subscriptions", { headers: admin, body: { on: true } });
+ok(kept() === 9, "back on: kept again");
+r = await call("POST", `${anaPage}&do=pause`);
+ok(kept() === 0, "a paused order keeps nothing back");
+r = await call("POST", `${anaPage}&do=resume`);
+ok(subOf(0).status === "active" && kept() === 9, "resumed: kept again");
+
+// A size that has gone off the shop is never charged; the shop is told.
+{
+  const s1 = subOf(0);
+  store.set(`sub:${s1.id}`, JSON.stringify({ ...s1, bundle: "tray2" }));
+}
+at("2027-03-12T00:15");
+const nCharges = charges().length;
+await cron();
+ok(charges().length === nCharges && /off the shop/.test(kv("sub:lastrun").error || ""), "a cage repeat order is not charged while cage trays are off the shop");
 
 if (failed) console.log(`${failed} check(s) failed`);
 else console.log("repeat order tests passed");

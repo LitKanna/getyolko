@@ -3186,9 +3186,11 @@ function normalizeSettings(s) {
   if (s.catalogue && Array.isArray(s.catalogue.varieties)) CAT = s.catalogue;
   if (!CAT) throw new Error("no catalogue");
   const p = s.prices || {};
-  const out = { stock: {}, prices: {}, costs: {}, trayWeight: s.trayWeight || "1.75", pickup: {}, mainOff: s.mainOff === true };
+  const out = { stock: {}, kept: {}, prices: {}, costs: {}, trayWeight: s.trayWeight || "1.75", pickup: {}, mainOff: s.mainOff === true };
   CAT.varieties.forEach(function (v) {
     out.stock[v.id] = Math.max(0, Math.floor(Number(v.main ? s.traysAvailable : (s.stock || {})[v.id]) || 0));
+    // Packs kept back for weekly and fortnightly orders: the shop sells the rest.
+    out.kept[v.id] = Math.max(0, Math.floor(Number((s.kept || {})[v.id]) || 0));
     const c = v.main ? s.boxCost : v.format === "tray" ? (s.trayCosts || {})[v.id] : (s.dozenCosts || {})[v.id];
     out.costs[v.id] = c != null && c !== "" && Number.isFinite(Number(c)) ? Number(c) : null;
     v.bundles.forEach(function (k) { out.prices[k] = Number(p[k]) > 0 ? Number(p[k]) : 0; });
@@ -3297,7 +3299,12 @@ function varSub(d, v) {
   const pl = priceLine(d, v);
   if (v.main) return d.mainOff ? "Off the shop · " + pl : d.stock[v.id] > 0 ? pl : "Sold out · " + pl;
   if (!hasPrice(d, v)) return d.stock[v.id] > 0 ? "Needs a price to go on the shop" : "No prices yet";
-  return pl;
+  return keptText(d, v) ? keptText(d, v) + " · " + pl : pl;
+}
+/** "2 kept for weekly": packs held for repeat orders, which the shop does not sell. */
+function keptText(d, v) {
+  const k = (d.kept || {})[v.id] || 0;
+  return k > 0 ? k + " kept for weekly" : "";
 }
 function varRow(d, v) {
   const n = d.stock[v.id];
@@ -3393,7 +3400,7 @@ function editVariety(id) {
   const html = '<div class="vsheet">' +
     // Kanna, 30 Nov 2026: cage trays can come off the shop completely (catalogue.mjs mainOff).
     (v.main ? '<div class="srow"><div class="t"><b>On the shop</b><span>Off hides these trays from the shop. The prices stay saved.</span></div><label class="toggle"><input type="checkbox" data-vonshop="1"' + (d.mainOff ? "" : " checked") + ' aria-label="On the shop"><span></span></label></div>' : "") +
-    (v.main ? "" : '<p class="vs-left">' + esc(plural(d.stock[v.id], unitWord(v, 1), unitWord(v, 2)) + " left" + (d.stock[v.id] > 0 ? "" : ". Add stock in the list to put these on the shop")) + "</p>") +
+    (v.main ? "" : '<p class="vs-left">' + esc(plural(d.stock[v.id], unitWord(v, 1), unitWord(v, 2)) + " left" + (keptText(d, v) ? ", " + (d.kept[v.id] || 0) + " of them kept for weekly orders" : "") + (d.stock[v.id] > 0 ? "" : ". Add stock in the list to put these on the shop")) + "</p>") +
     v.bundles.map(function (k, i) {
       return '<label class="srow"><span class="t"><b>' + esc(names[i]) + '</b><span class="profit" id="vs-pf-' + i + '"></span></span>' +
         '<span class="money"><i>$</i><input class="inp num" data-vi="' + i + '" type="number" inputmode="numeric" min="0" step="1" value="' + (d.prices[k] > 0 ? d.prices[k] : "") + '" placeholder="' + (v.main ? "" : "Not sold") + '" aria-label="' + esc(names[i]) + ' price"></span></label>';
@@ -4368,7 +4375,7 @@ function sbComing(g) {
   const w = SUBS.week;
   // Only beside the run it belongs to (or when nothing is booked at all).
   if (g && !g.orders.some(function (o) { return o.pickupDate === w.label; })) return "";
-  return plural(w.due, "repeat order") + " (" + plural(w.trays, "tray") + ") " + (w.charging ? "charging now" : "charge Thursday night");
+  return plural(w.due, "repeat order") + " (" + plural(w.trays, w.unit || "tray") + ") " + (w.charging ? "charging now" : "charge Thursday night");
 }
 function renderSubSub() {
   const el = $("sb-sub");
@@ -4417,7 +4424,7 @@ function renderSubs() {
   body.innerHTML =
     '<div class="kpis three sb-k">' +
       kpi("Active", String(active.length), paused.length ? paused.length + " paused" : "Weekly and fortnightly", "", "", "repeat") +
-      kpi("Saturday " + (w.label || ""), plural(satTrays, "tray"), satNote.join(", ") || "Nothing due", "", "", "truck") +
+      kpi("Saturday " + (w.label || ""), plural(satTrays, w.unit || "tray"), satNote.join(", ") || "Nothing due", "", "", "truck") +
       kpi("Worth a week", money(Math.round(weekly)), "Fortnightly counts as half", "", "", "trend") +
     "</div>" +
     '<div class="cgrid cascade">' + list.map(function (s) {
@@ -4425,7 +4432,7 @@ function renderSubs() {
       const off = s.status === "cancelled";
       const c = s.card || {};
       return '<div class="card cc' + (off ? " off" : "") + '"><div class="cc-top"><span class="av">' + esc(initials(s.name)) + '</span><div class="nm"><b>' + esc(s.name || "No name") + "</b><span>" + esc([s.every === 2 ? "Fortnightly" : "Weekly", s.suburb].filter(Boolean).join(" · ")) + '</span></div><span class="cc-spend num">' + esc(money(s.total)) + "</span></div>" +
-        '<div class="cc-stats"><div><b class="num">' + s.trays + "</b><span>" + (s.trays === 1 ? "tray" : "trays") + "</span></div><div><b>" + esc(s.status === "active" ? s.nextLabel : "-") + "</b><span>next</span></div><div><b class=\"num\">" + s.runs + "</b><span>delivered</span></div><div><b class=\"num\">" + esc(c.last4 || "-") + "</b><span>" + esc(sbBrand(s) || "card") + "</span></div></div>" +
+        '<div class="cc-stats"><div><b class="num">' + s.trays + "</b><span>" + (s.trays === 1 ? (s.unit || "tray") : (s.unit || "tray") + "s") + "</span></div><div><b>" + esc(s.status === "active" ? s.nextLabel : "-") + "</b><span>next</span></div><div><b class=\"num\">" + s.runs + "</b><span>delivered</span></div><div><b class=\"num\">" + esc(c.last4 || "-") + "</b><span>" + esc(sbBrand(s) || "card") + "</span></div></div>" +
         '<div class="cc-foot"><span class="insight ' + ins[1] + '">' + esc(ins[0]) + "</span>" +
           '<button type="button" class="btn ghost sm" data-action="sub-open" data-id="' + esc(s.id) + '">' + (off ? "Details" : "Manage") + "</button>" +
           (s.phone ? '<a class="ib" href="' + esc(waLink(s.phone)) + '" target="_blank" rel="noopener" title="WhatsApp ' + esc(fmtPhone(s.phone)) + '" aria-label="WhatsApp">' + ic("chat") + "</a>" : "") +
@@ -4487,12 +4494,12 @@ async function sbChange(s) {
   const first = sbFirst(s);
   const sizes = (SUBS.sizes || []).slice();
   // A size the shop no longer sells stays on offer for the order that already has it.
-  if (!sizes.some(function (z) { return z.key === s.bundle; })) sizes.push({ key: s.bundle, price: s.quantity ? s.total / s.quantity : 0, trays: s.quantity ? s.trays / s.quantity : 1 });
+  if (!sizes.some(function (z) { return z.key === s.bundle; })) sizes.push({ key: s.bundle, price: s.quantity ? s.total / s.quantity : 0, trays: s.quantity ? s.trays / s.quantity : 1, unit: s.unit });
   const max = SUBS.qtyMax || 20;
   const was = { bundle: s.bundle, quantity: s.quantity, every: s.every };
   const radio = function (name, value, label, on) { return '<label><input type="radio" name="' + name + '" value="' + value + '"' + (on ? " checked" : "") + "><span>" + esc(label) + "</span></label>"; };
   const html = '<div class="pw-form sbc">' +
-    '<div class="field"><span>Size</span><div class="seg wide" role="radiogroup" aria-label="Size">' + sizes.map(function (z) { return radio("sbc-size", z.key, SB_SIZE[z.key] || z.key, z.key === s.bundle); }).join("") + "</div></div>" +
+    '<div class="field"><span>Size</span><div class="seg wide" role="radiogroup" aria-label="Size">' + sizes.map(function (z) { return radio("sbc-size", z.key, z.name || SB_SIZE[z.key] || z.key, z.key === s.bundle); }).join("") + "</div></div>" +
     '<div class="field"><span>How many</span><div class="stepper"><button type="button" data-sbc="-1" aria-label="One less">' + ic("minus", 16) + "</button>" +
     '<label><input id="sbc-qty" type="number" inputmode="numeric" min="1" max="' + max + '" step="1" value="' + s.quantity + '" aria-label="How many"></label>' +
     '<button type="button" data-sbc="1" aria-label="One more">' + ic("plus", 16) + "</button></div></div>" +
@@ -4518,7 +4525,7 @@ async function sbChange(s) {
     const v = read(m);
     const z = sizes.filter(function (x) { return x.key === v.bundle; })[0];
     const ok = z && v.quantity >= 1 && v.quantity <= max;
-    $("sbc-sum").textContent = ok ? plural(z.trays * v.quantity, "tray") + ", " + money(z.price * v.quantity) + (v.every === 2 ? " every second Saturday" : " every Saturday") + ". Starts with their next delivery." : "";
+    $("sbc-sum").textContent = ok ? plural(z.trays * v.quantity, z.unit || "tray") + ", " + money(z.price * v.quantity) + (v.every === 2 ? " every second Saturday" : " every Saturday") + ". Starts with their next delivery." : "";
     m.querySelector('[data-sbc="-1"]').disabled = !(v.quantity > 1);
     m.querySelector('[data-sbc="1"]').disabled = v.quantity >= max;
   };
