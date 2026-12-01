@@ -25,7 +25,6 @@
     "hen-cluck": { w: 1092, h: 1061, ax: 499, ay: 1031, hip: 256, gap: 150 },
     "wen-stand": { w: 929, h: 1009, ax: 488, ay: 975, hip: 268, gap: 150 },
     "wen-peck": { w: 1011, h: 1030, ax: 346, ay: 804, hip: 250, gap: 130 },
-    "wen-lay": { w: 1057, h: 881, ax: 625, ay: 806, hip: 196, gap: 230 },
     "wen-look": { w: 940, h: 1013, ax: 481, ay: 981, hip: 268, gap: 150 },
     "wen-doze": { w: 989, h: 942, ax: 492, ay: 911, hip: 262, gap: 150 },
     "roo-stand-full": { w: 897, h: 1374, ax: 586, ay: 1356 },
@@ -39,6 +38,17 @@
   var LEG_W = 40;
   var LEG = 62;            /* the legs are drawn this much longer than in the sheets, so the walk reads */
   var STRIDE = 150, DUTY = 0.56, CYCLE = STRIDE / DUTY, LIFT = 54;
+  /* Standing still, a hen's feet are flat, side by side under her own hips, as she was drawn
+     (Kanna, 1 Dec 2026: "The chickens legs look wierd are they properly aligned??": a hen that
+     stopped used to stay frozen in mid stride, legs crossed and one sneaker on top of the other).
+     HIPS: how far apart the legs join the body, as a share of the drawn gap.
+     TRACK: how far apart the two feet's paths are while she walks, as a share of that gap. Her legs
+     are drawn one in front of the other along the way she walks, so the paths sit wider than the
+     hips: the front foot steps out, the back foot follows, the legs never cross and one sneaker
+     never lands on the other. Keep TRACK * gap - 0.9 * STRIDE at about a third of a sneaker or more.
+     A walk begins and ends at a rest moment (h.rest), when one foot is flat under its hip and the
+     other is in the air beside it: that foot comes down next to the first, and nothing slides. */
+  var HIPS = 1, TRACK = 1.6, SETTLE = 0.16;
 
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var rnd = Math.random;
@@ -108,7 +118,7 @@
     var st = M[kind + "-stand"], me = this;
     this.kind = kind; this.size = size; this.k0 = size / (st.ay + st.hip + LEG);
     this.x = x; this.t = t; this.face = face; this.flip = face;
-    this.phase = rnd() < 0.5 ? 0 : 0.5; this.speed = 0; this.moving = false; this.pace = 1;
+    this.rest = [DUTY * (0.5 + st.gap / 2 * (1 - TRACK) / STRIDE), 0.5 + DUTY * (0.5 - st.gap / 2 * (1 - TRACK) / STRIDE)]; this.phase = this.rest[rnd() < 0.5 ? 0 : 1]; this.speed = 0; this.moving = false; this.pace = 1; this.w = 0;
     this.pose = "stand"; this.hip = st.hip + LEG; this.gap = st.gap; this.hipTo = st.hip + LEG; this.gapTo = st.gap;
     this.rot = 0; this.rotTo = 0; this.q = 0; this.qv = 0; this.lift = 0; this.shake = 0; this.air = 0;
     this.acts = []; this.act = null; this.idle = 0; this.clock = 0; this.sinceLay = rand(2, 9);
@@ -121,7 +131,7 @@
     });
     this.shoes = [0, 1].map(function () { var s = pic("shoe", "fa-shoe", me.inn); s.style.width = SHOE.w + "px"; s.style.height = SHOE.h + "px"; return s; });
     this.body = el("div", "fa-body", this.inn); this.imgs = {};
-    ["stand", "peck", "lay", "look", kind === "hen" ? "proud" : "doze", kind === "hen" ? "cluck" : null].forEach(function (p) {
+    ["stand", "peck", kind === "hen" ? "lay" : null, "look", kind === "hen" ? "proud" : "doze", kind === "hen" ? "cluck" : null].forEach(function (p) {
       if (!p) return; var m = M[kind + "-" + p], i = pic(kind + "-" + p, "fa-pose", me.body);
       i.style.width = m.w + "px"; i.style.height = m.h + "px"; i.style.left = -m.ax + "px"; i.style.top = -m.ay + "px";
       if (p !== "stand") i.style.visibility = "hidden"; me.imgs[p] = i;
@@ -169,9 +179,11 @@
           var stepd = this.speed * dt, before = this.phase;
           this.phase = (this.phase + stepd / (CYCLE * kEff)) % 1; this.x += dir * stepd;
           this.t = lerp(a.t0, a.t, ease(1 - Math.max(left, 0) / Math.max(Math.abs(a.x - a.x0), 1)));
-          /* stop on a footfall, so no foot is left in the air and nothing slides */
-          var landed = (before < 0.5 && this.phase >= 0.5) || (this.phase < before);
-          if (left <= STRIDE * kEff * 0.5 && landed) { this.phase = this.phase < 0.25 ? 0 : 0.5; this.speed = 0; this.moving = false; this.qv -= 1.1; this.act = null; }
+          /* stop with one foot flat under its hip: the foot in the air comes down beside it, and nothing slides */
+          var now = this.phase, wrap = now < before, mid = 0, next = 0;
+          for (var ri = 0; ri < 2; ri++) { var rr = this.rest[ri]; if (wrap ? before < rr || now >= rr : before < rr && now >= rr) { mid = rr; next = (this.rest[1 - ri] - rr + 1) % 1; } }
+          /* the two rest moments are not evenly spaced: take this one when it is nearer the spot she is going to than the next would be */
+          if (mid && left <= next * CYCLE * kEff * 0.5) { this.phase = mid; this.speed = 0; this.moving = false; this.qv -= 1.1; this.act = null; }
         }
       } else if (a.kind === "turn") {
         /* the head goes first (the look-back drawing), then a small hop swaps the body round */
@@ -180,7 +192,7 @@
         else if (a.step === 2) {
           var u = (a.time - a.t1) / 0.2; this.air = Math.sin(Math.PI * clamp(u, 0, 1)) * 34; this.flip = this.face * Math.cos(Math.PI * clamp(u, 0, 1));
           if (u >= 0.5 && this.pose === "look") { this.setPose("stand"); }
-          if (u >= 1) { this.face = -this.face; this.flip = this.face; this.air = 0; this.qv += 2.4; this.phase = this.phase < 0.25 || this.phase > 0.75 ? 0 : 0.5; this.act = null; }
+          if (u >= 1) { this.face = -this.face; this.flip = this.face; this.air = 0; this.qv += 2.4; this.phase = Math.abs(this.phase - this.rest[1]) < Math.abs(this.phase - this.rest[0]) ? this.rest[1] : this.rest[0]; this.act = null; }
         }
       } else if (a.kind === "wait") {
         if (a.time > a.d) this.act = null;
@@ -207,6 +219,8 @@
         else if (a.time - a.t1 > (this.kind === "hen" ? 0.95 : 0.2)) { this.setPose("stand", 1.2); this.act = null; }
       }
     }
+    /* how much of the walk shows: it eases in as she sets off and out as her last foot comes down */
+    this.w = clamp(this.w + (this.moving ? dt : -dt) / SETTLE, 0, 1);
     /* springs: squash and stretch, the body's turn, and the pose's own leg length */
     var kq = 260, cq = 17; this.qv += (-kq * this.q - cq * this.qv) * dt; this.q += this.qv * dt * 0.06; this.q = clamp(this.q, -0.3, 0.3);
     this.rot += (this.rotTo - this.rot) * Math.min(1, dt * 16);
@@ -215,29 +229,33 @@
 
   Hen.prototype.draw = function () {
     var k = this.k0 * depthScale(this.t), y = laneY(this.x, this.t), sl = slope(this.x) * 0.55 * this.face;
-    var ph = this.phase, walk = this.moving || this.speed > 0;
+    var ph = this.phase, amp = ease(this.w), walk = amp > 0;
     /* body: lowest on each footfall, highest mid step; a small forward nod with it */
-    var bobc = Math.cos(4 * Math.PI * ph), amp = walk ? 1 : 0;
-    var hip = this.hip + (walk ? -12 * bobc + 5 : 0) + this.lift * 34 + (this.pose === "stand" && !walk ? Math.sin(this.clock * 2.1) * 2.2 : 0);
-    var q = this.q + (walk ? -0.022 * bobc : 0), sy = 1 + q, sx = 1 - q * 0.75;
+    var bobc = Math.cos(4 * Math.PI * ph);
+    var hip = this.hip + amp * (-12 * bobc + 5) + this.lift * 34 + (this.pose === "stand" && !walk ? Math.sin(this.clock * 2.1) * 2.2 : 0);
+    var q = this.q - amp * 0.022 * bobc, sy = 1 + q, sx = 1 - q * 0.75;
     var rot = this.rot + amp * (0.035 + 0.03 * Math.sin(4 * Math.PI * ph + 0.9)), skew = amp * 2.6 * Math.sin(4 * Math.PI * ph - 0.7);
     var jit = this.shake ? Math.sin(this.clock * 64) * 5 * this.shake : 0;
     this.el.style.transform = "translate(" + px(this.x) + "," + px(y) + ") rotate(" + (sl * 57.3).toFixed(2) + "deg)";
     this.el.style.zIndex = 20 + Math.round(this.t * 60);
     this.inn.style.transform = "translateY(" + px(-this.air * k) + ") scale(" + (k * this.flip).toFixed(4) + "," + k.toFixed(4) + ")";
     this.body.style.transform = "translate(" + px(jit) + "," + px(-hip) + ") rotate(" + (rot * 57.3).toFixed(2) + "deg) skewX(" + skew.toFixed(2) + "deg) scale(" + sx.toFixed(4) + "," + sy.toFixed(4) + ")";
-    var sh = 1 - this.air / 120 - (walk ? 0.03 * bobc : 0); this.shadow.style.transform = "translate(-50%,-50%) scale(" + (k * sh * 5.6).toFixed(3) + "," + (k * sh * 1.25).toFixed(3) + ")";
+    var sh = 1 - this.air / 120 - amp * 0.03 * bobc; this.shadow.style.transform = "translate(-50%,-50%) scale(" + (k * sh * 5.6).toFixed(3) + "," + (k * sh * 1.25).toFixed(3) + ")";
     for (var i = 0; i < 2; i++) {
-      var home = (i ? 1 : -1) * this.gap / 2, f;
+      var home = (i ? 1 : -1) * this.gap / 2, f, c;
       if (this.pose === "lay") f = { x: home + (i ? 46 : -46), y: -(SHOE.sole - SHOE.jy), r: 0 };
-      else f = footAt((ph + (i ? 0.5 : 0)) % 1, home * 0.62);
+      else {
+        f = { x: home * HIPS, y: -(SHOE.sole - SHOE.jy), r: 0 };
+        if (walk) { c = footAt((ph + (i ? 0.5 : 0)) % 1, home * TRACK); f = { x: lerp(f.x, c.x, amp), y: lerp(f.y, c.y, amp), r: lerp(f.r, c.r, amp) }; }
+      }
       if (this.air) { f = { x: f.x, y: f.y, r: f.r + 0.25 * Math.sin(Math.PI * this.air / 34) }; }
-      var hx = home * 0.62 + jit, hy = -hip + 14, dx = f.x - hx, dy = f.y - hy, d = Math.sqrt(dx * dx + dy * dy) || 1;
+      var hx = home * HIPS + jit, hy = -hip + 14, dx = f.x - hx, dy = f.y - hy, d = Math.sqrt(dx * dx + dy * dy) || 1;
       var rest = 256 + LEG - (SHOE.sole - SHOE.jy) - 14 + 9, sag = d < rest ? Math.min(Math.sqrt(0.375 * d * (rest - d)), 30) : 0;
       var nx = -dy / d, ny = dx / d; if (nx < 0) { nx = -nx; ny = -ny; }
       var cx = (hx + f.x) / 2 + nx * sag * 2, cy = (hy + f.y) / 2 + ny * sag * 2;
       this.legs[i].setAttribute("d", "M" + hx.toFixed(1) + " " + hy.toFixed(1) + "Q" + cx.toFixed(1) + " " + cy.toFixed(1) + " " + f.x.toFixed(1) + " " + f.y.toFixed(1));
       this.shoes[i].style.transform = "translate(" + px(f.x - SHOE.jx) + "," + px(f.y - SHOE.jy) + ") rotate(" + (f.r * 57.3).toFixed(2) + "deg)";
+      this.feet[i] = f;      /* where each foot is now, for the checks that watch the legs */
     }
   };
 
@@ -276,7 +294,9 @@
   function think(h) {
     var r = rnd(), span = G.hi - G.lo;
     if (S.leaving) { h.then("wait", { d: rand(0.6, 1.4) }); return; }
-    if (h.sinceLay > 7 && S.laid < PACK && r < 0.5 && !S.laying) { S.laying = true; h.then("lay"); h.then("wait", { d: rand(0.2, 0.6) }); return; }
+    /* Only the brown hens lay: the eggs are brown, and a white hen laying one looks wrong (Kanna, 1 Dec 2026:
+       "Why would white chicken given brown egg"). They lay a little more often for it, so a row still fills in good time. */
+    if (h.kind === "hen" && h.sinceLay > 7 * S.layers / S.hens.length && S.laid < PACK && r < 0.5 && !S.laying) { S.laying = true; h.then("lay"); h.then("wait", { d: rand(0.2, 0.6) }); return; }
     if (r < 0.62) {
       var x = clamp(h.x + rand(-0.5, 0.5) * span, G.lo, G.hi);
       if (Math.abs(x - h.x) < h.size * 0.5) x = clamp(h.x + (h.x > (G.lo + G.hi) / 2 ? -1 : 1) * h.size * rand(0.6, 1.3), G.lo, G.hi);
@@ -355,7 +375,7 @@
   };
 
   /* ---------- the scene ---------- */
-  var S = { hens: [], eggs: [], laid: 0, settled: 0, laying: false, leaving: false, time: 0, roo: null, nextCrow: 26 };
+  var S = { hens: [], eggs: [], laid: 0, settled: 0, laying: false, leaving: false, time: 0, roo: null, nextCrow: 26, layers: 1 };
 
   function place(img, wpx, x, bottom) { var r = img.naturalWidth ? img.naturalHeight / img.naturalWidth : +img.dataset.r; img.style.width = px(wpx); img.style.left = px(x - wpx / 2); img.style.top = px(bottom - wpx * r); return wpx * r; }
 
@@ -398,6 +418,7 @@
     S.roo = new Roo(rooS, rooX, rooY, rooFace); g.roo = { x: rooX, y: rooY, s: rooS };
     var cast = g.wide ? [["hen", 1, 0.56, 0.86], ["wen", 0.84, 0.24, 0.42], ["hen", 0.8, 0.88, 0.06]] : [["hen", 1, 0.7, 0.8], ["wen", 0.86, 0.3, 0.2]].concat(g.W >= 600 ? [["hen", 0.8, 0.52, 0.5]] : []);
     if ((g.hi - g.lo) / hen < 2) cast.length = 2;      /* a narrow hill: two hens, so they are not on top of each other */
+    S.layers = cast.filter(function (c) { return c[0] === "hen"; }).length;
     cast.forEach(function (c, i) {
       /* the hens come up with the hill, already on it, then set off one after another */
       var x = lerp(g.lo, g.hi, c[2]), home = lerp(g.tlo, g.thi, c[3]), h = new Hen(c[0], hen * c[1], x, home, i === 1 ? 1 : -1); h.home = home;

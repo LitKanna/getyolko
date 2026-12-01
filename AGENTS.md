@@ -201,7 +201,7 @@ What it is, on the homepage only (`.hero.hero-farm`). The words keep the left. A
 with an ink edge climbs from the bottom left corner to the right, and the page's ink ground line
 runs the full width under it. On the skyline: a rooster on a fence post, a windmill whose wheel
 turns, a red barn. Three hens (two on a phone or a narrow hill) in red sneakers stroll the hill on drawn legs,
-peck, doze, and squat to lay. Each egg hops out, rolls down and lines up along the ground line
+peck and doze, and the brown ones squat to lay. Each egg hops out, rolls down and lines up along the ground line
 from the heading's left edge; at 18 eggs, one pack, the rooster crows, the row hops in a wave,
 rolls away, and it starts again. The three facts sit on their own strip under the ground line.
 The drawings are in the Egg Crew's hand (bold even ink outline, flat colour, one darker tone).
@@ -229,9 +229,20 @@ How it holds together:
   short window the hill starts further right to stay clear of the buttons. It rebuilds when the
   width changes.
 - A hen is a body picture (one per pose, legs cut off) on two drawn "rubber hose" legs that end
-  in sneaker pictures: feet stay planted while she walks, and she only stops on a footfall. The
-  numbers in `M` and `SHOE` at the top of `farm.js` are each drawing's hips, leg gap and size;
-  they belong to the pictures, so change both together.
+  in sneaker pictures. The numbers in `M` and `SHOE` at the top of `farm.js` are each drawing's
+  hips, leg gap and size; they belong to the pictures, so change both together.
+- Her legs must look right in any single frame, because people screenshot it (Kanna, 1 Dec 2026,
+  from a phone: "The chickens legs look wierd are they properly aligned??"; a hen that stopped
+  used to stay frozen in mid stride, legs crossed, one sneaker on the other). Standing still she
+  is as drawn: two straight legs under her hips (`HIPS`), sneakers flat and side by side. Walking,
+  the front foot steps out and the back foot follows on paths wider than the hips (`TRACK`), so
+  the legs never cross and a sneaker never lands on the other; a planted foot never slides. A walk
+  starts and stops at a rest moment (`h.rest`), one foot flat under its hip, and the walk eases in
+  and out over `SETTLE`. After touching any of it, look at close-ups of each hen, standing and
+  frame by frame through a walk and a stop, at phone size (the project files' `legs.mjs`).
+- Only the brown hens lay (Kanna, 1 Dec 2026: "Why would white chicken given brown egg"). The
+  eggs are brown, so the white hen walks, pecks and dozes but never lays, and there is no white
+  egg: the shop sells brown eggs.
 - Nothing stands on anything else (Kanna, 1 Dec 2026: "Check for any design issues before u put
   it live"). A hen picks a place to stop that is clear of the other hens, of where they are
   heading and of the rooster (`clearSpot`, `apart`, `onRooster`); she turns away from the screen
