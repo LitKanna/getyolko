@@ -20,6 +20,7 @@ Files
   roo-*-full.webp          the rooster, whole, one picture a pose
   shoe.webp                the sneaker every hen leg ends in (toe to the right)
   egg.webp, barn.webp, tower.webp, wheel.webp, fence.webp, cloud.webp
+  egg-white.webp           the same egg drawing in the white hen's white and grey: her eggs
 
 The source sheets and the scripts that cut them up are kept in the project files
 (site/front-page-picture/farm-crew/), not in this repo.

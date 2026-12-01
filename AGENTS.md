@@ -201,7 +201,7 @@ What it is, on the homepage only (`.hero.hero-farm`). The words keep the left. A
 with an ink edge climbs from the bottom left corner to the right, and the page's ink ground line
 runs the full width under it. On the skyline: a rooster on a fence post, a windmill whose wheel
 turns, a red barn. Three hens (two on a phone or a narrow hill) in red sneakers stroll the hill on drawn legs,
-peck and doze, and the brown ones squat to lay. Each egg hops out, rolls down and lines up along the ground line
+peck and doze, and squat to lay: a brown hen a brown egg, the white hen a white one. Each egg hops out, rolls down and lines up along the ground line
 from the heading's left edge; at 18 eggs, one pack, the rooster crows, the row hops in a wave,
 rolls away, and it starts again. The three facts sit on their own strip under the ground line.
 The drawings are in the Egg Crew's hand (bold even ink outline, flat colour, one darker tone).
@@ -251,23 +251,32 @@ How it holds together:
   the two were different shapes). In every drawing the legs join the same distance either side of
   `ax` and at one level (`hy` in `M`), so in any pose she holds they are the same shape, side by
   side. The bend is liked: keep it. A short leg bends less (`BOW`) and the squat is not as deep
-  as it was (`SQUAT`), so the squat's legs still read as legs. The white hen's drawings have a
-  small open sleeve where her tail-side leg goes in; their `ax` puts that leg in it.
+  as it was (`SQUAT`), so the squat's legs still read as legs. The white hen's drawings used to
+  have a small square notch where her tail-side leg went in, so that leg's top looked different
+  from the other (Kanna, 1 Dec 2026: "Also fix this white chick bending too"); the notch is
+  closed in the drawings now (`sleeve.py`), and both her legs tuck in behind the same line.
 - Fix a fault in a drawing in the drawing, never with a shape drawn in code. That lump was a
   hidden ink stroke filling a notch the squat drawing had where a thick thigh was cut out. The
   ten body drawings are now tidied at the source: the notch is redrawn as her underside, and the
   slabs of old leg ink that hung under each outline are trimmed off. The project files hold the
-  tools (`retouch.py`, `stubs.py`) and `measure.py`, which prints `ax`, `ay` and `hy` for `M`
-  from the drawings. A new or changed pose: tidy it, measure it, bump `V` in `farm.js`, then look
+  tools (`retouch.py`, `stubs.py`, `sleeve.py`, and `wenlay.py` for the white hen's squat),
+  `measure.py`, which prints `ax`, `ay` and `hy` for `M` from the drawings, and `reexport.py`,
+  which writes the pictures. A new or changed pose: tidy it, measure it, bump `V` in `farm.js`, then look
   at a close-up of every moment of it (`poses.mjs`, `legzoom.py`, `act-film.mjs`).
 - A hen keeps `EDGE` of her size from the side of the screen, so her tail stays on it when she
   leans back to cluck.
-- Only the brown hens lay (Kanna, 1 Dec 2026: "Why would white chicken given brown egg"). The
-  eggs are brown, so the white hen walks, pecks and dozes but never lays, and there is no white
-  egg: the shop sells brown eggs.
+- Each hen lays her own colour (Kanna, 1 Dec 2026: "Why would white chicken given brown egg",
+  then, when she laid nothing: "is it giving white eggs or not it supposed to be right fix it
+  too"). A brown hen lays a brown egg and the white hen a white one (`EGG`, and `by` on each
+  egg). `egg-white.webp` is the same egg drawing in the white hen's own white and grey. The white
+  hen lays half as often as a brown one, so the row stays mostly brown, like the eggs the shop
+  sells (`think()`; `S.layers` counts her as half a hen, so a row fills in the same time). A hen
+  must never lay an egg of the other colour.
 - Nothing stands on anything else (Kanna, 1 Dec 2026: "Check for any design issues before u put
-  it live"). A hen picks a place to stop that is clear of the other hens, of where they are
-  heading and of the rooster (`clearSpot`, `apart`, `onRooster`); she turns away from the screen
+  it live"). A hen picks a place to stop that is clear of the rooster and of the other
+  hens: where a standing hen stands, and only where a walking hen is going (`clearSpot`,
+  `onHerWay`, `apart`, `onRooster`; counting a walking hen's spot too left a phone's narrow hill
+  with no clear place, and a hen stopped half behind the other); she turns away from the screen
   edge or a close neighbour before she pecks (`inTheWay`); the hop the row does at 18 eggs stays
   under the buttons (`g.hop`); in a short window, where the row sits beside the buttons, it rolls
   away to the right, never across them (`g.out`). A hill with room for fewer than two hens side

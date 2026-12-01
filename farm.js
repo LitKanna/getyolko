@@ -9,7 +9,7 @@
   var root = document.querySelector("[data-farm]");
   if (!root || root.farm) return;
   var hero = root.closest(".hero") || root.parentNode;
-  var BASE = "assets/farm/", V = "?v=2";
+  var BASE = "assets/farm/", V = "?v=3";
   var INK = "#14120e";
   var PACK = 18;
 
@@ -20,9 +20,10 @@
      of ax and at this one level, so in any pose she holds they are the same shape, side by side
      (Kanna, 1 Dec 2026, of the squat: "bending is ok but has to aligned properly"). The level is
      the higher of the two places where the drawing's bottom outline crosses those lines, so the
-     top of each leg is behind the body. The white hen's drawings have a small open sleeve where
-     her tail-side leg goes in, and their ax puts that leg in it. These numbers belong to the
-     pictures: the project files' measure.py prints them from the drawings.
+     top of each leg is behind the body. The white hen was drawn with a small square notch where
+     her tail-side leg went in; it is closed in the drawings now, so both her legs tuck in behind
+     the same line, and her ax still puts that leg there. These numbers belong to the pictures:
+     the project files' measure.py prints them from the drawings.
      Whole birds (the rooster): ax, ay = the ground under the middle of his two sneakers. */
   var M = {
     "hen-stand": { w: 898, h: 1028, ax: 469, ay: 1002, hip: 256, gap: 137, hy: -10 },
@@ -33,6 +34,7 @@
     "hen-cluck": { w: 1092, h: 1061, ax: 499, ay: 1031, hip: 256, hy: -8 },
     "wen-stand": { w: 929, h: 1009, ax: 487, ay: 975, hip: 268, gap: 167, hy: -4 },
     "wen-peck": { w: 1011, h: 1030, ax: 349, ay: 804, hip: 250, hy: -16 },
+    "wen-lay": { w: 1057, h: 881, ax: 543, ay: 850, hip: 196, hy: 0 },
     "wen-look": { w: 940, h: 1013, ax: 472, ay: 981, hip: 268, hy: -2 },
     "wen-doze": { w: 989, h: 942, ax: 492, ay: 911, hip: 262, hy: -4 },
     "roo-stand-full": { w: 897, h: 1374, ax: 586, ay: 1356 },
@@ -57,6 +59,8 @@
      A walk begins and ends at a rest moment (h.rest), when one foot is flat under its hip and the
      other is in the air beside it: that foot comes down next to the first, and nothing slides. */
   var TRACK = 1.6, SETTLE = 0.16, TUCK = 44, BOW = 0.22, SQUAT = 0.5;
+  /* Each hen's egg: the one egg drawing in two pairs of flat colours. */
+  var EGG = { hen: "egg", wen: "egg-white" };
   /* How close to the side of the screen a hen may stand, in hen sizes: far enough that her tail stays
      on the screen when she leans back to cluck (at 0.5 its tip was cut off on a 412 wide phone). */
   var EDGE = 0.58;
@@ -142,7 +146,7 @@
     });
     this.shoes = [0, 1].map(function () { var s = pic("shoe", "fa-shoe", me.inn); s.style.width = SHOE.w + "px"; s.style.height = SHOE.h + "px"; return s; });
     this.body = el("div", "fa-body", this.inn); this.imgs = {};
-    ["stand", "peck", kind === "hen" ? "lay" : null, "look", kind === "hen" ? "proud" : "doze", kind === "hen" ? "cluck" : null].forEach(function (p) {
+    ["stand", "peck", "lay", "look", kind === "hen" ? "proud" : "doze", kind === "hen" ? "cluck" : null].forEach(function (p) {
       if (!p) return; var m = M[kind + "-" + p], i = pic(kind + "-" + p, "fa-pose", me.body);
       i.style.width = m.w + "px"; i.style.height = m.h + "px"; i.style.left = -m.ax + "px"; i.style.top = -m.ay + "px";
       if (p !== "stand") i.style.visibility = "hidden"; me.imgs[p] = i;
@@ -285,15 +289,18 @@
   /* How far apart two hens stand, in hen sizes: 1 or more means neither covers the other.
      Side by side they need most of a hen between them; one well up the hill from the other is clear too. */
   function apart(x, y, ox, oy, s) { var dx = (x - ox) / (s * 0.95), dy = (y - oy) / (s * 0.9); return Math.sqrt(dx * dx + dy * dy); }
-  /* A place to stop: clear of the other hens (where they stand and where they are heading) and of the rooster.
+  /* A place to stop: clear of the other hens and of the rooster. A hen who is standing counts where she stands;
+     a hen on her way counts only where she is going, because she will have left the spot she is passing
+     (on a phone's narrow hill, counting both left no clear place, and a hen stopped half behind the other).
      It tries the spot she fancied, then looks right across the hill for the emptiest one. */
+  function onHerWay(o) { return o.dest != null && ((o.act && o.act.kind === "walk") || o.acts.some(function (a) { return a.kind === "walk"; })); }
   function clearSpot(h, want, t) {
     var best = want, score = -1e9, N = 24, n, x, y, i, o, s, d, near;
     for (n = 0; n <= N; n++) {
       x = n ? lerp(G.lo, G.hi, (n - 1 + rnd()) / N) : want; y = laneY(x, t); near = 1;
       for (i = 0; i < S.hens.length; i++) {
         o = S.hens[i]; if (o === h) continue; s = Math.max(h.size, o.size);
-        d = apart(x, y, o.x, laneY(o.x, o.t), s); if (o.dest != null) d = Math.min(d, apart(x, y, o.dest, laneY(o.dest, o.destT == null ? o.t : o.destT), s));
+        d = onHerWay(o) ? 9 : apart(x, y, o.x, laneY(o.x, o.t), s); if (o.dest != null) d = Math.min(d, apart(x, y, o.dest, laneY(o.dest, o.destT == null ? o.t : o.destT), s));
         if (d < near) near = d;
       }
       d = near * h.size - Math.abs(x - want) * 0.05 - (onRooster(h, x, t) ? h.size * 4 : 0);
@@ -312,9 +319,10 @@
   function think(h) {
     var r = rnd(), span = G.hi - G.lo;
     if (S.leaving) { h.then("wait", { d: rand(0.6, 1.4) }); return; }
-    /* Only the brown hens lay: the eggs are brown, and a white hen laying one looks wrong (Kanna, 1 Dec 2026:
-       "Why would white chicken given brown egg"). They lay a little more often for it, so a row still fills in good time. */
-    if (h.kind === "hen" && h.sinceLay > 7 * S.layers / S.hens.length && S.laid < PACK && r < 0.5 && !S.laying) { S.laying = true; h.then("lay"); h.then("wait", { d: rand(0.2, 0.6) }); return; }
+    /* Every hen lays, and each lays her own colour: a brown hen a brown egg, the white hen a white one (spawnEgg).
+       The white hen lays half as often as a brown one, so the row stays mostly brown, like the eggs the shop sells.
+       S.layers counts her as half a hen, which keeps a row filling in the same time whoever is on the hill. */
+    if (h.sinceLay > 7 * S.layers / S.hens.length * (h.kind === "hen" ? 1 : 2) && S.laid < PACK && r < 0.5 && !S.laying) { S.laying = true; h.then("lay"); h.then("wait", { d: rand(0.2, 0.6) }); return; }
     if (r < 0.62) {
       var x = clamp(h.x + rand(-0.5, 0.5) * span, G.lo, G.hi);
       if (Math.abs(x - h.x) < h.size * 0.5) x = clamp(h.x + (h.x > (G.lo + G.hi) / 2 ? -1 : 1) * h.size * rand(0.6, 1.3), G.lo, G.hi);
@@ -327,7 +335,9 @@
 
   /* ---------- eggs ---------- */
   function spawnEgg(h) {
-    var k = h.k0 * depthScale(h.t), e = { el: pic("egg", "farm-egg", G.stage), slot: S.laid++, state: "pop", time: 0 };
+    /* The egg is the colour of the hen that laid it (Kanna, 1 Dec 2026: "Why would white chicken given brown egg",
+       then of the white hen: "is it giving white eggs or not it supposed to be right"). */
+    var k = h.k0 * depthScale(h.t), e = { el: pic(EGG[h.kind], "farm-egg", G.stage), by: h.kind, slot: S.laid++, state: "pop", time: 0 };
     e.x = h.x - h.face * 330 * k; e.y = laneY(h.x, h.t) - 150 * k; e.vx = -h.face * 70 * G.u; e.vy = -250 * G.u; e.rot = 0; e.s = 0; e.q = 0; e.wob = 0; e.wt = 9; e.t0 = h.t; e.y0 = e.y;
     e.el.style.width = px(G.eggW); e.el.style.height = px(G.eggH); e.sh = el("i", "farm-egg-shadow", G.stage);
     S.eggs.push(e); S.laying = false;
@@ -436,7 +446,7 @@
     S.roo = new Roo(rooS, rooX, rooY, rooFace); g.roo = { x: rooX, y: rooY, s: rooS };
     var cast = g.wide ? [["hen", 1, 0.56, 0.86], ["wen", 0.84, 0.24, 0.42], ["hen", 0.8, 0.88, 0.06]] : [["hen", 1, 0.7, 0.8], ["wen", 0.86, 0.3, 0.2]].concat(g.W >= 600 ? [["hen", 0.8, 0.52, 0.5]] : []);
     if ((g.hi - g.lo) / hen < 2) cast.length = 2;      /* a narrow hill: two hens, so they are not on top of each other */
-    S.layers = cast.filter(function (c) { return c[0] === "hen"; }).length;
+    S.layers = cast.reduce(function (n, c) { return n + (c[0] === "hen" ? 1 : 0.5); }, 0);
     cast.forEach(function (c, i) {
       /* the hens come up with the hill, already on it, then set off one after another */
       var x = lerp(g.lo, g.hi, c[2]), home = lerp(g.tlo, g.thi, c[3]), h = new Hen(c[0], hen * c[1], x, home, i === 1 ? 1 : -1); h.home = home;
@@ -447,7 +457,7 @@
       /* motion turned off: a still picture, with a few eggs already in the row */
       S.roo.hopT = 9; root.classList.add("is-still");
       for (var n = 0; n < 6; n++) {
-        var e = { el: pic("egg", "farm-egg", g.stage), sh: el("i", "farm-egg-shadow", g.stage), slot: S.laid++, state: "rest", time: 0, x: slotX(n), y: g.floor - g.eggH / 2, rot: 0, s: 1, q: 0, wob: 0, wt: 9 };
+        var by = n === 3 ? "wen" : "hen", e = { el: pic(EGG[by], "farm-egg", g.stage), by: by, sh: el("i", "farm-egg-shadow", g.stage), slot: S.laid++, state: "rest", time: 0, x: slotX(n), y: g.floor - g.eggH / 2, rot: 0, s: 1, q: 0, wob: 0, wt: 9 };
         e.el.style.width = px(g.eggW); e.el.style.height = px(g.eggH); S.eggs.push(e); drawEgg(e);
       }
     } else { root.classList.remove("is-still"); }
@@ -488,7 +498,7 @@
   /* Nothing shows until every drawing has arrived, so the farm never comes up in pieces.
      If one fails to load, the page simply stays as it is without the art. */
   function preload(done) {
-    var names = Object.keys(M).concat(["shoe", "egg", "barn", "tower", "wheel"], window.matchMedia("(min-width: 901px)").matches ? ["fence", "cloud"] : []);
+    var names = Object.keys(M).concat(["shoe", "egg", "egg-white", "barn", "tower", "wheel"], window.matchMedia("(min-width: 901px)").matches ? ["fence", "cloud"] : []);
     var left = names.length, bad = false;
     names.forEach(function (n) {
       var i = new Image(); i.onload = function () { if (--left === 0 && !bad) done(); }; i.onerror = function () { bad = true; }; i.src = BASE + n + ".webp" + V;
