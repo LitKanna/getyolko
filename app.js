@@ -474,12 +474,14 @@ function currentBundle() {
 
 const DELIVERY_FEE = 5;
 
-// Weekly (1) or fortnightly (2) orders: same prices, free delivery, and only for the main tray.
-const REPEAT_KEYS = ["tray1", "tray2", "box"];
+// Weekly (1) or fortnightly (2) orders: same prices, free delivery. Trays and packs repeat (1, 2 or
+// a full box: the free range 18 packs too since 2 Dec 2026), dozens do not. The Worker's
+// isSubBundle says the same.
+const canRepeat = (key) => BUNDLES[key]?.kind === "tray";
 const oftenPicker = document.getElementById("often-picker");
 
 function currentRepeat() {
-  if (!oftenPicker || !REPEAT_KEYS.includes(currentBundle())) return 0;
+  if (!oftenPicker || !canRepeat(currentBundle())) return 0;
   const n = Number(oftenPicker.querySelector('input[name="repeat"]:checked')?.value);
   return n === 1 || n === 2 ? n : 0;
 }
@@ -602,7 +604,7 @@ function refreshSubmitPrice() {
   }
   // How often: on a weekly or fortnightly order the fee goes, the button says Subscribe, and the
   // reminder row gives way to one that says when the card is charged.
-  if (oftenPicker) oftenPicker.hidden = !REPEAT_KEYS.includes(key);
+  if (oftenPicker) oftenPicker.hidden = !canRepeat(key);
   const repeat = currentRepeat();
   const total = b.price * currentQuantity() + (repeat ? 0 : DELIVERY_FEE);
   if (buyTotal) buyTotal.textContent = money(total);

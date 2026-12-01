@@ -96,6 +96,16 @@ export function stockOf(settings, vid) {
   return Math.max(0, Math.floor(Number(settings.stock?.[vid]) || 0));
 }
 
+/**
+ * What the shop can still sell of a variety: its stock less the packs kept back for weekly and
+ * fortnightly orders (settings.kept, worked out by the Worker's keepForSubs). Stock moves with
+ * stockOf/addStock; only what the shop offers and checks uses this.
+ */
+export function sellableOf(settings, vid) {
+  const kept = Math.max(0, Math.floor(Number(settings?.kept?.[vid]) || 0));
+  return Math.max(0, stockOf(settings, vid) - kept);
+}
+
 /** Move one variety's stock by delta (never below 0). Returns what is left. */
 export function addStock(settings, vid, delta) {
   const next = Math.max(0, stockOf(settings, vid) + delta);
@@ -148,7 +158,7 @@ export function stockProblem(settings, key, quantity) {
     return { code: "not_sold", error: `${varietyName(v)} ${v.format === "dozen" ? "dozens" : unitNoun(v, 2)} aren't on sale this week.` };
   }
   if (v.main) return null;
-  const left = stockOf(settings, v.id);
+  const left = sellableOf(settings, v.id);
   const need = b.packs * Math.max(1, Math.floor(Number(quantity)) || 1);
   if (left <= 0) return { code: "sold_out", error: `${varietyName(v)} ${unitNoun(v, 2)} are sold out this week.` };
   if (need > left) {
@@ -177,7 +187,7 @@ export function catalogueView() {
 export function shopView(settings) {
   const out = [];
   for (const v of VARIETIES) {
-    const left = stockOf(settings, v.id);
+    const left = sellableOf(settings, v.id);
     if (v.main && mainOff(settings)) continue;
     if (!v.main && left <= 0) continue;
     const options = bundlesOf(v.id)
