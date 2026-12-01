@@ -14,19 +14,23 @@
   var PACK = 18;
 
   /* Sizes in each drawing's own working pixels. Bodies: ax, ay = the middle of the hips,
-     hip = hip height over the ground as drawn, gap = distance between the two legs.
+     hip = hip height over the ground as drawn, hips = where each leg meets the body in that drawing
+     (tail side, then head side), measured from ax, ay when the legs were cut off: the two are
+     rarely level, and a leg joined anywhere else shows a gap. gap = how far apart her feet stand.
+     plug = x, y, x, y, width of a hidden ink stroke behind the body: the squat was drawn with a thick
+     thigh, and cutting it off left a notch in the body wider than a leg, which this fills again.
      Whole birds (the rooster): ax, ay = the ground under the middle of his two sneakers. */
   var M = {
-    "hen-stand": { w: 898, h: 1028, ax: 469, ay: 1002, hip: 256, gap: 137 },
-    "hen-peck": { w: 1118, h: 1095, ax: 371, ay: 896, hip: 229, gap: 106 },
-    "hen-lay": { w: 1035, h: 894, ax: 587, ay: 842, hip: 196, gap: 201 },
-    "hen-look": { w: 974, h: 1071, ax: 525, ay: 1043, hip: 268, gap: 150 },
-    "hen-proud": { w: 963, h: 1094, ax: 500, ay: 1068, hip: 276, gap: 150 },
-    "hen-cluck": { w: 1092, h: 1061, ax: 499, ay: 1031, hip: 256, gap: 150 },
-    "wen-stand": { w: 929, h: 1009, ax: 488, ay: 975, hip: 268, gap: 150 },
-    "wen-peck": { w: 1011, h: 1030, ax: 346, ay: 804, hip: 250, gap: 130 },
-    "wen-look": { w: 940, h: 1013, ax: 481, ay: 981, hip: 268, gap: 150 },
-    "wen-doze": { w: 989, h: 942, ax: 492, ay: 911, hip: 262, gap: 150 },
+    "hen-stand": { w: 898, h: 1028, ax: 469, ay: 1002, hip: 256, gap: 137, hips: [[-68, 4], [68, -3]] },
+    "hen-peck": { w: 1118, h: 1095, ax: 371, ay: 896, hip: 229, hips: [[-53, -9], [53, 9]] },
+    "hen-lay": { w: 1035, h: 894, ax: 587, ay: 842, hip: 196, gap: 201, hips: [[-87, 22], [101, 3]], plug: [-100, -34, -94, 6, 90] },
+    "hen-look": { w: 974, h: 1071, ax: 525, ay: 1043, hip: 268, hips: [[-83, 6], [83, -6]] },
+    "hen-proud": { w: 963, h: 1094, ax: 500, ay: 1068, hip: 276, hips: [[-90, 4], [89, -4]] },
+    "hen-cluck": { w: 1092, h: 1061, ax: 499, ay: 1031, hip: 256, hips: [[-97, 7], [97, -7]] },
+    "wen-stand": { w: 929, h: 1009, ax: 488, ay: 975, hip: 268, gap: 167, hips: [[-84, -4], [83, 4]] },
+    "wen-peck": { w: 1011, h: 1030, ax: 346, ay: 804, hip: 250, hips: [[-77, -18], [78, 18]] },
+    "wen-look": { w: 940, h: 1013, ax: 481, ay: 981, hip: 268, hips: [[-91, -6], [91, 5]] },
+    "wen-doze": { w: 989, h: 942, ax: 492, ay: 911, hip: 262, hips: [[-82, -7], [82, 7]] },
     "roo-stand-full": { w: 897, h: 1374, ax: 586, ay: 1356 },
     "roo-breath-full": { w: 983, h: 1385, ax: 587, ay: 1367 },
     "roo-crow-full": { w: 1021, h: 1421, ax: 552, ay: 1403 },
@@ -41,14 +45,14 @@
   /* Standing still, a hen's feet are flat, side by side under her own hips, as she was drawn
      (Kanna, 1 Dec 2026: "The chickens legs look wierd are they properly aligned??": a hen that
      stopped used to stay frozen in mid stride, legs crossed and one sneaker on top of the other).
-     HIPS: how far apart the legs join the body, as a share of the drawn gap.
+     The legs join the body at each drawing's own hips (M) and start TUCK higher, hidden behind it.
      TRACK: how far apart the two feet's paths are while she walks, as a share of that gap. Her legs
      are drawn one in front of the other along the way she walks, so the paths sit wider than the
      hips: the front foot steps out, the back foot follows, the legs never cross and one sneaker
      never lands on the other. Keep TRACK * gap - 0.9 * STRIDE at about a third of a sneaker or more.
      A walk begins and ends at a rest moment (h.rest), when one foot is flat under its hip and the
      other is in the air beside it: that foot comes down next to the first, and nothing slides. */
-  var HIPS = 1, TRACK = 1.6, SETTLE = 0.16;
+  var TRACK = 1.6, SETTLE = 0.16, TUCK = 44;
 
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var rnd = Math.random;
@@ -119,7 +123,7 @@
     this.kind = kind; this.size = size; this.k0 = size / (st.ay + st.hip + LEG);
     this.x = x; this.t = t; this.face = face; this.flip = face;
     this.rest = [DUTY * (0.5 + st.gap / 2 * (1 - TRACK) / STRIDE), 0.5 + DUTY * (0.5 - st.gap / 2 * (1 - TRACK) / STRIDE)]; this.phase = this.rest[rnd() < 0.5 ? 0 : 1]; this.speed = 0; this.moving = false; this.pace = 1; this.w = 0;
-    this.pose = "stand"; this.hip = st.hip + LEG; this.gap = st.gap; this.hipTo = st.hip + LEG; this.gapTo = st.gap;
+    this.pose = "stand"; this.hip = st.hip + LEG; this.gap = st.gap; this.hipTo = st.hip + LEG; this.gapTo = st.gap; this.hp = st.hips;
     this.rot = 0; this.rotTo = 0; this.q = 0; this.qv = 0; this.lift = 0; this.shake = 0; this.air = 0;
     this.acts = []; this.act = null; this.idle = 0; this.clock = 0; this.sinceLay = rand(2, 9);
     this.el = el("div", "fa", G.stage); this.shadow = el("i", "fa-shadow", this.el); this.inn = el("div", "fa-in", this.el);
@@ -127,8 +131,9 @@
     this.svg.setAttribute("viewBox", "-600 -700 1200 800"); this.inn.appendChild(this.svg);
     this.legs = [0, 1].map(function () {
       var p = document.createElementNS(ns, "path"); p.setAttribute("fill", "none"); p.setAttribute("stroke", INK); p.setAttribute("stroke-width", LEG_W);
-      p.setAttribute("stroke-linecap", "round"); me.svg.appendChild(p); return p;
+      p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round"); me.svg.appendChild(p); return p;
     });
+    this.plug = document.createElementNS(ns, "path"); this.plug.setAttribute("fill", "none"); this.plug.setAttribute("stroke", INK); this.svg.appendChild(this.plug); this.plugD = "";
     this.shoes = [0, 1].map(function () { var s = pic("shoe", "fa-shoe", me.inn); s.style.width = SHOE.w + "px"; s.style.height = SHOE.h + "px"; return s; });
     this.body = el("div", "fa-body", this.inn); this.imgs = {};
     ["stand", "peck", kind === "hen" ? "lay" : null, "look", kind === "hen" ? "proud" : "doze", kind === "hen" ? "cluck" : null].forEach(function (p) {
@@ -141,7 +146,8 @@
   Hen.prototype.setPose = function (p, kick) {
     if (!this.imgs[p]) p = "stand";
     if (p !== this.pose) { this.imgs[this.pose].style.visibility = "hidden"; this.imgs[p].style.visibility = "visible"; this.pose = p; }
-    var m = M[this.kind + "-" + p]; this.hipTo = m.hip + (p === "lay" ? LEG * 0.25 : LEG); this.gapTo = m.gap;
+    /* the hips are the new drawing's at once, so the legs stay joined to it; her feet stay where they stand, and only spread for the squat */
+    var m = M[this.kind + "-" + p]; this.hipTo = m.hip + (p === "lay" ? LEG * 0.25 : LEG); this.gapTo = m.gap || M[this.kind + "-stand"].gap; this.hp = m.hips;
     if (kick) this.qv += kick;
   };
   /* One foot of the walk. p runs 0..1: planted for the first DUTY of it, then swung forward.
@@ -241,19 +247,29 @@
     this.inn.style.transform = "translateY(" + px(-this.air * k) + ") scale(" + (k * this.flip).toFixed(4) + "," + k.toFixed(4) + ")";
     this.body.style.transform = "translate(" + px(jit) + "," + px(-hip) + ") rotate(" + (rot * 57.3).toFixed(2) + "deg) skewX(" + skew.toFixed(2) + "deg) scale(" + sx.toFixed(4) + "," + sy.toFixed(4) + ")";
     var sh = 1 - this.air / 120 - amp * 0.03 * bobc; this.shadow.style.transform = "translate(-50%,-50%) scale(" + (k * sh * 5.6).toFixed(3) + "," + (k * sh * 1.25).toFixed(3) + ")";
+    /* Where a spot on the body drawing is now. The body tips, squashes and leans, and each leg must stay joined
+       to it at its own hip (Kanna, 1 Dec 2026, of a pecking hen: "Bent is ok but there is a disconnect do u see
+       that??": the legs were joined to a level line that stayed put while the body tipped away from it). */
+    var cr = Math.cos(rot), sr = Math.sin(rot), tk = Math.tan(skew * Math.PI / 180), stand = M[this.kind + "-stand"].hips;
+    var spot = function (lx, ly) { var bx = lx * sx + ly * sy * tk, by = ly * sy; return [jit + bx * cr - by * sr, -hip + bx * sr + by * cr]; };
+    var pl = M[this.kind + "-" + this.pose].plug, pd = "";
+    if (pl) { var p0 = spot(pl[0], pl[1]), p1 = spot(pl[2], pl[3]); pd = "M" + p0[0].toFixed(1) + " " + p0[1].toFixed(1) + "L" + p1[0].toFixed(1) + " " + p1[1].toFixed(1); this.plug.setAttribute("stroke-width", pl[4]); }
+    if (pd !== this.plugD) { this.plug.setAttribute("d", pd); this.plugD = pd; }
     for (var i = 0; i < 2; i++) {
       var home = (i ? 1 : -1) * this.gap / 2, f, c;
       if (this.pose === "lay") f = { x: home + (i ? 46 : -46), y: -(SHOE.sole - SHOE.jy), r: 0 };
       else {
-        f = { x: home * HIPS, y: -(SHOE.sole - SHOE.jy), r: 0 };
+        f = { x: home, y: -(SHOE.sole - SHOE.jy), r: 0 };
         if (walk) { c = footAt((ph + (i ? 0.5 : 0)) % 1, home * TRACK); f = { x: lerp(f.x, c.x, amp), y: lerp(f.y, c.y, amp), r: lerp(f.r, c.r, amp) }; }
       }
       if (this.air) { f = { x: f.x, y: f.y, r: f.r + 0.25 * Math.sin(Math.PI * this.air / 34) }; }
-      var hx = home * HIPS + jit, hy = -hip + 14, dx = f.x - hx, dy = f.y - hy, d = Math.sqrt(dx * dx + dy * dy) || 1;
-      var rest = 256 + LEG - (SHOE.sole - SHOE.jy) - 14 + 9, sag = d < rest ? Math.min(Math.sqrt(0.375 * d * (rest - d)), 30) : 0;
+      /* the leg comes out of the body at the hip as drawn, and starts higher up, hidden behind the body, so no gap can open at the top */
+      var at = spot(this.hp[i][0], this.hp[i][1]), inside = spot(this.hp[i][0], this.hp[i][1] - TUCK);
+      var hx = at[0], hy = at[1], dx = f.x - hx, dy = f.y - hy, d = Math.sqrt(dx * dx + dy * dy) || 1;
+      var rest = 256 + LEG - (SHOE.sole - SHOE.jy) + 9 - stand[i][1], sag = d < rest ? Math.min(Math.sqrt(0.375 * d * (rest - d)), 30) : 0;
       var nx = -dy / d, ny = dx / d; if (nx < 0) { nx = -nx; ny = -ny; }
       var cx = (hx + f.x) / 2 + nx * sag * 2, cy = (hy + f.y) / 2 + ny * sag * 2;
-      this.legs[i].setAttribute("d", "M" + hx.toFixed(1) + " " + hy.toFixed(1) + "Q" + cx.toFixed(1) + " " + cy.toFixed(1) + " " + f.x.toFixed(1) + " " + f.y.toFixed(1));
+      this.legs[i].setAttribute("d", "M" + inside[0].toFixed(1) + " " + inside[1].toFixed(1) + "L" + hx.toFixed(1) + " " + hy.toFixed(1) + "Q" + cx.toFixed(1) + " " + cy.toFixed(1) + " " + f.x.toFixed(1) + " " + f.y.toFixed(1));
       this.shoes[i].style.transform = "translate(" + px(f.x - SHOE.jx) + "," + px(f.y - SHOE.jy) + ") rotate(" + (f.r * 57.3).toFixed(2) + "deg)";
       this.feet[i] = f;      /* where each foot is now, for the checks that watch the legs */
     }
