@@ -226,8 +226,8 @@ How it holds together:
   needs.
 - `farm.js` measures the heading, the line under it and the buttons, then fits the hill, the
   hens' size and where they may walk around them (`measure()`), so every ad heading works. In a
-  short window the hill starts further right to stay clear of the buttons. It rebuilds when the
-  width changes.
+  short window the hill starts further right to stay clear of the buttons. It fits itself again
+  when the window really changes, without its opening (see "The opening plays once" below).
 - A hen is a body picture (one per pose, legs cut off) on two drawn "rubber hose" legs that end
   in sneaker pictures. The numbers in `M` and `SHOE` at the top of `farm.js` are each drawing's
   size, where its legs join and the leg gap; they belong to the pictures, so change both together.
@@ -324,6 +324,24 @@ How it holds together:
   0.9 of its own height). `cloudair.mjs` and `cloudair.py` in the project files measure the least
   gap, ink to ink, between the cloud anywhere in its drift and everything else: at least half the
   cloud's height at every size (44 px at worst, at 1440 by 900). A phone has no cloud.
+- The opening plays once in a page's life (Kanna, 1 Dec 2026: "When ever i scroll down and up
+  the animation of coming up all the elements getting triggered of that art can u fix it to load
+  only once per page load"). On a tablet the browser's bars slide away as you scroll and back as
+  you return. Each slide changed the height the page can see, the first screen followed it
+  (`--vvh`, `--frame-h`), and `farm.js` built the scene again from its opening, hens and eggs
+  back at the start. Two things hold it now, and both must stay:
+  - The first screen keeps one size. Inside `.hero-farm` the stylesheet sets `--vvh: 1svh` and
+    `--frame-h: 100svh`, the height with the bars showing, so sliding bars change nothing there,
+    and neither does a pinch to zoom (which used to shrink the heading and cut the art short on a
+    tablet). Never size anything in this hero from the height you can see.
+  - `farm.js` fits the scene again only when the picture's box or the words in it really moved
+    (`fitKey`: a turned tablet, a dragged window). Built again after the opening has played
+    (`OPENED`), it is quiet: no `is-in`, and the clock, the eggs in the row, the wheel and the
+    cloud carry on. Each hen keeps her place on the hill; one who was on her way walks on, and
+    one left too close to another moves to a clear spot at once. A full row that was on its way
+    out is simply gone. Built again before the opening has played, it opens afresh.
+  `npm run test:farm-once` holds all of it in a real browser (a tablet and a phone, the bars
+  sliding, a pinch, the screen turned, a full row).
 - Reduced motion gives a still scene with six eggs in the row. The loop pauses while the tab is
   hidden or the first screen is off screen.
 - Phones and upright tablets (to 900px): the farm fills the first screen behind the words, the
@@ -338,7 +356,8 @@ and the button words fit; then look at 600 to 820 wide upright, 900 by 700, 1024
 once with reduced motion and once with scripts off. Let it run to 18 eggs once. Then watch it
 move: a still cannot show a hen standing on another. The project files' `farm-film.mjs` has a
 long watch (`WATCH=1`) that steps three minutes at a size, measures every hen, the rooster, the
-eggs and the words four times a second, and reports anything standing on anything else.
+eggs and the words four times a second, and reports anything standing on anything else. With
+`REFIT="20:1024x1366,40:1366x892"` it changes the window at those seconds and keeps watching.
 
 ### Order section: "Big yolk" (13 Nov 2026)
 Kanna called the old order card "old style and cluttered", picked this from three drawn

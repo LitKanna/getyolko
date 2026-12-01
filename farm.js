@@ -460,8 +460,36 @@
 
   function place(img, wpx, x, bottom) { var r = img.naturalWidth ? img.naturalHeight / img.naturalWidth : +img.dataset.r; img.style.width = px(wpx); img.style.left = px(x - wpx / 2); img.style.top = px(bottom - wpx * r); return wpx * r; }
 
+  /* The opening (the hill coming up, the farm standing up behind it, the hens setting off one by one) plays once in a page's
+     life (Kanna, 1 Dec 2026: "fix it to load only once per page load"). On a tablet the browser's bars slide away as you scroll
+     and back as you return; each slide is a new window height, and the scene used to be built again from the start every time,
+     opening, hens, eggs and all. Built again after the opening has played, the scene is simply there, fitted to the new size,
+     and the hens and the eggs carry on from where they were. */
+  var OPENED = 1.6;      /* seconds of the scene's own clock: by now the opening has played */
+  function fitKey() {    /* what the scene is fitted to: the picture's box and where the words sit in it */
+    var r = root.getBoundingClientRect(), k = [Math.round(r.width), Math.round(r.height), root.clientHeight, window.matchMedia("(min-width: 901px)").matches ? 1 : 0];
+    ["h1", ".hero-sub", ".hero-cta"].forEach(function (s) { var e = hero.querySelector(s), b = e ? e.getBoundingClientRect() : r; k.push(Math.round(b.left - r.left), Math.round(b.right - r.left), Math.round(b.top - r.top), Math.round(b.bottom - r.top)); });
+    return k.join(",");
+  }
+  var fit = "";
+  function restEgg(by, slot) {
+    var g = G, e = { el: pic(EGG[by], "farm-egg", g.stage), by: by, sh: el("i", "farm-egg-shadow", g.stage), slot: slot, state: "rest", time: 0, x: slotX(slot), y: g.floor - g.eggH / 2, rot: 0, s: 1, q: 0, wob: 0, wt: 9 };
+    e.el.style.width = px(g.eggW); e.el.style.height = px(g.eggH); S.eggs.push(e); drawEgg(e);
+  }
+
   function build() {
-    G = measure(); var g = G, hen = g.hen;
+    var was = G, keep = null;
+    if (was && !reduce && S.time > OPENED) {
+      keep = { time: S.time, nextCrow: S.leaving ? S.time + 30 : S.nextCrow, laid: S.leaving ? 0 : S.laid,
+        /* each hen's place, as a share of the hill she may walk; each egg goes to its place in the row (a full row on its way out has gone) */
+        hens: S.hens.map(function (h) {
+          var sx = Math.max(was.hi - was.lo, 1), st = Math.max(was.thi - was.tlo, 0.01);
+          return { kind: h.kind, u: (h.x - was.lo) / sx, v: (h.t - was.tlo) / st, face: h.face, sinceLay: h.sinceLay, to: onHerWay(h) ? [(h.dest - was.lo) / sx, ((h.destT == null ? h.t : h.destT) - was.tlo) / st] : null };
+        }),
+        eggs: S.leaving ? [] : S.eggs.filter(function (e) { return !e.gone && e.state !== "leave"; }).map(function (e) { return { by: e.by, slot: e.slot }; }) };
+    }
+    timers.length = 0;
+    G = measure(); var g = G, hen = g.hen; fit = fitKey();
     while (root.firstChild) root.removeChild(root.firstChild); root.classList.toggle("is-wide", g.wide);
     g.sky = el("div", "farm-sky", root); g.back = el("div", "farm-back", root);
     var hill = el("i", "farm-hill", root); hill.style.cssText = "left:" + px(g.cx - g.R) + ";top:" + px(g.cy - g.R) + ";width:" + px(2 * g.R) + ";height:" + px(2 * g.R);
@@ -480,7 +508,8 @@
     }
     var barn = pic("barn", "farm-piece", g.back); barn.dataset.r = 815 / 879; place(barn, bw, bx, ground(bx) + bw * 0.07);
     var tower = pic("tower", "farm-piece", g.back); tower.dataset.r = 829 / 419; th = place(tower, tw, tx, ground(tx) + tw * 0.14);
-    var wheel = el("div", "farm-wheel", g.back), ww = tw * 1.16; wheel.style.cssText = "width:" + px(ww) + ";height:" + px(ww) + ";left:" + px(tx - ww / 2) + ";top:" + px(ground(tx) + tw * 0.14 - th - ww * 0.36); pic("wheel", "", wheel);
+    var wheel = el("div", "farm-wheel", g.back), ww = tw * 1.16; wheel.style.cssText = "width:" + px(ww) + ";height:" + px(ww) + ";left:" + px(tx - ww / 2) + ";top:" + px(ground(tx) + tw * 0.14 - th - ww * 0.36); var spin = pic("wheel", "", wheel);
+    if (keep) spin.style.animationDelay = (-(keep.time % 8)).toFixed(2) + "s";      /* the wheel and the cloud carry on from where they were in their own slow loops */
     pieces = [barn, tower, wheel];
     if (g.wide) {
       /* the fence runs up the slope, and the rooster stands on its lower post */
@@ -498,6 +527,7 @@
       var cb = Math.min(sky - clamp(sky - ch * 1.6, 0, ch * 0.9), roof - cw * 0.3);                       /* the cloud's underside: the more sky, the higher it floats */
       if (cx - cw / 2 < tx + ww / 2 + cw * 0.15) cb = Math.min(cb, wheelTop - cw * 0.3);                   /* no room beside the wheel: then well above it */
       cloud.style.width = px(cw); cloud.style.left = px(cx - cw / 2); cloud.style.top = px(Math.max(cb - ch, g.H * 0.025));
+      if (keep) cloud.style.animationDelay = (-(keep.time % 96)).toFixed(2) + "s";
     } else {
       rooX = hen * 0.4; rooS = clamp(ground(rooX) - g.skyTop - 2, 30, hen * 0.8); rooY = ground(rooX) + rooS * 0.03; rooFace = 1;
     }
@@ -505,24 +535,37 @@
     /* the cast */
     S.hens = []; S.eggs = []; S.laid = 0; S.settled = 0; S.laying = false; S.leaving = false; S.time = 0; S.nextCrow = 26;
     S.roo = new Roo(rooS, rooX, rooY, rooFace); g.roo = { x: rooX, y: rooY, s: rooS };
+    if (keep) { S.time = keep.time; S.nextCrow = keep.nextCrow; S.roo.hopT = 9; }      /* the rooster is on his post already */
     var cast = g.wide ? [["hen", 1, 0.56, 0.86], ["wen", 0.84, 0.24, 0.42], ["hen", 0.8, 0.88, 0.06]] : [["hen", 1, 0.7, 0.8], ["wen", 0.86, 0.3, 0.2]].concat(g.W >= 600 ? [["hen", 0.8, 0.52, 0.5]] : []);
     if ((g.hi - g.lo) / hen < 2) cast.length = 2;      /* a narrow hill: two hens, so they are not on top of each other */
     S.layers = cast.reduce(function (n, c) { return n + (c[0] === "hen" ? 1 : 0.5); }, 0);
     cast.forEach(function (c, i) {
       /* the hens come up with the hill, already on it, then set off one after another */
-      var x = lerp(g.lo, g.hi, c[2]), home = lerp(g.tlo, g.thi, c[3]), h = new Hen(c[0], hen * c[1], x, home, i === 1 ? 1 : -1); h.home = home;
-      if (!reduce) h.then("wait", { d: 1.1 + i * 0.7 });
+      var old = keep && keep.hens[i] && keep.hens[i].kind === c[0] ? keep.hens[i] : null, home = lerp(g.tlo, g.thi, c[3]);
+      var x = lerp(g.lo, g.hi, old ? clamp(old.u, 0, 1) : c[2]), h = new Hen(c[0], hen * c[1], x, old ? lerp(g.tlo, g.thi, clamp(old.v, 0, 1)) : home, old ? old.face : i === 1 ? 1 : -1); h.home = home;
+      if (old) { h.sinceLay = old.sinceLay; h.going = old.to; }
+      if (!reduce && !keep) h.then("wait", { d: 1.1 + i * 0.7 });
       S.hens.push(h);
     });
+    if (keep) {
+      keep.eggs.forEach(function (e) { restEgg(e.by, e.slot); }); S.laid = keep.laid; S.settled = keep.eggs.length;
+      /* a hen who was on her way walks on to where she was going; one who now stands too close to another, or under the rooster
+         (the hill is another shape), moves to a clear spot at once; the rest stand a moment and carry on */
+      S.hens.forEach(function (h, i) {
+        var y = laneY(h.x, h.t), mine = h.size * depthScale(h.t);
+        var crowded = onRooster(h, h.x, h.t) || S.hens.some(function (o, j) { var oy = laneY(o.x, o.t); return j < i && apart(h.x, y, o.x, oy, Math.max(h.size, o.size), y > oy ? mine : o.size * depthScale(o.t)) < 1; });
+        if (h.going) h.walkTo(lerp(g.lo, g.hi, clamp(h.going[0], 0, 1)), lerp(g.tlo, g.thi, clamp(h.going[1], 0, 1)));
+        else if (crowded) h.walkTo(clearSpot(h, h.x, h.t), h.t);
+        else h.then("wait", { d: 0.3 + i * 0.3 });
+        h.going = null;
+      });
+    }
     if (reduce) {
       /* motion turned off: a still picture, with a few eggs already in the row */
       S.roo.hopT = 9; root.classList.add("is-still");
-      for (var n = 0; n < 6; n++) {
-        var by = n === 3 ? "wen" : "hen", e = { el: pic(EGG[by], "farm-egg", g.stage), by: by, sh: el("i", "farm-egg-shadow", g.stage), slot: S.laid++, state: "rest", time: 0, x: slotX(n), y: g.floor - g.eggH / 2, rot: 0, s: 1, q: 0, wob: 0, wt: 9 };
-        e.el.style.width = px(g.eggW); e.el.style.height = px(g.eggH); S.eggs.push(e); drawEgg(e);
-      }
+      for (var n = 0; n < 6; n++) restEgg(n === 3 ? "wen" : "hen", S.laid++);
     } else { root.classList.remove("is-still"); }
-    root.classList.add("is-in");
+    root.classList.toggle("is-in", !keep);
     S.hens.forEach(function (h) { h.draw(); }); S.roo.draw();
   }
 
@@ -573,13 +616,15 @@
     document.addEventListener("visibilitychange", function () { shown = !document.hidden; wake(); });
     wake();
   }
-  /* Rebuild when the width changes (a phone's bars sliding only change the height: ignored). */
+  /* Fit the scene again when the window changes, but only if the picture's box or the words in it really moved: the first
+     screen keeps its size while a tablet's or a phone's bars slide (svh in the stylesheet), so a slide changes nothing here.
+     (On a phone a change of height alone is not even looked at.) */
   var lastW = window.innerWidth, rt = 0;
   window.addEventListener("resize", function () {
     if (window.innerWidth === lastW && !window.matchMedia("(min-width: 901px)").matches) return;
-    lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(function () { timers.length = 0; build(); }, 180);
+    lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(function () { if (fitKey() !== fit) build(); }, 180);
   });
-  root.farm = { state: S, geo: function () { return G; }, rebuild: function () { timers.length = 0; build(); } };
+  root.farm = { state: S, geo: function () { return G; }, rebuild: build };
   if (document.fonts && document.fonts.ready && document.fonts.status !== "loaded") { var go = false, once = function () { if (!go) { go = true; start(); } }; document.fonts.ready.then(once); setTimeout(once, 900); }
   else start();
 })();
