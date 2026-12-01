@@ -67,6 +67,7 @@
   var CLIMB = 0.14;
   var ROOM = 0.32;       /* the most of the hill's width one hen may take (a wide screen) */
   var CLOUD = 0.65;      /* the cloud's width, in hens */
+  var TALL = 1.3;        /* a hen stopping right above another keeps this much of the lower hen between their feet */
   /* Each hen's egg: the one egg drawing in two pairs of flat colours. */
   var EGG = { hen: "egg", wen: "egg-white" };
   /* How close to the side of the screen a hen may stand, in hen sizes: far enough that her tail stays
@@ -335,8 +336,10 @@
     return !!r && Math.abs(x - r.x) < r.s * 0.42 + sz * 0.42 && laneY(x, t) - sz < r.y + sz * 0.08;
   }
   /* How far apart two hens stand, in hen sizes: 1 or more means neither covers the other.
-     Side by side they need most of a hen between them; one well up the hill from the other is clear too. */
-  function apart(x, y, ox, oy, s) { var dx = (x - ox) / (s * 0.95), dy = (y - oy) / (s * 0.9); return Math.sqrt(dx * dx + dy * dy); }
+     Side by side they need most of a hen between them. One up the hill from the other is clear only with air between
+     her sneakers and the head of the hen below: `low` is the lower hen as drawn, and she is about as tall as she is big,
+     so TALL of her leaves a third of a hen of air (at 0.9 of a hen the upper one stood on the lower one's head). */
+  function apart(x, y, ox, oy, s, low) { var dx = (x - ox) / (s * 0.95), dy = (y - oy) / Math.max(s * 0.9, low * TALL); return Math.sqrt(dx * dx + dy * dy); }
   /* A place to stop: clear of the other hens and of the rooster. A hen who is standing counts where she stands;
      a hen on her way counts only where she is going, because she will have left the spot she is passing
      (on a phone's narrow hill, counting both left no clear place, and a hen stopped half behind the other).
@@ -349,7 +352,8 @@
       aim = n ? lerp(G.lo, G.hi, (n - 1 + rnd()) / N) : want; x = h.landing(aim); te = reach(h, x, t); y = laneY(x, te); near = 1;
       for (i = 0; i < S.hens.length; i++) {
         o = S.hens[i]; if (o === h) continue; s = Math.max(h.size, o.size);
-        d = onHerWay(o) ? 9 : apart(x, y, o.x, laneY(o.x, o.t), s); if (o.dest != null) d = Math.min(d, apart(x, y, o.dest, laneY(o.dest, o.destT == null ? o.t : o.destT), s));
+        var mine = h.size * depthScale(te), oy = laneY(o.x, o.t), dt = o.destT == null ? o.t : o.destT, dy = o.dest != null ? laneY(o.dest, dt) : 0;
+        d = onHerWay(o) ? 9 : apart(x, y, o.x, oy, s, y > oy ? mine : o.size * depthScale(o.t)); if (o.dest != null) d = Math.min(d, apart(x, y, o.dest, dy, s, y > dy ? mine : o.size * depthScale(dt)));
         if (d < near) near = d;
       }
       d = near * h.size - Math.abs(aim - want) * 0.05 - (onRooster(h, x, te) ? h.size * 4 : 0);

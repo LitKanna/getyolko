@@ -306,6 +306,15 @@ How it holds together:
   side, and the third was left out). A hen is at most `ROOM` of the width beside the words, so
   the hill has room for three; the old net stays for a hill that still cannot hold two side by
   side, which gets two hens. Hens walking past each other is fine.
+- No hen stands on another's head. A hen that stops right above another keeps clear air between
+  her sneakers and the head of the hen below (`apart`, `TALL`: 1.3 of the lower hen as drawn,
+  feet to feet, which leaves about a third of a hen of air). The old rule cleared them at 0.9 of
+  a hen, which is exactly where the upper hen's sneakers sit on the lower one's comb. A shallow
+  hill never showed it, because hens there can only clear each other side by side; on a tablet
+  held upright, where the hill is deep, a hen stood on another's head for about ten seconds in
+  every three minutes, and on a phone about four. The long watch missed it, because it only
+  looked for hens covering each other; it now also reports "hen 1 STANDS on hen 0's head" and the
+  least clear air between two hens lined up one above the other.
 - The cloud has clear sky round it (Kanna, 1 Dec 2026, from an iPad: "Is cloud being there
   correct"). It used to hang from the top of the scene just above the windmill: 40 px over the
   wheel on a tablet, touching it on a big desktop, and on a tablet held upright it floated under
