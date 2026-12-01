@@ -9,7 +9,7 @@
   var root = document.querySelector("[data-farm]");
   if (!root || root.farm) return;
   var hero = root.closest(".hero") || root.parentNode;
-  var BASE = "assets/farm/", V = "?v=3";
+  var BASE = "assets/farm/", V = "?v=4";
   var INK = "#14120e";
   var PACK = 18;
 
@@ -65,6 +65,7 @@
      each step across. (On a short walk with a big change of depth she slid down the hill with a
      sneaker planted.) */
   var CLIMB = 0.14;
+  var ROOM = 0.32;       /* the most of the hill's width one hen may take (a wide screen) */
   /* Each hen's egg: the one egg drawing in two pairs of flat colours. */
   var EGG = { hen: "egg", wen: "egg-white" };
   /* How close to the side of the screen a hen may stand, in hen sizes: far enough that her tail stays
@@ -104,7 +105,9 @@
     if (wide) {
       /* the words keep the left; the hill climbs from the bottom left corner to a top right of them */
       var right = Math.max(box.h1.r, sub.r, cta.r), xl = Math.min(right + W * 0.03, W * 0.6), free = W - xl;
-      g.hen = clamp(Math.min(H * 0.33, free * (H > W ? 0.45 : 0.36)), 120, 330);
+      /* a hen is at most ROOM of the width beside the words, so the hill always has room for three hens side by side
+         (at 0.36, and 0.45 on an upright screen, a tablet's hill had room for two and the third hen was left out) */
+      g.hen = clamp(Math.min(H * 0.33, free * ROOM), 120, 330);
       g.eggH = clamp(g.hen * 0.21, 30, 62); g.eggW = g.eggH * 0.74; g.row0 = box.h1.l;
       g.out = -1;
       if (cta.b > H - g.eggH - 8) { g.row0 = cta.r + g.eggW; g.out = 1; }      /* a very short window: the eggs line up beside the buttons, not behind them, and roll away from them */

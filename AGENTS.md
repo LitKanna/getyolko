@@ -200,7 +200,7 @@ price tag on that art never do that".
 What it is, on the homepage only (`.hero.hero-farm`). The words keep the left. A flat yolk hill
 with an ink edge climbs from the bottom left corner to the right, and the page's ink ground line
 runs the full width under it. On the skyline: a rooster on a fence post, a windmill whose wheel
-turns, a red barn. Three hens (two on a phone or a narrow hill) in red sneakers stroll the hill on drawn legs,
+turns, a red barn. Three hens (two on a phone) in red sneakers stroll the hill on drawn legs,
 peck and doze, and squat to lay: a brown hen a brown egg, the white hen a white one. Each egg hops out, rolls down and lines up along the ground line
 from the heading's left edge; at 18 eggs, one pack, the rooster crows, the row hops in a wave,
 rolls away, and it starts again. The three facts sit on their own strip under the ground line.
@@ -279,6 +279,11 @@ How it holds together:
   `measure.py`, which prints `ax`, `ay` and `hy` for `M` from the drawings, and `reexport.py`,
   which writes the pictures. A new or changed pose: tidy it, measure it, bump `V` in `farm.js`, then look
   at a close-up of every moment of it (`poses.mjs`, `legzoom.py`, `act-film.mjs`).
+- People zoom right in (Kanna, 1 Dec 2026, on an iPad, of the rooster: "What is that small line on
+  top of its head"). His standing drawing had a stray ink stroke sticking up from his comb and a
+  see-through speck in the ink on his chest, both left by the tracing. They are gone from the
+  drawing (`tick.py` in the project files cuts a spike off an outline and covers a pin-hole with
+  the drawing's own ink). Look at a new drawing enlarged, edge by edge, before it goes on the page.
 - A hen keeps `EDGE` of her size from the side of the screen, so her tail stays on it when she
   leans back to cluck.
 - Each hen lays her own colour (Kanna, 1 Dec 2026: "Why would white chicken given brown egg",
@@ -295,8 +300,12 @@ How it holds together:
   with no clear place, and a hen stopped half behind the other); she turns away from the screen
   edge or a close neighbour before she pecks (`inTheWay`); the hop the row does at 18 eggs stays
   under the buttons (`g.hop`); in a short window, where the row sits beside the buttons, it rolls
-  away to the right, never across them (`g.out`). A hill with room for fewer than two hens side
-  by side gets two hens, not three. Hens walking past each other is fine.
+  away to the right, never across them (`g.out`). A wide screen always has all three hens (Kanna, 1 Dec 2026, from
+  an iPad: "Why do i only see 2 chickens laying eggs what happend to the other one"; on a
+  tablet's taller screen the hens were drawn so big that the hill had room for two side by
+  side, and the third was left out). A hen is at most `ROOM` of the width beside the words, so
+  the hill has room for three; the old net stays for a hill that still cannot hold two side by
+  side, which gets two hens. Hens walking past each other is fine.
 - Reduced motion gives a still scene with six eggs in the row. The loop pauses while the tab is
   hidden or the first screen is off screen.
 - Phones and upright tablets (to 900px): the farm fills the first screen behind the words, the
