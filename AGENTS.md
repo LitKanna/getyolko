@@ -230,7 +230,7 @@ How it holds together:
   width changes.
 - A hen is a body picture (one per pose, legs cut off) on two drawn "rubber hose" legs that end
   in sneaker pictures. The numbers in `M` and `SHOE` at the top of `farm.js` are each drawing's
-  hips, leg gap and size; they belong to the pictures, so change both together.
+  size, where its legs join and the leg gap; they belong to the pictures, so change both together.
 - Her legs must look right in any single frame, because people screenshot it (Kanna, 1 Dec 2026,
   from a phone: "The chickens legs look wierd are they properly aligned??"; a hen that stopped
   used to stay frozen in mid stride, legs crossed, one sneaker on the other). Standing still she
@@ -242,13 +242,26 @@ How it holds together:
   frame by frame through a walk and a stop, at phone size (the project files' `legs.mjs`).
 - A leg never comes away from the body (Kanna, 1 Dec 2026, of a pecking hen: "Bent is ok but there
   is a disconnect do u see that??"; the legs used to hang from one level line that stayed put
-  while the body tipped, so a leg's round top floated under her). Each leg joins the body at that
-  drawing's own hip (`hips` in `M`, measured when the legs were cut off: the two are rarely
-  level), follows the body as it tips, squashes and leans (`spot` in `draw`), and starts `TUCK`
-  higher, hidden behind the body. Her feet stay where they stand when the pose changes. The
-  squat's body has a notch where a thick thigh was cut out; a hidden ink stroke (`plug`) fills it.
-  The bend in the legs is liked: keep it. A new pose needs its two hips measured, then a close-up
-  of every moment of it (`poses.mjs` and `legs.mjs` in the project files).
+  while the body tipped, so a leg's round top floated under her). Both legs join the drawing under
+  her, follow the body as it tips, squashes and leans (`spot` in `draw`), and start `TUCK` further
+  back along the leg's own line, hidden behind the body (a start straight above the join put a
+  knuckle there whenever the leg bent). Her feet stay where they stand when the pose changes.
+- Her two legs match in every pose (Kanna, 1 Dec 2026, of the squat: "whats happening here looks
+  wierd fix this bending is ok but has to aligned properly"; one leg started in a black lump and
+  the two were different shapes). In every drawing the legs join the same distance either side of
+  `ax` and at one level (`hy` in `M`), so in any pose she holds they are the same shape, side by
+  side. The bend is liked: keep it. A short leg bends less (`BOW`) and the squat is not as deep
+  as it was (`SQUAT`), so the squat's legs still read as legs. The white hen's drawings have a
+  small open sleeve where her tail-side leg goes in; their `ax` puts that leg in it.
+- Fix a fault in a drawing in the drawing, never with a shape drawn in code. That lump was a
+  hidden ink stroke filling a notch the squat drawing had where a thick thigh was cut out. The
+  ten body drawings are now tidied at the source: the notch is redrawn as her underside, and the
+  slabs of old leg ink that hung under each outline are trimmed off. The project files hold the
+  tools (`retouch.py`, `stubs.py`) and `measure.py`, which prints `ax`, `ay` and `hy` for `M`
+  from the drawings. A new or changed pose: tidy it, measure it, bump `V` in `farm.js`, then look
+  at a close-up of every moment of it (`poses.mjs`, `legzoom.py`, `act-film.mjs`).
+- A hen keeps `EDGE` of her size from the side of the screen, so her tail stays on it when she
+  leans back to cluck.
 - Only the brown hens lay (Kanna, 1 Dec 2026: "Why would white chicken given brown egg"). The
   eggs are brown, so the white hen walks, pecks and dozes but never lays, and there is no white
   egg: the shop sells brown eggs.
