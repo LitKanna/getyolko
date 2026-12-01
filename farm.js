@@ -68,6 +68,11 @@
   var ROOM = 0.32;       /* the most of the hill's width one hen may take (a wide screen) */
   var CLOUD = 0.65;      /* the cloud's width, in hens */
   var TALL = 1.3;        /* a hen stopping right above another keeps this much of the lower hen between their feet */
+  /* Grass: tufts drawn in the same hand (assets/farm/tuft-N.webp). Each: the drawing's width and height in working pixels, then
+     the middle of its foot. A tuft is shown at GRASS of a hen's own scale, so its ink line comes out the weight of hers (the
+     tufts' lines were made heavier at the source to suit; a daisy keeps its drawn line). */
+  var TUFT = { 1: [531, 433, 262, 414], 2: [522, 843, 268, 824], 3: [786, 497, 397, 478], 4: [624, 628, 359, 609], 5: [558, 609, 211, 590], 6: [419, 394, 208, 375], 7: [824, 769, 411, 750], 8: [519, 643, 259, 624], 9: [826, 400, 418, 381], 10: [494, 618, 262, 599] };
+  var GRASS = 0.68;
   /* Each hen's egg: the one egg drawing in two pairs of flat colours. */
   var EGG = { hen: "egg", wen: "egg-white" };
   /* How close to the side of the screen a hen may stand, in hen sizes: far enough that her tail stays
@@ -131,7 +136,7 @@
       g.px = W * 0.68; g.py = sub.b + room * 0.3; dy = room * 0.14; g.R = (g.px * g.px + dy * dy) / (2 * dy); g.cx = g.px; g.cy = g.py + g.R;
       g.lo = g.hen * EDGE; g.hi = W - g.hen * EDGE; g.edge = 0;
       g.tlo = clamp((sub.b + g.hen + 4 - g.py) / (H - g.py), 0.05, 0.6); g.thi = clamp((cta.t - 5 - g.py) / (H - g.py), g.tlo + 0.04, 0.8);
-      g.skyTop = sub.b + 4;
+      g.skyTop = sub.b + 4; g.cta = cta.t;
     }
     g.pitch = g.eggW * 0.99; g.u = g.hen / 240;
     /* the hop the row does when the pack is full: under the buttons it stays short of them */
@@ -460,6 +465,23 @@
 
   function place(img, wpx, x, bottom) { var r = img.naturalWidth ? img.naturalHeight / img.naturalWidth : +img.dataset.r; img.style.width = px(wpx); img.style.left = px(x - wpx / 2); img.style.top = px(bottom - wpx * r); return wpx * r; }
 
+  /* Grass. Each spot: which drawing, x, depth (0 skyline, 1 front), 1 or -1 to turn it round. The grass is on the ground, so
+     every hen and every egg passes in front of it: a tuft never hides a sneaker. A tuft keeps above the row of eggs, and on a
+     phone above the buttons; where the hill is too shallow for that it is left out. */
+  function plant(spots) {
+    var g = G, st = M["hen-stand"], k = g.hen / (st.ay + st.hip + LEG) * GRASS;
+    spots.forEach(function (p, i) {
+      var m = TUFT[p[0]], x = p[1], top = ground(x), deep = g.floor - top, low = g.floor - g.eggH * 1.35;
+      if (g.cta != null) low = Math.min(low, g.cta - 14);
+      var t = Math.min(p[2], (low - top) / deep);
+      if (t < 0.02 || x < 0 || x > g.W) return;
+      var s = k * depthScale(t), e = pic("tuft-" + p[0], "farm-tuft", g.stage);
+      e.style.width = px(m[0] * s); e.style.height = px(m[1] * s); e.style.left = px(x - m[2] * s); e.style.top = px(laneY(x, t) - m[3] * s);
+      e.style.transformOrigin = px(m[2] * s) + " " + px(m[3] * s); e.style.rotate = (slope(x) * 0.5).toFixed(4) + "rad"; if (p[3] < 0) e.style.scale = "-1 1";
+      e.style.setProperty("--sw", (2.7 + (i * 0.37) % 1.2).toFixed(2) + "s"); e.style.setProperty("--sd", (-((i * 0.83) % 2.9)).toFixed(2) + "s");
+    });
+  }
+
   function build() {
     G = measure(); var g = G, hen = g.hen;
     while (root.firstChild) root.removeChild(root.firstChild); root.classList.toggle("is-wide", g.wide);
@@ -502,6 +524,12 @@
       rooX = hen * 0.4; rooS = clamp(ground(rooX) - g.skyTop - 2, 30, hen * 0.8); rooY = ground(rooX) + rooS * 0.03; rooFace = 1;
     }
     pieces.forEach(function (p, i) { p.style.setProperty("--d", (0.22 + i * 0.12) + "s"); });
+    /* grass: along the skyline at the foot of the farm (behind every hen), and a few tufts out on the hill */
+    var gx0 = g.lo - hen * 0.3, gx1 = g.hi + hen * 0.45, gt = function (v) { return lerp(g.tlo, g.thi, v); };
+    if (g.wide) plant([[1, fx + fw * 0.4, 0.04, 1], [5, tx - tw * 0.55, 0.05, -1], [6, tx + tw * 0.52, 0.035, 1], [3, bx - bw * 0.56, 0.05, 1],
+      [9, lerp(gx0, gx1, 0.02), 0.42, 1], [6, lerp(gx0, gx1, 0.1), 0.64, -1], [4, lerp(gx0, gx1, 0.36), 0.6, 1], [1, lerp(gx0, gx1, 0.7), 0.45, -1],
+      [8, lerp(gx0, gx1, 0.975), 0.78, -1], [10, lerp(gx0, gx1, 0.9), 0.9, 1], [6, lerp(gx0, gx1, 0.45), 0.95, -1]]);
+    else plant([[4, g.W * 0.88, gt(0.5), 1], [1, g.W * 0.1, gt(0.85), 1], [9, g.W * 0.56, gt(1), -1], [6, g.W * 0.33, gt(0.05), 1]]);      /* a phone's farm is small and far off: no grass at its foot */
     /* the cast */
     S.hens = []; S.eggs = []; S.laid = 0; S.settled = 0; S.laying = false; S.leaving = false; S.time = 0; S.nextCrow = 26;
     S.roo = new Roo(rooS, rooX, rooY, rooFace); g.roo = { x: rooX, y: rooY, s: rooS };
@@ -559,7 +587,7 @@
   /* Nothing shows until every drawing has arrived, so the farm never comes up in pieces.
      If one fails to load, the page simply stays as it is without the art. */
   function preload(done) {
-    var names = Object.keys(M).concat(["shoe", "egg", "egg-white", "barn", "tower", "wheel"], window.matchMedia("(min-width: 901px)").matches ? ["fence", "cloud"] : []);
+    var names = Object.keys(M).concat(["shoe", "egg", "egg-white", "barn", "tower", "wheel"], Object.keys(TUFT).map(function (n) { return "tuft-" + n; }), window.matchMedia("(min-width: 901px)").matches ? ["fence", "cloud"] : []);
     var left = names.length, bad = false;
     names.forEach(function (n) {
       var i = new Image(); i.onload = function () { if (--left === 0 && !bad) done(); }; i.onerror = function () { bad = true; }; i.src = BASE + n + ".webp" + V;

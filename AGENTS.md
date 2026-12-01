@@ -324,12 +324,24 @@ How it holds together:
   0.9 of its own height). `cloudair.mjs` and `cloudair.py` in the project files measure the least
   gap, ink to ink, between the cloud anywhere in its drift and everything else: at least half the
   cloud's height at every size (44 px at worst, at 1440 by 900). A phone has no cloud.
+- Grass (Kanna, 1 Dec 2026: "a hills feel bare, but can you show me some drawn tufts in the same
+  ink style to add life"). Ten tufts drawn in the same hand, three with a daisy
+  (`assets/farm/tuft-N.webp`, `TUFT` and `plant()` in `farm.js`). On a wide screen four stand
+  along the skyline at the foot of the fence, the windmill and the barn, and seven are out on the
+  hill; a phone has four on the hill and none at the foot of its small far-off farm. The grass is
+  on the ground: every hen and every egg passes in front of it (`.farm-tuft`, z-index 19), so a
+  tuft never hides a sneaker and nothing pops as a hen crosses it. A tuft keeps above the row of
+  eggs and, on a phone, above the buttons; where the hill is too shallow for that it is left out.
+  It is shown at `GRASS` (0.68) of a hen's own scale, and its ink was made heavier at the source,
+  so its outline is the weight of hers. Each tuft leans a little from its foot (`farm-sway`), on
+  its own slow beat. Not photographic grass and not grass drawn in code: that would clash with
+  the ink look. `plant()` uses no random numbers, so the hens behave as they did without it.
 - Reduced motion gives a still scene with six eggs in the row. The loop pauses while the tab is
   hidden or the first screen is off screen.
 - Phones and upright tablets (to 900px): the farm fills the first screen behind the words, the
   two buttons sit side by side on the hill, the egg row runs along the bottom under them, and the
   facts follow below the fold. From 600px a third hen joins.
-- The pictures are `assets/farm/*.webp` (about 430 KB in all, loaded after the words). The
+- The pictures are `assets/farm/*.webp` (about 440 KB in all, loaded after the words). The
   source drawings and the scripts that cut them up are in the project files, not the repo.
 
 Measure after touching it: from 320 by 568 up to 430 by 932 the egg row is on the first screen

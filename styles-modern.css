@@ -4223,6 +4223,17 @@ body:has(> main > .notfound) > main {
   animation: farm-drift 48s ease-in-out infinite alternate;
 }
 
+/* Grass: each tuft leans a little one way, then the other, from its foot */
+.farm-tuft {
+  z-index: 19;
+  animation: farm-sway var(--sw, 3s) ease-in-out var(--sd, 0s) infinite alternate;
+}
+
+@keyframes farm-sway {
+  from { transform: skewX(-3.5deg); }
+  to { transform: skewX(3.5deg); }
+}
+
 /* The opening: the hill comes up, then the farm stands up from behind it */
 .farm.is-in .farm-hill,
 .farm.is-in .farm-back,

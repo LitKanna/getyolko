@@ -1,13 +1,15 @@
 The farm: the drawings behind the home page's first screen (1 Dec 2026)
 
 What these are
-  Flat cartoon drawings of hens, a rooster, a barn, a windmill, a fence, a cloud, an egg and a
-  sneaker, in the same hand as YOLKO's Egg Crew characters: bold even ink outline, flat colour,
-  one darker tone for shading. farm.js builds the moving scene from them.
+  Flat cartoon drawings of hens, a rooster, a barn, a windmill, a fence, a cloud, an egg, a
+  sneaker and ten tufts of grass, in the same hand as YOLKO's Egg Crew characters: bold even
+  ink outline, flat colour, one darker tone for shading. farm.js builds the moving scene from
+  them.
 
 Where they came from
-  Drawn for YOLKO with an image tool (five sheets, 1 Dec 2026), then sharpened, cut out of their
-  plain background, split into single poses and traced to flat shapes. The hens' drawn legs and
+  Drawn for YOLKO with an image tool (six sheets, 1 Dec 2026: five for the farm, one of
+  grass), then sharpened, cut out of their plain background, split into single poses and traced
+  to flat shapes. The hens' drawn legs and
   sneakers were taken off so farm.js can draw legs that walk. Nothing here is copied from another
   artist's work, a photo or a stock library.
 
@@ -21,6 +23,9 @@ Files
   shoe.webp                the sneaker every hen leg ends in (toe to the right)
   egg.webp, barn.webp, tower.webp, wheel.webp, fence.webp, cloud.webp
   egg-white.webp           the same egg drawing in the white hen's white and grey: her eggs
+  tuft-1.webp to tuft-10.webp   the grass: ten tufts, three with a daisy. Their ink lines were made
+                           heavier than drawn, because a tuft is shown smaller than a hen and its
+                           outline has to come out the weight of hers
 
 The source sheets and the scripts that cut them up are kept in the project files
 (site/front-page-picture/farm-crew/), not in this repo.
