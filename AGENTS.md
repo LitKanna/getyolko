@@ -235,11 +235,27 @@ How it holds together:
   from a phone: "The chickens legs look wierd are they properly aligned??"; a hen that stopped
   used to stay frozen in mid stride, legs crossed, one sneaker on the other). Standing still she
   is as drawn: two legs under her hips, sneakers flat and side by side. Walking,
-  the front foot steps out and the back foot follows on paths wider than the hips (`TRACK`), so
-  the legs never cross and a sneaker never lands on the other; a planted foot never slides. A walk
+  the front foot steps out and the back foot follows on paths wider than the hips (`PATH`, the
+  same for every hen), so the legs never cross and a sneaker never lands on the other. A walk
   starts and stops at a rest moment (`h.rest`), one foot flat under its hip, and the walk eases in
   and out over `SETTLE`. After touching any of it, look at close-ups of each hen, standing and
   frame by frame through a walk and a stop, at phone size (the project files' `legs.mjs`).
+- Her legs keep step with her and with each other in every movement (Kanna, 1 Dec 2026: "Can u
+  check the sync of white chickens legs please all the movements and how they working etc").
+  Measuring every movement found three faults, fixed in build 293, and each has a number to hold:
+  - Pecking, one leg went short and bowed while the other stretched straight, on every bob,
+    because each leg hung from its own hip and the body tips. Both legs now hang from one level,
+    the middle of her two hips (`level` in `draw`), so with both sneakers on the ground they are
+    the same length and the same shape at every moment. `leg-sync.mjs` must print 0.
+  - At the end of a walk she marked time on the spot until the next rest moment, and the planted
+    sneaker slid back under her. She now keeps walking the way she set off and stops on a rest
+    moment near the spot; `stride()` picks which rest moment to set off from so she ends as near
+    it as she can, and she never steps past the edge of the hill (`pastEdge`). That can be a few
+    pixels short of or past the spot, so a place to stop is judged where she will really end up
+    (`landing`), not where she aimed.
+  - On a short walk with a big change of depth she slid down the hill with a sneaker planted. A
+    walk now climbs gently (`CLIMB`, `reach`), and a planted sneaker stays on the spot of ground
+    where it came down (`grip` in `draw`). `slide.mjs` must show well under a pixel.
 - A leg never comes away from the body (Kanna, 1 Dec 2026, of a pecking hen: "Bent is ok but there
   is a disconnect do u see that??"; the legs used to hang from one level line that stayed put
   while the body tipped, so a leg's round top floated under her). Both legs join the drawing under

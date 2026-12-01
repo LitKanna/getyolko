@@ -52,13 +52,19 @@
      (Kanna, 1 Dec 2026: "The chickens legs look wierd are they properly aligned??": a hen that
      stopped used to stay frozen in mid stride, legs crossed and one sneaker on top of the other).
      The legs join the body under her (hy in M) and start TUCK further back, hidden behind it.
-     TRACK: how far apart the two feet's paths are while she walks, as a share of that gap. Her legs
-     are drawn one in front of the other along the way she walks, so the paths sit wider than the
-     hips: the front foot steps out, the back foot follows, the legs never cross and one sneaker
-     never lands on the other. Keep TRACK * gap - 0.9 * STRIDE at about a third of a sneaker or more.
+     PATH: how far each foot's path sits from the middle of her while she walks. Her legs are drawn
+     one in front of the other along the way she walks, so the paths sit wider than the hips: the
+     front foot steps out, the back foot follows, the legs never cross and one sneaker never lands
+     on the other. It is the same for every hen, so the white hen, whose hips are drawn wider, does
+     not walk with her legs thrown wider than the brown ones. Keep 2 * PATH - 0.9 * STRIDE at about
+     a third of a sneaker or more.
      A walk begins and ends at a rest moment (h.rest), when one foot is flat under its hip and the
      other is in the air beside it: that foot comes down next to the first, and nothing slides. */
-  var TRACK = 1.6, SETTLE = 0.16, TUCK = 44, BOW = 0.22, SQUAT = 0.5;
+  var PATH = 110, SETTLE = 0.16, TUCK = 44, BOW = 0.22, SQUAT = 0.5;
+  /* A walk is steps along the hill, so it climbs or drops gently: at most this much up or down for
+     each step across. (On a short walk with a big change of depth she slid down the hill with a
+     sneaker planted.) */
+  var CLIMB = 0.14;
   /* Each hen's egg: the one egg drawing in two pairs of flat colours. */
   var EGG = { hen: "egg", wen: "egg-white" };
   /* How close to the side of the screen a hen may stand, in hen sizes: far enough that her tail stays
@@ -133,7 +139,7 @@
     var st = M[kind + "-stand"], me = this;
     this.kind = kind; this.size = size; this.k0 = size / (st.ay + st.hip + LEG);
     this.x = x; this.t = t; this.face = face; this.flip = face;
-    this.rest = [DUTY * (0.5 + st.gap / 2 * (1 - TRACK) / STRIDE), 0.5 + DUTY * (0.5 - st.gap / 2 * (1 - TRACK) / STRIDE)]; this.phase = this.rest[rnd() < 0.5 ? 0 : 1]; this.speed = 0; this.moving = false; this.pace = 1; this.w = 0;
+    this.rest = [DUTY * (0.5 + (st.gap / 2 - PATH) / STRIDE), 0.5 + DUTY * (0.5 - (st.gap / 2 - PATH) / STRIDE)]; this.phase = this.rest[rnd() < 0.5 ? 0 : 1]; this.speed = 0; this.moving = false; this.pace = 1; this.w = 0;
     this.pose = "stand"; this.hip = st.hip + LEG; this.gap = st.gap; this.hipTo = st.hip + LEG; this.hy = st.hy;
     this.rot = 0; this.rotTo = 0; this.q = 0; this.qv = 0; this.lift = 0; this.shake = 0; this.air = 0;
     this.acts = []; this.act = null; this.idle = 0; this.clock = 0; this.sinceLay = rand(2, 9);
@@ -151,7 +157,7 @@
       i.style.width = m.w + "px"; i.style.height = m.h + "px"; i.style.left = -m.ax + "px"; i.style.top = -m.ay + "px";
       if (p !== "stand") i.style.visibility = "hidden"; me.imgs[p] = i;
     });
-    this.feet = [{ x: 0, y: 0, r: 0 }, { x: 0, y: 0, r: 0 }];
+    this.feet = [{ x: 0, y: 0, r: 0 }, { x: 0, y: 0, r: 0 }]; this.grip = [{ at: null, off: 0 }, { at: null, off: 0 }];
   }
   Hen.prototype.setPose = function (p, kick) {
     if (!this.imgs[p]) p = "stand";
@@ -173,7 +179,29 @@
     var q = (p - DUTY) / (1 - DUTY), from = footAt(DUTY - 1e-6, home), to = footAt(0, home), e = ease(q);
     return { x: lerp(from.x, to.x, e), y: lerp(from.y, to.y, e) - LIFT * Math.sin(Math.PI * Math.pow(q, 0.85)), r: lerp(from.r, to.r, ease(q * 1.15)) };
   }
-  Hen.prototype.walkTo = function (x, t, pace) { this.dest = x; this.destT = t == null ? this.t : t; this.acts.push({ kind: "walk", x: x, t: t == null ? this.t : t, pace: pace || 1 }); return this; };
+  /* The depth a walk to x can end at: as near the one she fancied as a gentle climb allows (CLIMB). */
+  function reach(h, x, t) { var room = CLIMB * Math.abs(x - h.x) / Math.max(G.floor - ground((x + h.x) / 2), 1); return clamp(t, h.t - room, h.t + room); }
+  Hen.prototype.walkTo = function (x, t, pace) { t = t == null ? this.t : reach(this, x, t); this.dest = this.landing(x); this.destT = t; this.acts.push({ kind: "walk", x: x, t: t, pace: pace || 1 }); return this; };
+  /* Where a walk can end. She only ever stops on a rest moment, and a stride has two, unevenly spaced; standing
+     still she looks the same at either, so she can set off from either. This works out which to set off from and
+     how many rest moments to pass, so that she stops as near the spot as she can and inside the hill's edges.
+     Her feet never run on after her body has stopped (they used to: she marked time on the spot until the next
+     rest moment came round, and the planted sneaker slid back under her). */
+  Hen.prototype.stride = function (to) {
+    var C = CYCLE * this.k0 * depthScale(this.t), dir = to >= this.x ? 1 : -1, dist = Math.abs(to - this.x), best = null, s, i, d, g, n;
+    for (s = 0; s < 2; s++) {
+      for (i = s, d = dist, n = 0; n < 400; n++) {
+        g = ((this.rest[1 - i] - this.rest[i] + 1) % 1) * C;
+        if (d <= g / 2 || pastEdge(this.x + dir * (dist - d + g), dir)) break;
+        d -= g; i = 1 - i;
+      }
+      if (!best || Math.abs(d) < Math.abs(best.miss)) best = { from: s, steps: n, miss: d };
+    }
+    return best;
+  };
+  function pastEdge(x, dir) { return dir > 0 ? x > G.hi + 1 : x < G.lo - 1; }
+  /* Where a walk towards x really ends: on the rest moment nearest it, a few pixels short or past. */
+  Hen.prototype.landing = function (to) { var p = this.stride(to); return Math.abs(to - this.x) < 6 || !p.steps ? this.x : to - (to >= this.x ? 1 : -1) * p.miss; };
   Hen.prototype.then = function (kind, o) { o = o || {}; o.kind = kind; this.acts.push(o); return this; };
 
   Hen.prototype.update = function (dt) {
@@ -184,12 +212,14 @@
     else {
       a.time += dt;
       if (a.kind === "walk") {
-        var dir = a.x >= this.x ? 1 : -1;
+        var dir = a.step ? a.dir : a.x >= this.x ? 1 : -1;
         if (a.step === 0) {
-          if (Math.abs(a.x - this.x) < 6) { this.act = null; }
+          var plan = this.stride(a.x);
+          if (Math.abs(a.x - this.x) < 6 || !plan.steps) { this.act = null; }                 /* too near to be worth a step */
           else if (dir !== this.face) { this.acts.unshift(a); this.acts.unshift({ kind: "turn" }); this.act = null; }
-          else { a.step = 1; a.t0 = this.t; a.x0 = this.x; this.moving = true; this.pace = a.pace; }
+          else { a.step = 1; a.dir = dir; a.t0 = this.t; a.x0 = this.x; if (!this.w) this.phase = this.rest[plan.from]; this.moving = true; this.pace = a.pace; }
         } else {
+          /* she keeps going the way she set off until a rest moment, so left can run a little past nought */
           var full = (CYCLE * kEff) / (0.74 / this.pace), left = (a.x - this.x) * dir;
           this.speed = Math.min(this.speed + full * dt * 5, full);
           var stepd = this.speed * dt, before = this.phase;
@@ -198,8 +228,8 @@
           /* stop with one foot flat under its hip: the foot in the air comes down beside it, and nothing slides */
           var now = this.phase, wrap = now < before, mid = 0, next = 0;
           for (var ri = 0; ri < 2; ri++) { var rr = this.rest[ri]; if (wrap ? before < rr || now >= rr : before < rr && now >= rr) { mid = rr; next = (this.rest[1 - ri] - rr + 1) % 1; } }
-          /* the two rest moments are not evenly spaced: take this one when it is nearer the spot she is going to than the next would be */
-          if (mid && left <= next * CYCLE * kEff * 0.5) { this.phase = mid; this.speed = 0; this.moving = false; this.qv -= 1.1; this.act = null; }
+          /* the two rest moments are not evenly spaced: take this one when it is nearer the spot she is going to than the next would be, or when the next would be past the edge of the hill */
+          if (mid && (left <= next * CYCLE * kEff * 0.5 || pastEdge(this.x + dir * next * CYCLE * kEff, dir))) { this.phase = mid; this.speed = 0; this.moving = false; this.qv -= 1.1; this.act = null; }
         }
       } else if (a.kind === "turn") {
         /* the head goes first (the look-back drawing), then a small hop swaps the body round */
@@ -262,19 +292,33 @@
        that??": the legs were joined to a level line that stayed put while the body tipped away from it). */
     var cr = Math.cos(rot), sr = Math.sin(rot), tk = Math.tan(skew * Math.PI / 180), shy = M[this.kind + "-stand"].hy;
     var spot = function (lx, ly) { var bx = lx * sx + ly * sy * tk, by = ly * sy; return [jit + bx * cr - by * sr, -hip + bx * sr + by * cr]; };
+    /* Both legs hang from one level: the middle of her two hips. When the body tips (every bob of a peck), one hip
+       dips and the other rises; joined each at its own hip, one leg went short and bowed while the other stretched
+       straight, turn about, out of step with each other (Kanna, 1 Dec 2026: "check the sync of white chickens legs
+       please all the movements"). From one level the two stay the same length and the same shape whenever both
+       sneakers are on the ground. Each still follows the body sideways, and still starts hidden behind it. */
+    var hips = [spot(-this.gap / 2, this.hy), spot(this.gap / 2, this.hy)], level = (hips[0][1] + hips[1][1]) / 2;
     for (var i = 0; i < 2; i++) {
-      var home = (i ? 1 : -1) * this.gap / 2, f = { x: home, y: -(SHOE.sole - SHOE.jy), r: 0 }, c;
-      if (walk) { c = footAt((ph + (i ? 0.5 : 0)) % 1, home * TRACK); f = { x: lerp(f.x, c.x, amp), y: lerp(f.y, c.y, amp), r: lerp(f.r, c.r, amp) }; }
+      var home = (i ? 1 : -1) * this.gap / 2, f = { x: home, y: -(SHOE.sole - SHOE.jy), r: 0 }, c, gr = this.grip[i];
+      if (walk) {
+        var pi = (ph + (i ? 0.5 : 0)) % 1; c = footAt(pi, (i ? 1 : -1) * PATH);
+        /* A planted sneaker stays on the spot of ground where it came down while she walks on over it, up the
+           hill or down: the leg gives, the sneaker does not slide. In the air it lets go as it swings to the next spot. */
+        var here = y + Math.sin(sl) * k * this.face * c.x;
+        if (pi < DUTY) { if (gr.at == null) gr.at = here; gr.off = (gr.at - here) / (k * Math.cos(sl)); c.y += gr.off; }
+        else { gr.at = null; c.y += gr.off * (1 - ease((pi - DUTY) / (1 - DUTY))); }
+        f = { x: lerp(f.x, c.x, amp), y: lerp(f.y, c.y, amp), r: lerp(f.r, c.r, amp) };
+      } else { gr.at = null; gr.off = 0; }
       if (this.air) { f = { x: f.x, y: f.y, r: f.r + 0.25 * Math.sin(Math.PI * this.air / 34) }; }
       /* The leg comes out of the body at the hip. A short leg bends less (BOW), so the squat's legs stay legs. */
-      var at = spot(home, this.hy);
-      var hx = at[0], hy = at[1], dx = f.x - hx, dy = f.y - hy, d = Math.sqrt(dx * dx + dy * dy) || 1;
+      var at = hips[i], deep = Math.max(0, level - at[1]);
+      var hx = at[0], hy = level, dx = f.x - hx, dy = f.y - hy, d = Math.sqrt(dx * dx + dy * dy) || 1;
       var rest = 256 + LEG - (SHOE.sole - SHOE.jy) + 9 - shy, sag = d < rest ? Math.min(Math.sqrt(0.375 * d * (rest - d)), 30, d * BOW) : 0;
       var nx = -dy / d, ny = dx / d; if (nx < 0) { nx = -nx; ny = -ny; }
       var cx = (hx + f.x) / 2 + nx * sag * 2, cy = (hy + f.y) / 2 + ny * sag * 2;
       /* It starts TUCK further back along its own line, hidden behind the body, so no gap can open at the top
          and it leaves the body in one smooth piece: a start straight above the hip put a knuckle there whenever the leg bent. */
-      var tx = cx - hx, ty = cy - hy, tl = Math.sqrt(tx * tx + ty * ty) || 1, ix = hx - tx / tl * TUCK, iy = hy - ty / tl * TUCK;
+      var tx = cx - hx, ty = cy - hy, tl = Math.sqrt(tx * tx + ty * ty) || 1, ix = hx - tx / tl * (TUCK + deep), iy = hy - ty / tl * (TUCK + deep);
       this.legs[i].setAttribute("d", "M" + ix.toFixed(1) + " " + iy.toFixed(1) + "L" + hx.toFixed(1) + " " + hy.toFixed(1) + "Q" + cx.toFixed(1) + " " + cy.toFixed(1) + " " + f.x.toFixed(1) + " " + f.y.toFixed(1));
       this.shoes[i].style.transform = "translate(" + px(f.x - SHOE.jx) + "," + px(f.y - SHOE.jy) + ") rotate(" + (f.r * 57.3).toFixed(2) + "deg)";
       this.feet[i] = f;      /* where each foot is now, for the checks that watch the legs */
@@ -295,16 +339,17 @@
      It tries the spot she fancied, then looks right across the hill for the emptiest one. */
   function onHerWay(o) { return o.dest != null && ((o.act && o.act.kind === "walk") || o.acts.some(function (a) { return a.kind === "walk"; })); }
   function clearSpot(h, want, t) {
-    var best = want, score = -1e9, N = 24, n, x, y, i, o, s, d, near;
+    var best = want, score = -1e9, N = 24, n, aim, x, te, y, i, o, s, d, near;
     for (n = 0; n <= N; n++) {
-      x = n ? lerp(G.lo, G.hi, (n - 1 + rnd()) / N) : want; y = laneY(x, t); near = 1;
+      /* each place is judged where she would really stop (landing) and at the depth she can reach by then */
+      aim = n ? lerp(G.lo, G.hi, (n - 1 + rnd()) / N) : want; x = h.landing(aim); te = reach(h, x, t); y = laneY(x, te); near = 1;
       for (i = 0; i < S.hens.length; i++) {
         o = S.hens[i]; if (o === h) continue; s = Math.max(h.size, o.size);
         d = onHerWay(o) ? 9 : apart(x, y, o.x, laneY(o.x, o.t), s); if (o.dest != null) d = Math.min(d, apart(x, y, o.dest, laneY(o.dest, o.destT == null ? o.t : o.destT), s));
         if (d < near) near = d;
       }
-      d = near * h.size - Math.abs(x - want) * 0.05 - (onRooster(h, x, t) ? h.size * 4 : 0);
-      if (d > score) { score = d; best = x; }
+      d = near * h.size - Math.abs(aim - want) * 0.05 - (onRooster(h, x, te) ? h.size * 4 : 0);
+      if (d > score) { score = d; best = aim; }
     }
     return best;
   }
