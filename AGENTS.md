@@ -306,6 +306,15 @@ How it holds together:
   side, and the third was left out). A hen is at most `ROOM` of the width beside the words, so
   the hill has room for three; the old net stays for a hill that still cannot hold two side by
   side, which gets two hens. Hens walking past each other is fine.
+- The cloud has clear sky round it (Kanna, 1 Dec 2026, from an iPad: "Is cloud being there
+  correct"). It used to hang from the top of the scene just above the windmill: 40 px over the
+  wheel on a tablet, touching it on a big desktop, and on a tablet held upright it floated under
+  the menu, 340 px above the farm. Now it floats in the open sky between the windmill and the
+  barn, level with the farm's skyline, `CLOUD` (0.65) of a hen wide: beside the wheel, clear of
+  the barn's roof as drawn, and the taller the sky the higher above the skyline it sits (up to
+  0.9 of its own height). `cloudair.mjs` and `cloudair.py` in the project files measure the least
+  gap, ink to ink, between the cloud anywhere in its drift and everything else: at least half the
+  cloud's height at every size (44 px at worst, at 1440 by 900). A phone has no cloud.
 - Reduced motion gives a still scene with six eggs in the row. The loop pauses while the tab is
   hidden or the first screen is off screen.
 - Phones and upright tablets (to 900px): the farm fills the first screen behind the words, the

@@ -66,6 +66,7 @@
      sneaker planted.) */
   var CLIMB = 0.14;
   var ROOM = 0.32;       /* the most of the hill's width one hen may take (a wide screen) */
+  var CLOUD = 0.65;      /* the cloud's width, in hens */
   /* Each hen's egg: the one egg drawing in two pairs of flat colours. */
   var EGG = { hen: "egg", wen: "egg-white" };
   /* How close to the side of the screen a hen may stand, in hen sizes: far enough that her tail stays
@@ -484,7 +485,15 @@
       fence.style.transformOrigin = "50% 100%"; fence.style.rotate = tilt.toFixed(4) + "rad";
       var dx = -fw * 0.433, dy = -fh * 0.965;      /* the top of the fence's left post, as drawn */
       rooX = fx + dx * Math.cos(tilt) - dy * Math.sin(tilt); rooY = fy + dx * Math.sin(tilt) + dy * Math.cos(tilt); rooS = hen * 1.04; rooFace = -1;
-      var cloud = pic("cloud", "farm-cloud", g.sky), cw = hen * 0.8; cloud.style.width = px(cw); cloud.style.left = px(fx - cw * 0.1); cloud.style.top = px(g.H * 0.025);
+      /* The one cloud floats in the open sky between the windmill and the barn, level with the farm's skyline: clear of the wheel, of
+         the barn's roof and of the menu above, and it stays with the farm when the sky is tall (a tablet held upright). */
+      var cloud = pic("cloud", "farm-cloud", g.sky), cw = hen * CLOUD, ch = cw * 277 / 520, bh = bw * 815 / 879;
+      var wheelTop = ground(tx) + tw * 0.14 - th - ww * 0.36, barnTop = ground(bx) + bw * 0.07 - bh, sky = Math.min(wheelTop, barnTop);
+      var cx = Math.min((tx + ww / 2 + bx) / 2, g.W - cw * 0.65), rf = clamp((cx + cw / 2 - (bx - bw / 2)) / bw, 0.05, 0.5);
+      var roof = barnTop + bh * (rf < 0.175 ? 0.2 + (0.175 - rf) * 2 : 0.015 + (0.5 - rf) * 0.56);      /* the barn's roof under the cloud's barn-side end, as drawn */
+      var cb = Math.min(sky - clamp(sky - ch * 1.6, 0, ch * 0.9), roof - cw * 0.3);                       /* the cloud's underside: the more sky, the higher it floats */
+      if (cx - cw / 2 < tx + ww / 2 + cw * 0.15) cb = Math.min(cb, wheelTop - cw * 0.3);                   /* no room beside the wheel: then well above it */
+      cloud.style.width = px(cw); cloud.style.left = px(cx - cw / 2); cloud.style.top = px(Math.max(cb - ch, g.H * 0.025));
     } else {
       rooX = hen * 0.4; rooS = clamp(ground(rooX) - g.skyTop - 2, 30, hen * 0.8); rooY = ground(rooX) + rooS * 0.03; rooFace = 1;
     }
