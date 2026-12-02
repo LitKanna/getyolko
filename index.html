@@ -542,7 +542,7 @@
             "name": "What eggs are they?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "We source our free range eggs from a family farm in the NSW Central West, 18 to a 1 kg pack. Their hens have 1,500 to a hectare."
+              "text": "We source our free range eggs from a family farm in the NSW Central West that keeps 1,500 hens per hectare. Each pack holds 18 eggs and weighs 1 kg."
             }
           },
           {
@@ -695,7 +695,7 @@
             try {
               var sub = document.getElementById("hero-title").getAttribute("data-sub");
               /* A visit from a 1 pack link reads the line its ad or post said. */
-              if (!sub && document.documentElement.hasAttribute("data-one-pack")) sub = '18 free range eggs, 1\u00a0kg a pack, for <strong data-price="fr1000x18-1">$12</strong>. We bring them to your door on Saturday morning, $5 flat.';
+              if (!sub && document.documentElement.hasAttribute("data-one-pack")) sub = 'A 1\u00a0kg pack of 18 free range eggs for <strong data-price="fr1000x18-1">$12</strong>. We bring them to your door on Saturday morning, $5 flat.';
               if (sub) document.querySelector(".hero-sub").innerHTML = sub;
             } catch (e) {}
           })();
@@ -1085,7 +1085,7 @@
           </details>
           <details>
             <summary>What eggs are they?</summary>
-            <p id="faq-eggs">We source our free range eggs from a family farm in the NSW Central West, 18 to a 1&nbsp;kg pack. Their hens have 1,500 to a hectare.</p>
+            <p id="faq-eggs">We source our free range eggs from a family farm in the NSW Central West that keeps 1,500 hens per hectare. Each pack holds 18 eggs and weighs 1&nbsp;kg.</p>
           </details>
           <details>
             <summary>Can I order in bulk?</summary>

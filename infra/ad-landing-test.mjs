@@ -11,7 +11,7 @@ const ok = (cond, msg) => { if (!cond) { console.log("FAIL", msg); process.exitC
 const HEADING = "Free range eggs delivered across Sydney";
 // Since 2 Dec 2026 the page leads with 2 packs; a visit from a 1 pack link reads the 1 pack's line.
 const SUB = '36 free range eggs in two 1&nbsp;kg packs for <strong data-price="fr1000x18-2">$22</strong>. We bring them to your door on Saturday morning, $5 flat.';
-const ONE_SUB = '18 free range eggs, 1\u00a0kg a pack, for <strong data-price="fr1000x18-1">$12</strong>. We bring them to your door on Saturday morning, $5 flat.';
+const ONE_SUB = 'A 1\u00a0kg pack of 18 free range eggs for <strong data-price="fr1000x18-1">$12</strong>. We bring them to your door on Saturday morning, $5 flat.';
 const found = html.match(/<h1 id="hero-title">([^<]*)<\/h1>\s*<script>([\s\S]*?)<\/script>\s*<p class="hero-sub">([\s\S]*?)<\/p>\s*<script>([\s\S]*?)<\/script>/);
 ok(found, "the heading is followed at once by its script, then the line under it and its script, so the words are right before the page paints");
 ok(found && found[1] === HEADING, "the heading everyone else reads is unchanged: " + (found && found[1]));
