@@ -670,7 +670,7 @@ async function createCheckoutForOrder(env, order, settings, ctx) {
     return { error: "invalid order bundle", status: 400 };
   }
   // A variety can sell out between making the order and paying for it.
-  const problem = stockProblem(settings, bundle, quantity);
+  const problem = stockProblemFor(settings, bundle, quantity, order.cageRegular === true);
   if (problem) return { error: problem.error, code: problem.code, status: 400 };
 
   const unitPrice = Number(settings.prices[bundle]);
@@ -2626,6 +2626,27 @@ async function setRemindIndex(env, list) {
 }
 
 /**
+ * Cage box regulars (Kanna, 2 Dec 2026): cage trays are off the shop for everyone, but a customer
+ * who bought cage trays can still buy them through the private link in their own reminder email
+ * (its reorder token). Their reminder offers their usual cage order. A cage price of 0 in Admin
+ * ends it for them too. `rec.cage` stays once they have bought cage, so one free range order
+ * doesn't lose them the link.
+ */
+const isCageRegular = (rec) => Boolean(rec) && (rec.cage === true || BUNDLES[rec.bundle]?.variety === MAIN);
+
+/** stockProblem, except that a cage regular may still buy cage trays while they are off the shop. */
+function stockProblemFor(settings, key, quantity, cageOk = false) {
+  const unlock = cageOk && BUNDLES[key]?.variety === MAIN && mainOff(settings);
+  return stockProblem(unlock ? { ...settings, mainOff: false } : settings, key, quantity);
+}
+
+/** The cage tray sizes a cage regular's link opens while cage trays are off the shop, or null. */
+function cageForRegular(settings) {
+  if (!mainOff(settings)) return null;
+  return shopView({ ...settings, mainOff: false }).find((v) => v.main) || null;
+}
+
+/**
  * The order on sale this week closest to `eggs` eggs, or null when nothing a reminder may offer
  * is on sale. Only sizes that repeat (a single pack is sold through ad links only), one of each,
  * except a box, which may be more than one. The main tray counts only while trays are in stock.
@@ -2657,7 +2678,7 @@ function reminderItem(rec, settings, freeDelivery = false) {
   const lastQty = Math.min(10, Math.max(1, Math.floor(Number(rec.quantity)) || 1));
   let bundle = last;
   let quantity = lastQty;
-  const same = Boolean(last) && !stockProblem(settings, last, lastQty);
+  const same = Boolean(last) && !stockProblemFor(settings, last, lastQty, isCageRegular(rec));
   let none = false;
   if (!same) {
     const pick = nearestOnSale(settings, last ? BUNDLES[last].eggs * lastQty : 30);
@@ -2700,6 +2721,7 @@ async function noteReminderOrder(env, order) {
     lastPaidAt: order.stripe?.paidAt || now,
     lastPickupDate: order.pickupDate || "",
   };
+  if (BUNDLES[order.bundle]?.variety === MAIN) next.cage = true;
   const joining = order.remindOptIn && (!rec || rec.unsubscribedAt);
   if (joining) {
     next.optedInAt = now;
@@ -2768,7 +2790,7 @@ ${emailList([
 ${free ? `<tr><td style="padding-top:14px;font-size:15px;line-height:22px;color:${C.ink2}">You've earned a free delivery, so this one is on us. It comes off at checkout.</td></tr>` : ""}
 <tr><td style="padding-top:16px">${emailWideButton(links.reorder, "Order again")}</td></tr>
 <tr><td style="padding-top:12px;font-size:14px;line-height:21px;color:${C.muted}">It opens your order filled in, ready to pay. Not this week? Just ignore this email.</td></tr>
-${isSubBundle(item.bundle) ? emailWeeklyOffer(links.weekly, `Get this every Saturday for ${money(item.subtotal)}, with free delivery. Skip a week or cancel any time.`) : ""}
+${subOnSale(settings, item.bundle) ? emailWeeklyOffer(links.weekly, `Get this every Saturday for ${money(item.subtotal)}, with free delivery. Skip a week or cancel any time.`) : ""}
 ${ref?.link ? `<tr><td style="padding-top:22px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-top:1px solid ${C.line};padding-top:18px;font-size:15px;line-height:22px;font-weight:700;color:${C.ink}">Free delivery for a neighbour</td></tr><tr><td style="padding-top:4px;font-size:14px;line-height:21px;color:${C.ink2}">Send them your link. Their first delivery is free, and so is your next one.</td></tr><tr><td style="padding-top:8px;font-size:15px;line-height:22px"><a href="${htmlEscape(ref.link)}" style="font-weight:600;color:${C.ink};text-decoration:underline">${htmlEscape(ref.link.replace("https://", ""))}</a></td></tr></table></td></tr>` : ""}`,
     why: `Sent each Thursday because you asked.<br><a href="${htmlEscape(links.stop)}" style="color:${C.ink2};font-weight:600;text-decoration:underline">Stop reminders</a>`,
   });
@@ -4844,6 +4866,8 @@ async function handleApi(request, env, url, ctx) {
         bundle: item.bundle,
         quantity: item.quantity,
         same: item.same,
+        // A cage regular's cage order: the form adds the cage tray sizes, which the shop no longer lists.
+        cage: BUNDLES[item.bundle]?.variety === MAIN ? cageForRegular(await getSettings(env)) : null,
         deliveryStreet: rec.deliveryStreet || "",
         deliverySuburb: rec.deliverySuburb || "",
         deliveryCity: rec.deliveryCity || "Sydney",
@@ -5223,7 +5247,12 @@ async function handleApi(request, env, url, ctx) {
     } else if (!settings.pickup[pickupDay]?.enabled) {
       return json({ error: "pickup day unavailable" }, 400);
     }
-    const problem = stockProblem(settings, bundle, quantity);
+    // A cage regular's own reminder link (its reorder token) may still buy cage trays.
+    let cageRegular = false;
+    if (BUNDLES[bundle]?.variety === MAIN && mainOff(settings) && body?.reorder) {
+      cageRegular = isCageRegular((await reminderByToken(env, String(body.reorder)))?.rec);
+    }
+    const problem = stockProblemFor(settings, bundle, quantity, cageRegular);
     if (problem) return json({ error: problem.error, code: problem.code }, 400);
 
     const meta = clientMeta(request);
@@ -5296,8 +5325,11 @@ async function handleApi(request, env, url, ctx) {
     else delete order.remindOptIn;
     // "How often" on the order form: 1 is weekly, 2 is fortnightly. Started once this order is paid.
     const repeat = Number(body?.repeat);
-    if (repeat === 1 || repeat === 2) order.repeat = repeat;
+    // A cage regular's cage order is one-off: cage trays can't repeat while they are off the shop.
+    if ((repeat === 1 || repeat === 2) && !cageRegular) order.repeat = repeat;
     else delete order.repeat;
+    if (cageRegular) order.cageRegular = true;
+    else delete order.cageRegular;
     applyDeliveryPerk(order, await deliveryPerk(env, perkInput(order, body)));
 
     let result = await createCheckoutForOrder(env, order, settings, ctx);
