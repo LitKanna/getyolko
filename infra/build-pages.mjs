@@ -899,7 +899,7 @@ ${scripts}${body.includes("data-price-often") ? PRICE_OFTEN_SCRIPT : ""}${TOPBAR
 /* ---------- Pages ---------- */
 
 const PRICE_FAQ = `<strong>$${PRICE.pack2}</strong> for two packs of 18, <strong>$${PRICE.pack3}</strong> for three packs, <strong>$${PRICE.box}</strong> for a full box of ${BOX_PACKS} packs (${PACKS.box.eggs} eggs). Delivery is <strong>$${PRICE.delivery}</strong> flat${WEEKLY ? ", or free on weekly and fortnightly orders" : ""}.`;
-const EGGS_FAQ = "We source our free range eggs from a family farm in the NSW Central West, 18 to a 1&nbsp;kg pack. Their hens have 1,500 to a hectare.";
+const EGGS_FAQ = "We source our free range eggs from a family farm in the NSW Central West that keeps 1,500 hens per hectare. Each pack holds 18 eggs and weighs 1&nbsp;kg.";
 
 function suburbPage(s) {
   const path = suburbPath(s);
@@ -1037,7 +1037,7 @@ function bulkPage() {
     ["How many eggs are in a box?", `${PACKS.box.eggs}. That is ${BOX_PACKS} packs of 18, and ${BOX_PACKS}&nbsp;kg of eggs.`],
     ["How many boxes can I order?", `Up to 10 boxes (1,800 eggs) in one order. For more, ${contactLink("message us on WhatsApp", "email us")}.`],
     ...(WEEKLY ? [["Can I get boxes every week?", "Yes. Pick Weekly or Fortnightly when you order. The price is the same and delivery is free. We charge your card the Thursday night before each delivery, and email you that Thursday with a link to skip it. You can pause or cancel any time."]] : []),
-    ["Which eggs are in the box?", `We source our free range eggs from a family farm in the NSW Central West, 18 to a 1&nbsp;kg pack, ${BOX_PACKS} packs to a box.`],
+    ["Which eggs are in the box?", `We source our free range eggs from a family farm in the NSW Central West. Each pack holds 18 eggs and weighs 1&nbsp;kg, and a box holds ${BOX_PACKS} packs.`],
     ["When is bulk delivery?", "Saturday, between 6am and 12pm, with the other orders. Order by Thursday night. Stock is limited each week, so order early for big amounts."],
   ];
   const graph = [webPage(path, "Bulk eggs in Sydney", description), breadcrumbs(path, trail), PRODUCT_BOX, RETURNS, faqPage(path, faqs), BUSINESS_REF];
@@ -1158,7 +1158,7 @@ function pricesPage() {
       </div>
     </section>
 
-${priceCards("YOLKO prices", "18 free range eggs, 1&nbsp;kg a pack, delivered on Saturday morning.")}
+${priceCards("YOLKO prices", "18 free range eggs in every 1&nbsp;kg pack, delivered on Saturday morning.")}
 
 ${faqSection("Egg price questions", faqs)}
 
