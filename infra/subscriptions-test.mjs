@@ -625,6 +625,41 @@ const nCharges = charges().length;
 await cron();
 ok(charges().length === nCharges && /off the shop/.test(kv("sub:lastrun").error || ""), "a cage repeat order is not charged while cage trays are off the shop");
 
+/* ---------- 15. Thursday reminders once cage trays are off (Kanna, 2 Dec 2026) ---------- */
+// A regular who bought a cage box every week gets the closest free range order, never a cage
+// tray the shop no longer sells, and the email says why.
+store.set("settings", JSON.stringify({ ...kv("settings"), stock: { fr1000x18: 30 }, mainOff: true }));
+const remindFor = (h, rec) => {
+  store.set(`remind:sub:${h}`, JSON.stringify(rec));
+  store.set(`remind:tok:${rec.token}`, h);
+  store.set("remind:index", JSON.stringify([...(kv("remind:index") || []), h]));
+};
+const cafe = { email: "cafe@example.com", name: "Chris Lee", phone: "0412000111", bundle: "box", quantity: 1, deliveryStreet: "1 Crown Street", deliverySuburb: "Surry Hills", deliveryCity: "Sydney", deliveryPostcode: "2010", lastPaidAt: "2027-02-01T00:00:00.000Z", lastPickupDate: "6 Feb", optedInAt: "2027-01-01T00:00:00.000Z", token: "c".repeat(32) };
+remindFor("cafe00000000000000000000", cafe);
+remindFor("tray00000000000000000000", { ...cafe, email: "tray@example.com", name: "Toni Ray", bundle: "tray1", token: "d".repeat(32) });
+remindFor("pack00000000000000000000", { ...cafe, email: "pack@example.com", name: "Pat Kim", bundle: "fr1000x18-3", token: "e".repeat(32) });
+at("2027-03-18T10:15");
+for (let i = 0; i < 4; i++) await cron();
+const mailTo = (to) => mailbox.filter((m) => m.toAddress === to).at(-1);
+let m = mailTo("cafe@example.com");
+ok(m && m.subject.startsWith("Eggs this Saturday, 20 Mar?") && m.content.includes("Hi Chris, we don&#39;t sell cage egg trays any more. This free range order is the closest to your last one.") && m.content.includes("Box of 9 free range 18 packs 1kg (162\u00a0eggs)") && m.content.includes("$95.00") && !/180.eggs|\(30.eggs/.test(m.content) && m.content.includes("Make it weekly") && m.content.includes("every Saturday for $90.00"), "cage box regular: offered the free range box, $90 plus $5 delivery, with why");
+r = await call("GET", `/api/reorder?t=${cafe.token}`);
+ok(r.data.bundle === "fr1000x18-box" && r.data.quantity === 1 && r.data.same === false && r.data.deliverySuburb === "Surry Hills", "cage box regular: Order again fills in the free range box");
+m = mailTo("tray@example.com");
+ok(m && m.content.includes("2 free range 18 packs 1kg (36\u00a0eggs)") && m.content.includes("$27.00") && m.content.includes("we don&#39;t sell cage egg trays any more"), "one cage tray: offered 2 free range packs, never the single pack");
+r = await call("GET", `/api/reorder?t=${"d".repeat(32)}`);
+ok(r.data.bundle === "fr1000x18-2" && r.data.quantity === 1 && r.data.same === false, "one cage tray: Order again fills in 2 packs");
+m = mailTo("pack@example.com");
+ok(m && m.content.includes("Hi Pat, want the same again?") && m.content.includes("3 free range 18 packs 1kg (54\u00a0eggs)") && !m.content.includes("cage egg trays"), "a free range regular: the same again, no note");
+r = await call("GET", `/api/reorder?t=${"e".repeat(32)}`);
+ok(r.data.bundle === "fr1000x18-3" && r.data.same === true, "a free range regular: Order again fills in their own order");
+// Too few packs for any size a reminder offers: no reminder that week.
+store.set("settings", JSON.stringify({ ...kv("settings"), stock: { fr1000x18: 1 } }));
+const mailsBefore = mailbox.length;
+at("2027-03-25T10:15");
+for (let i = 0; i < 4; i++) await cron();
+ok(mailbox.filter((x) => x.subject.startsWith("Eggs this Saturday, 27 Mar?")).length === 0 && mailbox.length >= mailsBefore, "nothing to offer: no reminder that week");
+
 if (failed) console.log(`${failed} check(s) failed`);
 else console.log("repeat order tests passed");
 process.exit(failed ? 1 : 0);

@@ -2625,20 +2625,53 @@ async function setRemindIndex(env, list) {
   await env.DATA.put(REMIND_INDEX, JSON.stringify(list.slice(0, REMIND_MAX)));
 }
 
-/** What a reminder offers: their last order, or one main tray when that isn't on sale this week. */
-function reminderItem(rec, settings, freeDelivery = false) {
-  let same = isBundle(rec.bundle);
-  let bundle = same ? rec.bundle : "tray1";
-  let quantity = Math.min(10, Math.max(1, Math.floor(Number(rec.quantity)) || 1));
-  if (stockProblem(settings, bundle, quantity)) {
-    bundle = "tray1";
-    quantity = 1;
-    same = false;
+/**
+ * The order on sale this week closest to `eggs` eggs, or null when nothing a reminder may offer
+ * is on sale. Only sizes that repeat (a single pack is sold through ad links only), one of each,
+ * except a box, which may be more than one. The main tray counts only while trays are in stock.
+ */
+function nearestOnSale(settings, eggs) {
+  let best = null;
+  for (const v of shopView(settings)) {
+    if (v.main && !(stockOf(settings, v.id) > 0)) continue;
+    for (const o of v.options) {
+      if (!o.repeats) continue;
+      let quantity = o.option === "box" ? Math.min(10, Math.max(1, Math.round(eggs / o.eggs))) : 1;
+      while (quantity > 1 && stockProblem(settings, o.key, quantity)) quantity--;
+      if (stockProblem(settings, o.key, quantity)) continue;
+      const off = Math.abs(quantity * o.eggs - eggs);
+      if (!best || off < best.off) best = { bundle: o.key, quantity, off };
+    }
   }
+  return best;
+}
+
+/**
+ * What a reminder offers: their last order, or the closest order on sale when that isn't.
+ * Cage trays went off the shop on 30 Nov 2026, so a cage box regular is offered the free range
+ * box; `gone` says their last order's kind is no longer sold at all, so the email can say so.
+ * `none`: nothing a reminder may offer is on sale, so the reminder is not sent.
+ */
+function reminderItem(rec, settings, freeDelivery = false) {
+  const last = isBundle(rec.bundle) ? rec.bundle : null;
+  const lastQty = Math.min(10, Math.max(1, Math.floor(Number(rec.quantity)) || 1));
+  let bundle = last;
+  let quantity = lastQty;
+  const same = Boolean(last) && !stockProblem(settings, last, lastQty);
+  let none = false;
+  if (!same) {
+    const pick = nearestOnSale(settings, last ? BUNDLES[last].eggs * lastQty : 30);
+    if (pick) ({ bundle, quantity } = pick);
+    else {
+      none = true;
+      bundle = last || "tray1";
+    }
+  }
+  const gone = Boolean(last) && !same && BUNDLES[last].variety === MAIN && mainOff(settings);
   const subtotal = (Number(settings.prices?.[bundle]) || 0) * quantity;
   const deliveryFee = freeDelivery ? 0 : SITE_DELIVERY_FEE;
-  // same: this is what they ordered last time, not the one tray offered when that is sold out.
-  return { bundle, quantity, same, subtotal, deliveryFee, total: subtotal + deliveryFee };
+  // same: this is what they ordered last time, not the closest order offered when that is off.
+  return { bundle, quantity, same, gone, none, subtotal, deliveryFee, total: subtotal + deliveryFee };
 }
 
 /**
@@ -2709,7 +2742,13 @@ function buildReminderEmail(rec, settings, sat, ref = null) {
   const cutoff = sat.cutoff || "Thursday night";
   const subject = `Eggs this Saturday, ${sat.label}? Order by ${cutoff}`;
   const C = EMAIL_C;
-  const preheader = `Orders close ${cutoff} for Saturday ${sat.label}, ${DELIVERY_HOURS}. Your last order is ready to go again.`;
+  const kind = (KINDS[VARIETY[BUNDLES[item.bundle]?.variety]?.kind] || "").toLowerCase();
+  const opening = item.same
+    ? "want the same again?"
+    : item.gone
+      ? `we don't sell cage egg trays any more. This ${kind} order is the closest to your last one.`
+      : "want eggs this week?";
+  const preheader = `Orders close ${cutoff} for Saturday ${sat.label}, ${DELIVERY_HOURS}. ${item.same ? "Your last order is ready to go again." : item.gone ? `We don't sell cage egg trays any more. Here is the closest ${kind} order.` : "Your order is ready to go."}`;
   const html = emailFrame({
     subject,
     preheader,
@@ -2719,7 +2758,7 @@ function buildReminderEmail(rec, settings, sat, ref = null) {
     help: "Questions?",
     // One quiet list instead of a long opening sentence: the day, the deadline, the order and
     // the total, each on its own row, then one wide button.
-    rows: `<tr><td style="font-size:16px;line-height:24px;color:${C.ink2}">Hi ${htmlEscape(first)}, ${item.same ? "want the same again?" : "want eggs this week?"}</td></tr>
+    rows: `<tr><td style="font-size:16px;line-height:24px;color:${C.ink2}">Hi ${htmlEscape(first)}, ${htmlEscape(opening)}</td></tr>
 ${emailList([
   ["Delivery", `Saturday ${htmlEscape(sat.label)}${emailUnder(DELIVERY_HOURS)}`],
   ["Order by", htmlEscape(cutoff.charAt(0).toUpperCase() + cutoff.slice(1))],
@@ -2769,7 +2808,7 @@ async function runReminders(env, now = new Date()) {
   if (await env.DATA.get(REMIND_OFF)) return { skipped: "paused" };
   const settings = await getSettings(env);
   // Sold out: nothing to offer, and the reminder would only disappoint.
-  if (!(Number(settings.traysAvailable) > 0)) return { skipped: "sold out" };
+  if (!nearestOnSale(settings, 36)) return { skipped: "sold out" };
   const auth = await zohoAuth(env);
   if (!auth) return { skipped: "mailbox not connected" };
   if (!run) run = { sat: sat.iso, label: sat.label, startedAt: now.toISOString(), pending: await getRemindIndex(env), sent: 0, skipped: 0, failed: 0 };
@@ -2790,6 +2829,11 @@ async function runReminders(env, now = new Date()) {
     // Already ordered for this Saturday.
     const recent = Date.now() - Date.parse(rec.lastPaidAt || 0) < 14 * 86400 * 1000;
     if (rec.lastPickupDate === sat.label && recent) {
+      run.skipped++;
+      continue;
+    }
+    // Nothing like their order is on sale this week (say, too few packs left for any size).
+    if (reminderItem(rec, settings).none) {
       run.skipped++;
       continue;
     }
@@ -4799,6 +4843,7 @@ async function handleApi(request, env, url, ctx) {
         phone: rec.phone || "",
         bundle: item.bundle,
         quantity: item.quantity,
+        same: item.same,
         deliveryStreet: rec.deliveryStreet || "",
         deliverySuburb: rec.deliverySuburb || "",
         deliveryCity: rec.deliveryCity || "Sydney",
