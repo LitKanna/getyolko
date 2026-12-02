@@ -17,7 +17,7 @@ const TYPES = { ".html": "text/html", ".js": "application/javascript", ".css": "
 
 function settingsWith(extra = {}) {
   const s = {
-    prices: { tray1: 13, tray2: 25, box: 72, "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-box": 90, ...(extra.prices || {}) },
+    prices: { tray1: 13, tray2: 25, box: 72, "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-3": 32, "fr1000x18-box": 90, ...(extra.prices || {}) },
     traysAvailable: 30,
     stock: { fr1000x18: 18, ...(extra.stock || {}) },
     mainOff: extra.mainOff !== false,
@@ -82,14 +82,15 @@ try {
   let r = await read(page);
   ok(r.chips.length === 0, "one kind on sale, so no kind chips: " + r.chips.join("|"));
   ok(r.bundle === "fr1000x18-2", "the form starts on 2 free range packs: " + r.bundle);
-  ok(r.sizes.join("|") === "1 pack|2 packs|Full box", "an 18 pack is sold as 1 pack, 2 packs or the full box: " + r.sizes.join("|"));
+  ok(r.sizes.join("|") === "2 packs|3 packs|Full box", "an 18 pack is sold as 2 packs, 3 packs or the full box (Kanna, 2 Dec 2026): " + r.sizes.join("|"));
   ok(r.price === "22" && r.eggs === "36 eggs", "the big price is the 2 packs price: " + r.price + " " + r.eggs);
   ok(r.kindLine === "Free range eggs.", "the line under the heading names free range: " + r.kindLine);
   ok(r.stock === "18 packs left this week", "the stock line counts packs: " + r.stock);
   ok(r.often, "the packs can be weekly or fortnightly (Kanna, 2 Dec 2026)");
   ok(/27/.test(r.buy), "Buy now shows $22 plus $5 delivery: " + r.buy);
-  ok(r.heroPrice === "$12", "the hero says $12 a pack: " + r.heroPrice);
-  ok(r.bar === "18 free range eggs · $12 Saturday delivery", "the phone order bar keeps its price and says Saturday delivery once: " + r.bar);
+  ok(r.heroPrice === "$22", "the hero says $22 for two packs: " + r.heroPrice);
+  ok(r.bar === "36 free range eggs · $22 Saturday delivery", "the phone order bar keeps its price and says Saturday delivery once: " + r.bar);
+  ok(!/\$12\b/.test(r.text), "a plain visit never sees the $12 pack");
   ok(/free range/i.test(r.faq) && !/Pace Farm|cage/i.test(r.faq), "the FAQ answer is about free range: " + r.faq);
   for (const word of [/Pace Farm/i, /Canobolas/i, /extra.large/i, /\$13\b/, /tray of 30/i, /Weekly orders/]) {
     ok(!word.test(r.text), "the page never says " + word);
@@ -116,9 +117,34 @@ try {
   r = await read(page);
   ok(r.bundle === "fr1000x18-box" && r.price === "90" && r.eggs === "162 eggs", "the full box is 9 packs, 162 eggs, $90: " + r.bundle + " " + r.price + " " + r.eggs);
   if (shots) await page.locator("#order").screenshot({ path: `${shots}/free-range-box-phone.png` });
-  await page.locator('#tray-picker [data-opt="one"]').click();
+  // 3 packs (Kanna, 2 Dec 2026): 54 eggs for $32, and it repeats with free delivery.
+  await page.locator('#tray-picker [data-opt="three"]').click();
   r = await read(page);
-  ok(r.bundle === "fr1000x18-1" && r.price === "12" && r.eggs === "18 eggs", "one pack is 18 eggs, $12: " + r.bundle + " " + r.price);
+  ok(r.bundle === "fr1000x18-3" && r.price === "32" && r.eggs === "54 eggs" && r.often && /37/.test(r.buy), "3 packs are 54 eggs, $32 plus $5 delivery: " + r.bundle + " " + r.price + " " + r.buy);
+  await page.locator('#often-picker label:has(input[value="2"])').click();
+  r = await read(page);
+  ok(/Subscribe/.test(r.buy) && /32/.test(r.buy) && !/37/.test(r.buy), "3 packs fortnightly: Subscribe for $32, delivery free: " + r.buy);
+  await ctx.close();
+
+  // 1b. A $12 ad or post (they link to the 1 pack): the 1 pack is there for this visit, and only it
+  // is one-off. The hero reads the ad's own line.
+  ({ ctx, page } = await open("https://getyolko.com/?b=fr1000x18-1&utm_source=facebook&utm_medium=paid&utm_campaign=fr-homes&utm_content=fr-crew-kilo#order", LIVE));
+  r = await read(page);
+  ok(r.sizes.join("|") === "1 pack|2 packs|3 packs|Full box" && r.bundle === "fr1000x18-1", "a $12 ad opens on the 1 pack, beside the other sizes: " + r.sizes.join("|") + " " + r.bundle);
+  ok(r.price === "12" && r.eggs === "18 eggs" && r.heroPrice === "$12" && /17/.test(r.buy), "18 eggs, $12, plus $5 delivery, and the hero says $12: " + r.price + " " + r.heroPrice + " " + r.buy);
+  ok(!r.often, "one pack is never weekly: no How often switch");
+  if (shots) await page.locator("#order").screenshot({ path: `${shots}/one-pack-ad-phone.png` });
+  await page.locator(".weekly-run a[data-repeat]").click();
+  r = await read(page);
+  ok(r.bundle === "fr1000x18-2" && r.often && /Subscribe/.test(r.buy), "Order weekly from the 1 pack moves to 2 packs and picks Weekly: " + r.bundle + " " + r.buy);
+  await page.goto("https://getyolko.com/#faq");
+  await page.waitForTimeout(600);
+  r = await read(page);
+  ok(r.sizes[0] === "1 pack" && r.bundle === "fr1000x18-2", "back on the homepage in the same visit, the 1 pack is still offered, 2 packs picked: " + r.sizes.join("|"));
+  await page.goto("https://getyolko.com/?b=fr1000x18-1&repeat=1#order");
+  await page.waitForTimeout(600);
+  r = await read(page);
+  ok(r.bundle === "fr1000x18-2" && /Subscribe/.test(r.buy), "a weekly link that names the 1 pack opens 2 packs weekly: " + r.bundle + " " + r.buy);
   await ctx.close();
 
   // 2. The free range post link, on a phone and on a computer.
@@ -134,7 +160,8 @@ try {
   await ctx.close();
 
   // 3. Old cage links from earlier posts and ads open the same size of free range.
-  for (const [b, want] of [["tray1", "fr1000x18-1"], ["tray2", "fr1000x18-2"], ["box", "fr1000x18-box"]]) {
+  // The 1 tray has no free range match on the form any more, so it opens the 2 packs.
+  for (const [b, want] of [["tray1", "fr1000x18-2"], ["tray2", "fr1000x18-2"], ["box", "fr1000x18-box"]]) {
     ({ ctx, page } = await open(`https://getyolko.com/?b=${b}#order`, LIVE));
     r = await read(page);
     ok(r.bundle === want && r.kindLine === "Free range eggs.", `an old ?b=${b} link opens ${want}: ` + r.bundle);
@@ -144,7 +171,7 @@ try {
   // 4. Only 8 packs left: no full box, and a link to the box opens 2 packs.
   ({ ctx, page } = await open("https://getyolko.com/?b=fr1000x18-box#order", LOW));
   r = await read(page);
-  ok(r.sizes.join("|") === "1 pack|2 packs", "with 8 packs left the box is not offered: " + r.sizes.join("|"));
+  ok(r.sizes.join("|") === "2 packs|3 packs", "with 8 packs left the box is not offered: " + r.sizes.join("|"));
   ok(r.bundle === "fr1000x18-2" && r.stock === "8 packs left this week", "a box link then opens 2 packs and says what is left: " + r.bundle + " / " + r.stock);
   await ctx.close();
 

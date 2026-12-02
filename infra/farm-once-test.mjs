@@ -20,7 +20,7 @@ import { shopView } from "./catalogue.mjs";
 const ROOT = new URL("../", import.meta.url);
 const ok = (cond, msg) => { if (!cond) { console.log("FAIL", msg); process.exitCode = 1; } };
 const TYPES = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".json": "application/json", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
-const s = { prices: { tray1: 13, tray2: 25, box: 72, "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-box": 90 }, traysAvailable: 30, stock: { fr1000x18: 18 }, mainOff: true, trayWeight: "1.75", pickup: { Saturday: { enabled: true, open: "06:00", close: "12:00" } } };
+const s = { prices: { tray1: 13, tray2: 25, box: 72, "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-3": 32, "fr1000x18-box": 90 }, traysAvailable: 30, stock: { fr1000x18: 18 }, mainOff: true, trayWeight: "1.75", pickup: { Saturday: { enabled: true, open: "06:00", close: "12:00" } } };
 const SETTINGS = { ...s, shop: shopView(s) };
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});

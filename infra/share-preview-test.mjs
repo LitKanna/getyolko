@@ -64,23 +64,23 @@ for (const ua of [
 ]) ok(!isLinkPreviewAgent(ua), `gets the shop: ${String(ua).slice(0, 30)}`);
 
 // 4. What the card says.
-const card = referralCard({ code: "FRESH5", packPrice: 12, deliveryFee: SITE_DELIVERY_FEE });
+const card = referralCard({ code: "FRESH5", twoPackPrice: 22, deliveryFee: SITE_DELIVERY_FEE });
 ok(card.title === "Your first egg delivery is free | YOLKO", "card title");
 ok(card.description.includes("$5 delivery is free on your first order"), "the card says what the link gives");
-ok(card.description.includes("$12") && card.description.includes("free range eggs"), "the card names the price and the eggs plainly");
+ok(card.description.includes("Two packs of 18 free range eggs are $22"), "the card names the price and the eggs plainly");
 ok(card.description.includes("Order by Thursday night"), "the card gives the cutoff");
 ok(!/[!—–]|cheapest/i.test(card.title + card.description), "the card keeps the brand voice");
 ok(card.html.includes('<meta property="og:url" content="https://getyolko.com/r/FRESH5">'), "the card belongs to the share link");
 ok(card.html.includes(`<meta property="og:image" content="${image}">`), "the card shows the share picture");
 ok(card.html.includes('<meta name="robots" content="noindex">'), "the card page is not for search engines");
-ok(!referralCard({ code: 'A"><b>', packPrice: 12, deliveryFee: 5 }).html.includes("<b>"), "a code cannot break out of the card page");
+ok(!referralCard({ code: 'A"><b>', twoPackPrice: 22, deliveryFee: 5 }).html.includes("<b>"), "a code cannot break out of the card page");
 
 // 5. The Worker's side: only for a link-reading app, and only for a code that gives the free delivery.
 const i = worker.indexOf("async function shareLinkCard(");
 const j = worker.indexOf("\n}\n", i);
 ok(i > 0 && j > i, "shareLinkCard is in the Worker");
 const kv = { "ref:code:ABCDEF": JSON.stringify({ phone: "0400000000", name: "Sam" }) };
-let pack = 12;
+let pack = 22;
 const shareLinkCard = new Function(
   "isLinkPreviewAgent", "referralCard", "cleanRefCode", "HOUSE_REF_CODES", "refCodeKey", "getSettings", "SITE_DELIVERY_FEE",
   `${worker.slice(i, j + 2)}\nreturn shareLinkCard;`
@@ -90,7 +90,7 @@ const shareLinkCard = new Function(
   (c) => (/^[A-HJKMNP-Z2-9]{6}$/.test(String(c || "").trim().toUpperCase()) ? String(c).trim().toUpperCase() : null),
   new Set(["FRESH5"]),
   (c) => `ref:code:${c}`,
-  async () => ({ prices: { "fr1000x18-1": pack } }),
+  async () => ({ prices: { "fr1000x18-2": pack } }),
   SITE_DELIVERY_FEE
 );
 const env = { DATA: { get: async (k) => kv[k] ?? null } };

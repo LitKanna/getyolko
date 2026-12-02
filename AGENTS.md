@@ -964,16 +964,27 @@ still release). Admin > Stock & prices lists every variety under Trays or Dozens
 is typed in the row and saved from the save bar, prices open in a sheet that saves at once. Prices
 never move by themselves (Kanna, 3 Nov 2026: $13 / $25 / $72 for the main tray, fixed).
 
-Free range 1kg 18 pack (`fr1000x18`, 30 Nov 2026): Kanna's Canobolas free range test. It sells as
-1 pack (`fr1000x18-1`), 2 packs (`fr1000x18-2`) or the supplier's full box of 9 packs
-(`fr1000x18-box`; Kanna, 30 Nov 2026: "Full box has 9 packs"). Kanna's prices: $12, $22, $90, plus
-$5 delivery. A variety's box size is `perBox` in `infra/catalogue.mjs` (6 for every other tray);
+Free range 1kg 18 pack (`fr1000x18`, 30 Nov 2026): Kanna's Canobolas free range test. Since 2 Dec
+2026 it sells as 2 packs (`fr1000x18-2`, $22, the default), 3 packs (`fr1000x18-3`, $32) or the
+supplier's full box of 9 packs (`fr1000x18-box`, $90; Kanna, 30 Nov 2026: "Full box has 9 packs"),
+plus $5 delivery on a one-off order (Kanna's plan, 2 Dec 2026: "2 packs, 3 packs and the full box").
+The sizes below a box are the tray's `sizes` in `infra/catalogue.mjs` (`[1, 2]` for every other
+tray, `[1, 2, 3]` here; option names `one`, `two`, `three`). The 1 pack (`fr1000x18-1`, $12)
+keeps its key and price for the ads and posts that sell it, but the order form only shows it on a
+visit from a link to it: `index.html`'s first script sets `data-one-pack` for `?b=fr1000x18-1`
+or an ad landing whose `bundle` is the 1 pack, and keeps it for the visit (`sessionStorage`
+`yolko_one_pack`); the 1 pack card carries `data-link-only` and `app.js` (`ONE_PACK_VISIT`) shows
+it only then, and the line under the heading reads the 1 pack's own words. To drop it for everyone,
+empty its price in Admin. Weekly and fortnightly start at 2 packs (`repeatsFrom`, catalogue
+`repeats`, the Worker's `isSubBundle`, app.js `canRepeat`): free delivery on one pack loses money,
+so the How often switch hides on it, its emails never offer "Make it weekly", and an "Order
+weekly" link from it moves the form to 2 packs. A variety's box size is `perBox` in `infra/catalogue.mjs` (6 for every other tray);
 Admin keeps its own copy in `BOX_OF`, and shop rule 10 fails if the two differ. Its stock is counted
 in packs, so the box shows only while 9 or more are left; its cost in Admin is "A box of 9 costs
-you". On the shop an 18 pack reads "1 pack", "2 packs", "Full box", the line under
+you". On the shop an 18 pack reads "2 packs", "3 packs", "Full box", the line under
 "Order your eggs" names the kind picked ("Free range eggs." in place of "Extra-large eggs."), and
-the FAQ answer "What eggs are they?" gains one sentence per other tray on sale. Only the main tray
-repeats, so the Weekly switch hides on free range. Posts link to it with `b=`, e.g.
+the FAQ answer "What eggs are they?" gains one sentence per other tray on sale. Admin's price sheet
+names each size from its key (`bundleInfo`), so a new size needs no Admin change. Posts link to it with `b=`, e.g.
 `/?b=fr1000x18-2&utm_source=facebook&utm_medium=page&utm_campaign=free-range#order`: `app.js`
 (`pickLinkedOption`) picks that kind and size once the settings arrive; if the kind is on sale but
 not that size (a box link with fewer than 9 packs left), it opens the kind on 2 packs; when the kind
@@ -986,19 +997,20 @@ range eggs only, and only around 1 kg eggs"). The site sells the 18 pack and not
   "On the shop"). `shopView` leaves them out and `stockProblem` refuses them; their prices stay saved.
 - `index.html` carries `data-lead="fr1000x18"`: `app.js` starts the form on that tray (`homeTray`),
   keeps the page's free range words when nothing is on sale ("Sold out this week"), turns an old
-  `?b=tray1|tray2|box` link into the same size of free range, and updates only the free range
+  `?b=tray1|tray2|box` link into the same size of free range (2 packs for `tray1`, as the 1 pack
+  is a link-only size), and updates only the free range
   JSON-LD (`applyLeadSeo`, by the `#product-<key>` at the end of each product's `@id`). The chalk
   price picture and the cage SEO swaps run only when the lead is the cage tray.
-- `infra/build-pages.mjs` writes every page with `PRICE` / `PACKS` for the 18 pack. `WEEKLY` is
-  false because weekly and fortnightly orders only repeat cage trays (`isSubBundle`): the pages then
-  leave out the Prices switch, the "Free on weekly orders" fact (it reads "1,500 hens a hectare",
-  printed on the pack), the footer link and the weekly FAQs. Set it to true once free range repeats.
+- `infra/build-pages.mjs` writes every page with `PRICE` / `PACKS` for the 18 pack: 2 packs,
+  3 packs and the full box, never the 1 pack. `WEEKLY` is true since 2 Dec 2026 (every size on the
+  pages repeats): the Prices switch, the "Free on weekly orders" fact, the footer link and the
+  weekly FAQs. With it false they leave those out and the fact reads "1,500 hens a hectare".
 - Words: "free range eggs", "18 eggs, 1 kg a pack". Never "extra large" (about 56 g an egg is
   large), never the farm's name and never the old supplier's. The free range hero photo (on the
   pages that show it, and in share previews) is a CC0 bowl of brown eggs, not YOLKO's own: swap it
   for Kanna's photo of an open pack (label out of shot) when it comes.
-- The share link card (`referralCard`) names the free range pack price from `prices["fr1000x18-1"]`.
-- `npm run check:live` fails if the live homepage lacks $12 / $22 / $90 or "free range", if any page
+- The share link card (`referralCard`) names two free range packs at `prices["fr1000x18-2"]`.
+- `npm run check:live` fails if the live homepage lacks $22 / $32 / $90 or "free range", if any page
   names the supplier or says extra large, or if cage trays are still on the shop.
 
 `npm run test:variety-link` (a real browser, pretend settings; `SHOTS=dir` saves phone and

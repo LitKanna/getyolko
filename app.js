@@ -4,10 +4,13 @@ const BUNDLES = {
   tray1: { label: "1 tray (30 eggs)", price: 13, eggs: 30, kind: "tray" },
   tray2: { label: "2 trays (60 eggs)", price: 25, eggs: 60, kind: "tray" },
   box: { label: "Full box (6 trays, 180 eggs)", price: 72, eggs: 180, kind: "tray" },
-  // The free range 18 pack the homepage leads with (Kanna, 30 Nov 2026). The shop's settings
-  // replace these with the live prices and labels (learnShop).
-  "fr1000x18-1": { label: "Free range 18 pack 1kg (18 eggs)", price: 12, eggs: 18, kind: "tray", variety: "fr1000x18", fromShop: true },
+  // The free range 18 pack the homepage leads with (Kanna, 30 Nov 2026): 2 packs, 3 packs or a
+  // full box since 2 Dec 2026. The 1 pack is only for visitors from an ad or post that sells it
+  // (ONE_PACK_VISIT) and never repeats. The shop's settings replace these with the live prices
+  // and labels (learnShop).
+  "fr1000x18-1": { label: "Free range 18 pack 1kg (18 eggs)", price: 12, eggs: 18, kind: "tray", variety: "fr1000x18", fromShop: true, repeats: false },
   "fr1000x18-2": { label: "2 free range 18 packs 1kg (36 eggs)", price: 22, eggs: 36, kind: "tray", variety: "fr1000x18", fromShop: true },
+  "fr1000x18-3": { label: "3 free range 18 packs 1kg (54 eggs)", price: 32, eggs: 54, kind: "tray", variety: "fr1000x18", fromShop: true },
   "fr1000x18-box": { label: "Box of 9 free range 18 packs 1kg (162 eggs)", price: 90, eggs: 162, kind: "tray", variety: "fr1000x18", fromShop: true },
   cage600: { label: "Cage dozen 600g", price: 6, eggs: 12, kind: "dozen", housing: "cage", weight: "600g" },
   cage700: { label: "Cage dozen 700g", price: 7, eggs: 12, kind: "dozen", housing: "cage", weight: "700g" },
@@ -34,6 +37,12 @@ const config = typeof SITE_CONFIG === "object" && SITE_CONFIG !== null ? SITE_CO
  */
 const LEAD = document.documentElement.getAttribute("data-lead") || "cage1750";
 const LEAD_IS_MAIN = LEAD === "cage1750";
+/**
+ * The 1 pack is off the order form since 2 Dec 2026 (Kanna: 2 packs, 3 packs and the full box).
+ * Ads and posts that sell 18 eggs for $12 still link to it (?b=fr1000x18-1), so a visitor who came
+ * from one sees it for the rest of that visit: index.html's first script sets data-one-pack.
+ */
+const ONE_PACK_VISIT = document.documentElement.hasAttribute("data-one-pack");
 
 const form = document.getElementById("order-form");
 const doneSection = document.getElementById("done");
@@ -474,10 +483,10 @@ function currentBundle() {
 
 const DELIVERY_FEE = 5;
 
-// Weekly (1) or fortnightly (2) orders: same prices, free delivery. Trays and packs repeat (1, 2 or
-// a full box: the free range 18 packs too since 2 Dec 2026), dozens do not. The Worker's
-// isSubBundle says the same.
-const canRepeat = (key) => BUNDLES[key]?.kind === "tray";
+// Weekly (1) or fortnightly (2) orders: same prices, free delivery. Trays and packs repeat (the free
+// range 18 packs too since 2 Dec 2026, from 2 packs up), dozens do not. The Worker's isSubBundle
+// (catalogue.mjs repeats) says the same.
+const canRepeat = (key) => BUNDLES[key]?.kind === "tray" && BUNDLES[key].repeats !== false;
 const oftenPicker = document.getElementById("often-picker");
 
 function currentRepeat() {
@@ -691,6 +700,9 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 document.addEventListener("click", (e) => {
   const a = e.target.closest ? e.target.closest("a[data-repeat]") : null;
   if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  // Weekly starts at 2 packs: from the 1 pack, the form moves to 2 packs first.
+  const now = BUNDLES[currentBundle()];
+  if (now && now.kind === "tray" && !canRepeat(currentBundle()) && now.variety) selectBundle(`${now.variety}-2`);
   const radio = oftenPicker && !oftenPicker.hidden ? oftenPicker.querySelector(`input[name="repeat"][value="${a.dataset.repeat}"]`) : null;
   if (!radio || !orderSection) return;
   e.preventDefault();
@@ -969,7 +981,7 @@ function learnShop(shop) {
   SHOP.forEach((v) => {
     if (v.main) return;
     v.options.forEach((o) => {
-      BUNDLES[o.key] = { label: o.label, price: o.price, eggs: o.eggs, kind: v.format, variety: v.id, fromShop: true };
+      BUNDLES[o.key] = { label: o.label, price: o.price, eggs: o.eggs, kind: v.format, variety: v.id, fromShop: true, repeats: o.repeats !== false };
     });
   });
 }
@@ -1003,16 +1015,18 @@ function setTrayVariety(id) {
     const input = label.querySelector("input");
     const o = main ? null : v.options.find((x) => x.option === opt);
     const key = main ? MAIN_TRAY_KEYS[opt] : o ? o.key : "";
-    label.hidden = !main && !o;
+    // A size marked data-link-only (the 1 pack) shows only on a visit from a link to it.
+    label.hidden = !main && (!o || (label.hasAttribute("data-link-only") && !ONE_PACK_VISIT));
     input.disabled = label.hidden;
     if (label.hidden) return;
     input.value = key;
     const b = BUNDLES[key];
-    // An 18 pack reads "1 pack", "2 packs", "Full box" (the free range box holds 9 packs).
+    // An 18 pack reads "2 packs", "3 packs", "Full box" (the free range box holds 9 packs).
     const unit = !main && v.eggs !== 30 ? "pack" : "tray";
+    const COUNT = { one: 1, two: 2, three: 3 };
     label.querySelector(".bo-name").textContent = main
       ? MAIN_TRAY_TEXT[opt].name
-      : opt === "one" ? `1 ${unit}` : opt === "two" ? `2 ${unit}s` : "Full box";
+      : COUNT[opt] ? `${COUNT[opt]} ${unit}${COUNT[opt] === 1 ? "" : "s"}` : "Full box";
     label.querySelector(".bo-eggs").textContent = main ? MAIN_TRAY_TEXT[opt].eggs : `${b.eggs} eggs`;
     const price = label.querySelector(".bo-price");
     price.id = "bp-" + key;
@@ -1025,7 +1039,7 @@ function setTrayVariety(id) {
   });
   // Keep the same size picked when the kind changes, or the nearest one this kind sells.
   if (wasTray) {
-    const pick = [wasOpt, "two", "one", "box"]
+    const pick = [wasOpt, "two", "three", "one", "box"]
       .map((opt) => picker.querySelector(`[data-opt="${opt}"]:not([hidden]) input`))
       .find(Boolean);
     if (pick) {
@@ -1139,8 +1153,11 @@ let linkedPickDone = false;
 function pickLinkedOption() {
   if (linkedPickDone) return;
   linkedPickDone = true;
-  const key = new URLSearchParams(location.search).get("b") || document.documentElement.getAttribute("data-ad-bundle") || "";
+  const params = new URLSearchParams(location.search);
+  let key = params.get("b") || document.documentElement.getAttribute("data-ad-bundle") || "";
   if (!key) return;
+  // An "Order weekly" link (repeat=1 or 2) after a 1 pack link: weekly starts at 2 packs.
+  if (/^[12]$/.test(params.get("repeat") || "") && BUNDLES[key]?.kind === "tray" && !canRepeat(key) && BUNDLES[key].variety) key = `${BUNDLES[key].variety}-2`;
   const MAIN_OPT = { tray1: "one", tray2: "two", box: "box" };
   if (MAIN_OPT[key] && shopVariety("cage1750")) {
     if (LEAD_IS_MAIN) return; // the form already starts on the cage tray
@@ -1158,7 +1175,7 @@ function pickLinkedOption() {
   // The kind is on sale but not that size (a full box with fewer packs left than a box holds):
   // open the kind on two, or the nearest size it still sells.
   const same = SHOP.find((v) => !v.main && key.startsWith(v.id + "-"));
-  const near = same && ["two", "one", "box"].map((opt) => same.options.find((o) => o.option === opt)).find(Boolean);
+  const near = same && ["two", "three", "one", "box"].map((opt) => same.options.find((o) => o.option === opt)).find(Boolean);
   if (near && selectBundle(near.key)) return;
   const kind = (/^(fr|cf|cage)\d/.exec(key) || [])[1];
   if (!kind || !stockNote) return;

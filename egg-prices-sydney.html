@@ -37,7 +37,7 @@
   <link rel="manifest" href="/site.webmanifest">
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2" crossorigin>
   <link rel="stylesheet" href="assets/fonts.css?v=77">
-  <link rel="stylesheet" href="styles-modern.css?v=173">
+  <link rel="stylesheet" href="styles-modern.css?v=174">
 
   <script type="application/ld+json">
   {
@@ -109,7 +109,7 @@
             "name": "How much are free range eggs in Sydney?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Pick Free range at the top of this page for today's prices at the shops. YOLKO's free range eggs are $12 for 18 (1 kg), delivered on Saturday."
+              "text": "Pick Free range at the top of this page for today's prices at the shops. YOLKO's free range eggs are $22 for two 1 kg packs of 18, delivered on Saturday."
             }
           },
           {
@@ -172,7 +172,7 @@
         "image": [
           "https://getyolko.com/assets/pictures/free-range-1120.jpg?v=1"
         ],
-        "priceRange": "$12-$90",
+        "priceRange": "$22-$90",
         "address": {
           "@type": "PostalAddress",
           "addressLocality": "Sydney",
@@ -282,24 +282,42 @@
         <header class="section-head price-head">
           <div>
             <h2 id="prices-title">YOLKO prices</h2>
-            <p>18 free range eggs, 1&nbsp;kg a pack, delivered on Saturday morning. Delivery is $5.</p>
+            <p>18 free range eggs, 1&nbsp;kg a pack, delivered on Saturday morning.</p>
           </div>
+          <fieldset class="picker price-often" data-price-often>
+            <legend class="sr-only">How often</legend>
+            <label class="bundle-opt">
+              <input type="radio" name="often" value="0" autocomplete="off" checked>
+              <span class="bo-name">Once</span>
+              <span class="bo-sub">$5 delivery</span>
+            </label>
+            <label class="bundle-opt">
+              <input type="radio" name="often" value="1" autocomplete="off">
+              <span class="bo-name">Weekly</span>
+              <span class="bo-sub">Free delivery</span>
+            </label>
+            <label class="bundle-opt">
+              <input type="radio" name="often" value="2" autocomplete="off">
+              <span class="bo-name">Fortnightly</span>
+              <span class="bo-sub">Free delivery</span>
+            </label>
+          </fieldset>
         </header>
         <ul class="price-cards">
-          <li>
-            <h3>1 pack</h3>
-            <p class="pc-meta">18 eggs · 67¢ an egg</p>
-            <div class="pc-row">
-              <span class="pc-price">$12</span>
-              <a class="btn btn-solid btn-small" href="/?b=fr1000x18-1#order" data-pack="fr1000x18-1" data-pack-name="1 pack" aria-label="Order 1 pack">Order</a>
-            </div>
-          </li>
           <li>
             <h3>2 packs</h3>
             <p class="pc-meta">36 eggs · 61¢ an egg</p>
             <div class="pc-row">
               <span class="pc-price">$22</span>
               <a class="btn btn-solid btn-small" href="/?b=fr1000x18-2#order" data-pack="fr1000x18-2" data-pack-name="2 packs" aria-label="Order 2 packs">Order</a>
+            </div>
+          </li>
+          <li>
+            <h3>3 packs</h3>
+            <p class="pc-meta">54 eggs · 59¢ an egg</p>
+            <div class="pc-row">
+              <span class="pc-price">$32</span>
+              <a class="btn btn-solid btn-small" href="/?b=fr1000x18-3#order" data-pack="fr1000x18-3" data-pack-name="3 packs" aria-label="Order 3 packs">Order</a>
             </div>
           </li>
           <li>
@@ -335,7 +353,7 @@
           </details>
           <details>
             <summary>How much are free range eggs in Sydney?</summary>
-            <p>Pick Free range at the top of this page for today's prices at the shops. YOLKO's free range eggs are <strong>$12</strong> for 18 (1&nbsp;kg), delivered on Saturday.</p>
+            <p>Pick Free range at the top of this page for today's prices at the shops. YOLKO's free range eggs are <strong>$22</strong> for two 1&nbsp;kg packs of 18, delivered on Saturday.</p>
           </details>
           <details>
             <summary>What is the cheapest way to buy eggs?</summary>
@@ -366,7 +384,7 @@
         <div class="cta-panel">
           <div>
             <h2>Eggs to your door this <span class="brush">Saturday</span></h2>
-            <p>18 free range eggs are $12. Order by Thursday&nbsp;night.</p>
+            <p>36 free range eggs are $22. Order by Thursday&nbsp;night.</p>
           </div>
           <div class="hero-cta">
             <a class="btn btn-ink btn-lg" href="/#order">Order now</a>
@@ -378,10 +396,10 @@
 
   <div class="mobile-cta show">
     <div class="mobile-cta-text">
-      <strong>18 free range eggs · $12</strong>
+      <strong>36 free range eggs · $22</strong>
       <span>Saturday delivery · $5</span>
     </div>
-    <a class="btn btn-solid btn-small" href="/?b=fr1000x18-1#order">Order</a>
+    <a class="btn btn-solid btn-small" href="/?b=fr1000x18-2#order">Order</a>
   </div>
 
   <footer class="foot">
@@ -396,6 +414,7 @@
         <nav class="foot-col" aria-label="Shop">
           <p class="foot-h">Shop</p>
           <a href="/#order">Order eggs</a>
+          <a href="/?repeat=1#order">Weekly orders</a>
           <a href="/bulk-eggs-sydney">Bulk eggs</a>
           <a href="/egg-prices-sydney" aria-current="page">Egg prices</a>
         </nav>
@@ -421,6 +440,28 @@
     </div>
   </footer>
 
+  <script>
+  (function () {
+    var often = document.querySelector("[data-price-often]");
+    if (!often) return;
+    function sync() {
+      var on = often.querySelector("input:checked");
+      var n = on ? Number(on.value) : 0;
+      often.querySelectorAll(".bundle-opt").forEach(function (o) {
+        o.classList.toggle("is-picked", o.querySelector("input") === on);
+      });
+      document.querySelectorAll(".price-cards [data-pack]").forEach(function (a) {
+        var name = a.getAttribute("data-pack-name");
+        a.href = "/?b=" + a.getAttribute("data-pack") + (n ? "&repeat=" + n : "") + "#order";
+        a.textContent = n ? "Subscribe" : "Order";
+        a.setAttribute("aria-label", n ? "Subscribe to " + name + (n === 1 ? " weekly" : " fortnightly") : "Order " + name);
+      });
+    }
+    often.addEventListener("change", sync);
+    window.addEventListener("pageshow", sync);
+    sync();
+  })();
+  </script>
   <script>
   (function () {
     var bar = document.querySelector(".topbar");

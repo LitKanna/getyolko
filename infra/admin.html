@@ -2068,13 +2068,14 @@ function bundleInfo(key) {
   let v = null, option = "", packs = 1;
   if (key === "tray1" || key === "tray2" || key === "box") { v = varietyOf(MAIN_V); option = key === "box" ? "box" : key === "tray2" ? "two" : "one"; }
   else {
-    let m = /^(.+)-(1|2|box)$/.exec(key);
-    if (m && varietyOf(m[1]) && varietyOf(m[1]).format === "tray") { v = varietyOf(m[1]); option = m[2] === "box" ? "box" : m[2] === "2" ? "two" : "one"; }
+    // 1, 2 or 3 packs (3 for the free range 18 pack since 2 Dec 2026), or the full box.
+    let m = /^(.+)-([123]|box)$/.exec(key);
+    if (m && varietyOf(m[1]) && varietyOf(m[1]).format === "tray") { v = varietyOf(m[1]); option = m[2] === "box" ? "box" : ["", "one", "two", "three"][m[2]]; }
     else if ((m = /^(.+)case$/.exec(key)) && varietyOf(m[1]) && varietyOf(m[1]).format === "dozen") { v = varietyOf(m[1]); option = "case"; }
     else if (varietyOf(key) && varietyOf(key).format === "dozen") { v = varietyOf(key); option = "dozen"; }
   }
   if (!v) return null;
-  packs = option === "box" ? v.perBox : option === "two" ? 2 : option === "case" ? 15 : 1;
+  packs = option === "box" ? v.perBox : option === "two" ? 2 : option === "three" ? 3 : option === "case" ? 15 : 1;
   return { key: key, v: v, option: option, packs: packs, eggs: packs * v.eggs, kind: option === "case" ? "case" : v.format };
 }
 function infoOf(o) { return bundleInfo(o && o.bundle) || bundleInfo("tray1"); }
@@ -3285,9 +3286,7 @@ function priceLine(d, v) {
   const p = function (i) { return d.prices[v.bundles[i]]; };
   const parts = [];
   if (v.format === "tray") {
-    if (p(0) > 0) parts.push("1 for " + money(p(0)));
-    if (p(1) > 0) parts.push("2 for " + money(p(1)));
-    if (p(2) > 0) parts.push((v.perBox || 6) + " for " + money(p(2)));
+    v.bundles.forEach(function (k, i) { if (p(i) > 0) parts.push(bundleCount(v, i) + " for " + money(p(i))); });
   } else {
     if (p(0) > 0) parts.push(money(p(0)) + " a dozen");
     if (p(1) > 0) parts.push(money(p(1)) + " a case");
@@ -3381,11 +3380,16 @@ function stFormat(t) {
   if (grid) { grid.classList.remove("cascade"); void grid.offsetWidth; grid.classList.add("cascade"); }
 }
 /** Profit on one option: its price less what that many trays or dozens cost. */
+/** How many trays or packs a variety's i-th option holds: 1, 2, 3, or a full box. */
+function bundleCount(v, i) {
+  const b = bundleInfo(v.bundles[i]);
+  return b ? b.packs : 1;
+}
 function optionProfit(v, i, price, cost) {
   if (!(price > 0) || cost == null) return null;
   const box = v.perBox || 6;
   const per = v.format === "tray" ? cost / box : cost / DOZENS_IN_CASE;
-  const n = v.format === "tray" ? [1, 2, box][i] : [1, DOZENS_IN_CASE][i];
+  const n = v.format === "tray" ? bundleCount(v, i) : [1, DOZENS_IN_CASE][i];
   return price - per * n;
 }
 /** A variety's prices and cost, in a sheet that saves straight to the shop. */
@@ -3395,7 +3399,9 @@ function editVariety(id) {
   const d = DRAFT;
   const unit = unitWord(v, 1), units = unitWord(v, 2);
   const box = v.perBox || 6;
-  const names = v.format === "tray" ? ["1 " + unit, "2 " + units, "Box of " + box] : ["1 dozen", "Case of 15"];
+  const names = v.format === "tray"
+    ? v.bundles.map(function (k, i) { const n = bundleCount(v, i); return bundleInfo(k).option === "box" ? "Box of " + box : n + " " + (n === 1 ? unit : units); })
+    : ["1 dozen", "Case of 15"];
   const costName = v.format === "tray" ? "A box of " + box + " costs you" : "A case of 15 costs you";
   const html = '<div class="vsheet">' +
     // Kanna, 30 Nov 2026: cage trays can come off the shop completely (catalogue.mjs mainOff).

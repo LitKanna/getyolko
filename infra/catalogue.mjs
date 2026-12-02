@@ -8,8 +8,11 @@
  * reminders and links from before this change still work.
  *
  * Free range 1kg 18 pack added 30 Nov 2026 for Kanna's Canobolas free range test. It sells as
- * 1 pack, 2 packs or the supplier's full box, which holds 9 packs (Kanna, 30 Nov 2026: "Full box
- * has 9 packs"). Every other tray's box is 6 trays.
+ * 2 packs, 3 packs or the supplier's full box, which holds 9 packs (Kanna, 30 Nov 2026: "Full box
+ * has 9 packs"). Every other tray's box is 6 trays. 3 packs came on 2 Dec 2026 (Kanna's plan:
+ * "2 packs, 3 packs and the full box"); the 1 pack keeps its key and price for the ads and posts
+ * that sell it, but the order form only shows it to a visitor who came from one (app.js).
+ * Weekly and fortnightly orders start at 2 packs: free delivery on a single pack loses money.
  */
 
 export const MAIN = "cage1750";
@@ -18,13 +21,17 @@ export const TRAYS_PER_BOX = 6;
 export const KINDS = { cage: "Cage", fr: "Free range", cf: "Cage free" };
 export const KIND_ORDER = ["cage", "fr", "cf"];
 
-/** perBox: how many trays or packs a full box holds. */
-const tray = (kind, grams, eggs = 30, perBox = TRAYS_PER_BOX) => ({ id: kind + grams + (eggs === 30 ? "" : "x" + eggs), format: "tray", kind, grams, eggs, perBox });
+/**
+ * perBox: how many trays or packs a full box holds. sizes: the counts sold below a box.
+ * repeatsFrom: the fewest a weekly or fortnightly order can take.
+ */
+const tray = (kind, grams, eggs = 30, perBox = TRAYS_PER_BOX, sizes = [1, 2], repeatsFrom = 1) =>
+  ({ id: kind + grams + (eggs === 30 ? "" : "x" + eggs), format: "tray", kind, grams, eggs, perBox, sizes, repeatsFrom });
 const dozen = (kind, grams) => ({ id: kind + grams, format: "dozen", kind, grams, eggs: 12 });
 
 export const VARIETIES = [
   tray("cage", 1750), tray("cage", 1500), tray("cage", 1000), tray("cage", 1000, 18),
-  tray("fr", 1750), tray("fr", 1500), tray("fr", 1000, 18, 9),
+  tray("fr", 1750), tray("fr", 1500), tray("fr", 1000, 18, 9, [1, 2, 3], 2),
   tray("cf", 1750), tray("cf", 1500),
   dozen("cage", 500), dozen("cage", 600), dozen("cage", 700), dozen("cage", 800),
   dozen("fr", 500), dozen("fr", 600), dozen("fr", 700), dozen("fr", 800),
@@ -67,15 +74,22 @@ function trayLabel(v, packs, option) {
 }
 
 const MAIN_LABELS = { tray1: "Egg tray (30 eggs)", tray2: "2 egg trays (60 eggs)", box: "Full box (180 eggs)" };
+/** The option name for each count below a box: the order form's cards are data-opt="one" and so on. */
+export const SIZE_OPTION = { 1: "one", 2: "two", 3: "three" };
 
-/** key -> { key, variety, packs, eggs, option, label }. option: one | two | box | dozen | case. */
+/**
+ * key -> { key, variety, packs, eggs, option, label, repeats }. option: one | two | three | box |
+ * dozen | case. repeats: it can be a weekly or fortnightly order (trays and packs from the
+ * variety's repeatsFrom; never dozens).
+ */
 export const BUNDLES = {};
 for (const v of VARIETIES) {
   if (v.format === "tray") {
-    const keys = v.main ? ["tray1", "tray2", "box"] : [`${v.id}-1`, `${v.id}-2`, `${v.id}-box`];
-    [["one", 1], ["two", 2], ["box", v.perBox]].forEach(([option, packs], i) => {
-      const key = keys[i];
-      BUNDLES[key] = { key, variety: v.id, packs, eggs: v.eggs * packs, option, label: v.main ? MAIN_LABELS[key] : trayLabel(v, packs, option) };
+    const sizes = [...v.sizes.map((n) => [SIZE_OPTION[n], n]), ["box", v.perBox]];
+    sizes.forEach(([option, packs]) => {
+      const key = v.main ? { one: "tray1", two: "tray2", box: "box" }[option] : `${v.id}-${option === "box" ? "box" : packs}`;
+      const label = v.main ? MAIN_LABELS[key] : trayLabel(v, packs, option);
+      BUNDLES[key] = { key, variety: v.id, packs, eggs: v.eggs * packs, option, label, repeats: packs >= v.repeatsFrom };
     });
   } else {
     const kind = KINDS[v.kind];
@@ -88,6 +102,8 @@ export const BUNDLE_KEYS = Object.keys(BUNDLES);
 export const isBundle = (key) => Object.prototype.hasOwnProperty.call(BUNDLES, String(key || ""));
 export const bundleLabel = (key) => BUNDLES[key]?.label || "Eggs";
 export const bundlesOf = (vid) => BUNDLE_KEYS.filter((k) => BUNDLES[k].variety === vid);
+/** It can be a weekly or fortnightly order: a tray or pack size from its variety's repeatsFrom. */
+export const repeats = (key) => BUNDLES[key]?.repeats === true;
 
 /* ----------------------------------- stock ----------------------------------- */
 
@@ -193,7 +209,7 @@ export function shopView(settings) {
     const options = bundlesOf(v.id)
       .map((k) => BUNDLES[k])
       .filter((b) => Number(settings.prices?.[b.key]) > 0 && (v.main || b.packs <= left))
-      .map((b) => ({ key: b.key, option: b.option, packs: b.packs, eggs: b.eggs, price: Number(settings.prices[b.key]), label: b.label }));
+      .map((b) => ({ key: b.key, option: b.option, packs: b.packs, eggs: b.eggs, price: Number(settings.prices[b.key]), label: b.label, repeats: b.repeats === true }));
     if (!options.length) continue;
     out.push({ id: v.id, format: v.format, kind: v.kind, grams: v.grams, eggs: v.eggs, main: v.main, name: varietyName(v), weight: weightText(v.grams), left, options });
   }

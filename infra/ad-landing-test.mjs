@@ -9,7 +9,9 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const ok = (cond, msg) => { if (!cond) { console.log("FAIL", msg); process.exitCode = 1; } };
 
 const HEADING = "Free range eggs delivered across Sydney";
-const SUB = '18 free range eggs, 1&nbsp;kg a pack, for <strong data-price="fr1000x18-1">$12</strong>. We bring them to your door on Saturday morning, $5 flat.';
+// Since 2 Dec 2026 the page leads with 2 packs; a visit from a 1 pack link reads the 1 pack's line.
+const SUB = '36 free range eggs in two 1&nbsp;kg packs for <strong data-price="fr1000x18-2">$22</strong>. We bring them to your door on Saturday morning, $5 flat.';
+const ONE_SUB = '18 free range eggs, 1\u00a0kg a pack, for <strong data-price="fr1000x18-1">$12</strong>. We bring them to your door on Saturday morning, $5 flat.';
 const found = html.match(/<h1 id="hero-title">([^<]*)<\/h1>\s*<script>([\s\S]*?)<\/script>\s*<p class="hero-sub">([\s\S]*?)<\/p>\s*<script>([\s\S]*?)<\/script>/);
 ok(found, "the heading is followed at once by its script, then the line under it and its script, so the words are right before the page paints");
 ok(found && found[1] === HEADING, "the heading everyone else reads is unchanged: " + (found && found[1]));
@@ -18,29 +20,35 @@ ok((html.match(/<h1[\s>]/g) || []).length === 1, "one h1 on the homepage");
 const headScript = found ? found[2] : "";
 const subScript = found ? found[4] : "";
 
-function arrive({ search = "", attr, brokenStorage = false } = {}) {
+function arrive({ search = "", attr, onePack = false, brokenStorage = false } = {}) {
   const attrs = {};
   const title = { textContent: HEADING, setAttribute: (k, v) => { attrs[k] = String(v); }, getAttribute: (k) => (k in attrs ? attrs[k] : null) };
   const sub = { innerHTML: SUB };
   const rootAttrs = {};
+  const stored = onePack ? { yolko_one_pack: "1" } : {};
   const context = {
     URLSearchParams,
     location: { search },
     document: {
-      documentElement: { setAttribute: (k, v) => { rootAttrs[k] = String(v); } },
+      documentElement: { setAttribute: (k, v) => { rootAttrs[k] = String(v); }, hasAttribute: (k) => k in rootAttrs },
       getElementById: (id) => (id === "hero-title" ? title : null),
       querySelector: (sel) => (sel === ".hero-sub" ? sub : null),
     },
     sessionStorage: {
       getItem(key) {
         if (brokenStorage) throw new Error("storage is off");
-        return key === "yolko_attr" && attr !== undefined ? (typeof attr === "string" ? attr : JSON.stringify(attr)) : null;
+        if (key === "yolko_attr") return attr !== undefined ? (typeof attr === "string" ? attr : JSON.stringify(attr)) : null;
+        return key in stored ? stored[key] : null;
+      },
+      setItem(key, value) {
+        if (brokenStorage) throw new Error("storage is off");
+        stored[key] = String(value);
       },
     },
   };
   vm.runInNewContext(headScript, context);
   vm.runInNewContext(subScript, context);
-  return { h: title.textContent, sub: sub.innerHTML, root: rootAttrs };
+  return { h: title.textContent, sub: sub.innerHTML, root: rootAttrs, stored };
 }
 const head = (o) => arrive(o).h;
 
@@ -74,10 +82,22 @@ ok(!/<strong>/.test(more), "no <strong> left for app.js to put a second price in
 
 // The order form starts on the pack the ad sells, with the ad's suburb as the example (app.js reads these).
 const root = (o) => arrive(o).root;
-const SURRY_ROOT = { "data-ad-bundle": "fr1000x18-1", "data-ad-suburb": "Surry Hills", "data-ad-postcode": "2010" };
-ok(JSON.stringify(root({ search: ad("surry-hills-test") })) === JSON.stringify(SURRY_ROOT), "a Surry Hills ad visitor starts on one pack with Surry Hills 2010 as the example: " + JSON.stringify(root({ search: ad("surry-hills-test") })));
-ok(root({ search: ad("never-run-out") })["data-ad-bundle"] === "fr1000x18-1" && root({ search: ad("more-egg") })["data-ad-bundle"] === "fr1000x18-1", "so do visitors from the homes ads");
-ok(root({ attr: { src: "facebook", utm_campaign: "surry-hills-test" } })["data-ad-bundle"] === "fr1000x18-1", "and on coming back to the homepage in the same visit");
+const SURRY_ROOT = { "data-ad-bundle": "fr1000x18-2", "data-ad-suburb": "Surry Hills", "data-ad-postcode": "2010" };
+ok(JSON.stringify(root({ search: ad("surry-hills-test") })) === JSON.stringify(SURRY_ROOT), "a Surry Hills ad visitor starts on 2 packs with Surry Hills 2010 as the example: " + JSON.stringify(root({ search: ad("surry-hills-test") })));
+ok(root({ search: ad("never-run-out") })["data-ad-bundle"] === "fr1000x18-2", "so does a visitor from the weekly ad, whose heading has no price");
+ok(root({ search: ad("more-egg") })["data-ad-bundle"] === "fr1000x18-1" && "data-one-pack" in root({ search: ad("more-egg") }), "the more egg ad sells the $12 pack, so its visitor starts on it and gets the 1 pack");
+ok(root({ attr: { src: "facebook", utm_campaign: "surry-hills-test" } })["data-ad-bundle"] === "fr1000x18-2", "and on coming back to the homepage in the same visit");
+
+// The 1 pack (off the form since 2 Dec 2026) for a visit from a link to it: the ads and posts that
+// sell 18 eggs for $12 link to ?b=fr1000x18-1 (Kanna's Facebook ads and Page posts, 1 to 9 Dec 2026).
+const homesAd = "?b=fr1000x18-1&utm_source=facebook&utm_medium=paid&utm_campaign=fr-homes&utm_content=fr-crew-kilo";
+const fromAd = arrive({ search: homesAd });
+ok(fromAd.h === HEADING && fromAd.sub === ONE_SUB && "data-one-pack" in fromAd.root && fromAd.stored.yolko_one_pack === "1", "a $12 ad visitor reads the 1 pack's line, and the form gets the 1 pack for the visit");
+const later = arrive({ onePack: true });
+ok(later.sub === ONE_SUB && "data-one-pack" in later.root, "back on the homepage later in that visit, the 1 pack is still there");
+ok(!("data-one-pack" in root()) && !("data-one-pack" in root({ search: "?b=fr1000x18-2" })) && !("data-one-pack" in root({ search: ad("surry-hills-test") })), "everyone else gets 2 packs, 3 packs and the box");
+ok(arrive({ search: homesAd, brokenStorage: true }).sub === ONE_SUB, "with storage switched off, the ad link still gets the 1 pack");
+ok(arrive({ search: ad("more-egg"), onePack: true }).sub === more, "the more egg heading keeps its own line");
 ok(Object.keys(root()).length === 0 && Object.keys(root({ search: "?utm_source=google" })).length === 0 && Object.keys(root({ search: "?utm_campaign=__proto__" })).length === 0, "everyone else gets nothing from this: the form starts as it always has");
 ok(Object.keys(root({ search: "?src=flyer", attr: { src: "facebook", utm_campaign: "more-egg" } })).length === 0, "nor does a later arrival from a flyer");
 const appJs = readFileSync(new URL("../app.js", import.meta.url), "utf8");
@@ -89,7 +109,7 @@ const map = headScript.match(/AD_LANDINGS\s*=\s*(\{[\s\S]*?\n\s*\});/);
 ok(map, "the list of campaigns is in the script");
 const lands = map ? vm.runInNewContext("(" + map[1] + ")") : {};
 ok(["surry-hills-test", "never-run-out", "more-egg", "free-range"].every((c) => c in lands), "the four campaigns are on the list");
-const pack1 = Number((SUB.match(/<strong[^>]*>\$(\d+)<\/strong>/) || [])[1]);
+const pack1 = Number((ONE_SUB.match(/<strong[^>]*>\$(\d+)<\/strong>/) || [])[1]);
 for (const [campaign, land] of Object.entries(lands)) {
   ok(campaign === campaign.toLowerCase(), `${campaign}: campaign names are written in small letters`);
   ok(Boolean(land.suburb) !== Boolean(land.title), `${campaign}: a suburb or a heading, not both`);
@@ -101,7 +121,8 @@ for (const [campaign, land] of Object.entries(lands)) {
   }
   // The real check is the browser's: three lines at most on a phone (photographed before each change).
   // Free range is the only kind on the shop since 30 Nov 2026.
-  if (land.bundle) ok(["fr1000x18-1", "fr1000x18-2", "fr1000x18-box"].includes(land.bundle), `${campaign}: starts on a pack the form has (${land.bundle})`);
+  if (land.bundle) ok(["fr1000x18-1", "fr1000x18-2", "fr1000x18-3", "fr1000x18-box"].includes(land.bundle), `${campaign}: starts on a pack the form has (${land.bundle})`);
+  if (land.bundle && land.bundle !== "fr1000x18-1") ok(!/\$\d/.test(words), `${campaign}: only a heading that sells the $${pack1} pack names a price`);
   if (land.place) {
     const check = checkDeliveryAddress({ street: "1 Example Street", suburb: land.place[0], postcode: land.place[1] });
     ok(check.ok && check.deliver, `${campaign}: the example ${land.place.join(" ")} is a place we deliver to (${check.code || "ok"})`);
