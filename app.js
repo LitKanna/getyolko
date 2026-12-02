@@ -1413,6 +1413,16 @@ function repeatChargeDate(every) {
   const d = new Date(nextPickupDay("Saturday").getTime() + (7 * every - 2) * 86400 * 1000);
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
+
+// The homepage's weekly panel (index.html .weekly-run) shows four Saturdays of one weekly order,
+// starting with the Saturday a new order goes to now.
+(function fillWeeklyRun() {
+  const first = nextPickupDay("Saturday").getTime();
+  document.querySelectorAll("[data-run-week]").forEach((el) => {
+    const d = new Date(first + 7 * Number(el.dataset.runWeek) * 86400 * 1000);
+    el.textContent = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  });
+})();
 const DAY_BEFORE = {
   Monday: "Sunday", Tuesday: "Monday", Wednesday: "Tuesday", Thursday: "Wednesday",
   Friday: "Thursday", Saturday: "Friday", Sunday: "Saturday",
