@@ -899,7 +899,7 @@ ${scripts}${body.includes("data-price-often") ? PRICE_OFTEN_SCRIPT : ""}${TOPBAR
 /* ---------- Pages ---------- */
 
 const PRICE_FAQ = `<strong>$${PRICE.pack2}</strong> for two packs of 18, <strong>$${PRICE.pack3}</strong> for three packs, <strong>$${PRICE.box}</strong> for a full box of ${BOX_PACKS} packs (${PACKS.box.eggs} eggs). Delivery is <strong>$${PRICE.delivery}</strong> flat${WEEKLY ? ", or free on weekly and fortnightly orders" : ""}.`;
-const EGGS_FAQ = "Free range eggs from a family farm in the NSW Central West, 18 to a 1&nbsp;kg pack. The hens have 1,500 to a hectare.";
+const EGGS_FAQ = "Free range eggs from a family farm in the NSW Central West, 18 to a 1&nbsp;kg pack. Their hens have 1,500 to a hectare.";
 
 function suburbPage(s) {
   const path = suburbPath(s);
