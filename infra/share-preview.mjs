@@ -33,11 +33,11 @@ const esc = (s) =>
   String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 /** The card for a share link: what it says, and the page a link-reading app is given. */
-export function referralCard({ code, packPrice, deliveryFee }) {
+export function referralCard({ code, twoPackPrice, deliveryFee }) {
   const title = "Your first egg delivery is free | YOLKO";
   const description =
     `With this link the $${deliveryFee} delivery is free on your first order. ` +
-    `A pack of 18 free range eggs is $${packPrice}, delivered across Sydney on Saturday morning. ` +
+    `Two packs of 18 free range eggs are $${twoPackPrice}, delivered across Sydney on Saturday morning. ` +
     "Order by Thursday night.";
   const url = `${SITE}/r/${code}`;
   const image = shareImage();

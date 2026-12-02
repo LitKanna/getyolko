@@ -32,7 +32,7 @@ const SITE = "https://getyolko.com";
 const TODAY = new Date().toISOString().slice(0, 10);
 
 // Bump when the files change so browsers fetch fresh copies.
-const CSS_V = "173";
+const CSS_V = "174";
 const FONTS_V = "77";
 const MAP_V = "1";
 
@@ -57,21 +57,23 @@ const SAME_AS = [
   "https://www.truelocal.com.au/homebush-west-nsw/tlp/yolko-583161274",
   "https://www.facebook.com/getyolko",
 ];
-// Since 30 Nov 2026 YOLKO sells free range eggs only (Kanna): 18 eggs, 1 kg a pack, one pack,
-// two packs or a full box of 9 packs. The pages are written with these prices and app.js swaps
-// in the live Admin prices on the homepage. The cage trays ($13 / $25 / $72) are off the shop
-// (settings.mainOff) and the pages never mention them. Never call the packs extra large: 1 kg
-// over 18 eggs is about 56 g an egg, which is a large egg.
-const PRICE = { pack1: 12, pack2: 22, box: 90, delivery: 5 };
+// Since 30 Nov 2026 YOLKO sells free range eggs only (Kanna): 18 eggs, 1 kg a pack. Since 2 Dec
+// 2026 the sizes are 2 packs, 3 packs or a full box of 9 packs (Kanna: "2 packs, 3 packs and the
+// full box"); the 1 pack is only for visitors from an ad or post that sells it, so the pages never
+// offer it. The pages are written with these prices and app.js swaps in the live Admin prices on
+// the homepage. The cage trays ($13 / $25 / $72) are off the shop (settings.mainOff) and the pages
+// never mention them. Never call the packs extra large: 1 kg over 18 eggs is about 56 g an egg,
+// which is a large egg.
+const PRICE = { pack2: 22, pack3: 32, box: 90, delivery: 5 };
 const PACKS = {
-  pack1: { key: "fr1000x18-1", name: "1 pack", eggs: 18, price: PRICE.pack1 },
   pack2: { key: "fr1000x18-2", name: "2 packs", eggs: 36, price: PRICE.pack2 },
+  pack3: { key: "fr1000x18-3", name: "3 packs", eggs: 54, price: PRICE.pack3 },
   box: { key: "fr1000x18-box", name: "Full box", eggs: 162, price: PRICE.box },
 };
 const BOX_PACKS = 9;
-// Weekly and fortnightly orders only repeat cage trays so far (isSubBundle in the Worker), so
-// the pages do not offer them. Set this to true once free range packs can repeat.
-const WEEKLY = false;
+// Weekly and fortnightly orders: every size on the pages repeats (2 packs and up, isSubBundle in
+// the Worker), with free delivery, so the pages offer them (Kanna, 2 Dec 2026).
+const WEEKLY = true;
 const MAP = buildCoverageMap();
 
 // The free range photo: brown eggs in a wooden bowl on linen, a CC0 photo from rawpixel (see
@@ -255,15 +257,15 @@ function product({ id, sku, name, description, price, maxQty }) {
 }
 
 // Each @id ends in the shop's own key, so app.js can set the live price and stock on it.
-const PRODUCT_PACK = product({
-  id: `${SITE}/#product-${PACKS.pack1.key}`, sku: "YOLKO-FR-18", name: "Free Range Eggs (18 eggs, 1 kg)",
-  description: `18 free range eggs, 1 kg a pack, for $${PRICE.pack1}. Delivered Saturday mornings in Sydney.`,
-  price: PRICE.pack1,
-});
 const PRODUCT_PACK2 = product({
   id: `${SITE}/#product-${PACKS.pack2.key}`, sku: "YOLKO-FR-36", name: "Two Packs of Free Range Eggs (36 eggs)",
-  description: `Two packs of 18 free range eggs for $${PRICE.pack2}. Delivered Saturday mornings in Sydney.`,
+  description: `Two 1 kg packs of 18 free range eggs for $${PRICE.pack2}. Delivered Saturday mornings in Sydney.`,
   price: PRICE.pack2,
+});
+const PRODUCT_PACK3 = product({
+  id: `${SITE}/#product-${PACKS.pack3.key}`, sku: "YOLKO-FR-54", name: "Three Packs of Free Range Eggs (54 eggs)",
+  description: `Three 1 kg packs of 18 free range eggs for $${PRICE.pack3}. Delivered Saturday mornings in Sydney.`,
+  price: PRICE.pack3,
 });
 const PRODUCT_BOX = product({
   id: `${SITE}/bulk-eggs-sydney#product-${PACKS.box.key}`, sku: "YOLKO-FR-BOX-162", name: `Full Box of Free Range Eggs (${PACKS.box.eggs} eggs)`,
@@ -284,14 +286,14 @@ const BUSINESS = {
   "@id": `${SITE}/#business`,
   name: "YOLKO",
   alternateName: ["YOLKO Eggs", "YOLKO Sydney"],
-  description: `Free range eggs delivered to homes and cafés across Sydney on Saturday mornings. 18 eggs (1 kg) for $${PRICE.pack1}, flat $${PRICE.delivery} delivery within 45 km.`,
+  description: `Free range eggs delivered to homes and cafés across Sydney on Saturday mornings. Two 1 kg packs (36 eggs) for $${PRICE.pack2}, flat $${PRICE.delivery} delivery within 45 km.`,
   url: `${SITE}/`,
   telephone: PHONE,
   email: EMAIL,
   sameAs: SAME_AS,
   logo: { "@type": "ImageObject", url: LOGO, width: 1024, height: 1024 },
   image: [HERO_IMG],
-  priceRange: `$${PRICE.pack1}-$${PRICE.box}`,
+  priceRange: `$${PRICE.pack2}-$${PRICE.box}`,
   currenciesAccepted: "AUD",
   paymentAccepted: "Credit Card, Debit Card",
   address: { "@type": "PostalAddress", addressLocality: "Sydney", addressRegion: "NSW", addressCountry: "AU" },
@@ -314,7 +316,7 @@ const BUSINESS = {
   hasOfferCatalog: {
     "@type": "OfferCatalog",
     name: "Free range eggs",
-    itemListElement: [PRODUCT_PACK, PRODUCT_PACK2, PRODUCT_BOX].map((p) => ({
+    itemListElement: [PRODUCT_PACK2, PRODUCT_PACK3, PRODUCT_BOX].map((p) => ({
       "@type": "Offer",
       itemOffered: { "@id": p["@id"] },
     })),
@@ -556,8 +558,8 @@ ${menu(path)}
   </header>`;
 }
 
-// The third fact was the weekly order, which makes delivery free. Weekly orders are not on free
-// range yet, so until then it is the room the hens have, as printed on the pack.
+// The third fact is the weekly order, which makes delivery free (free range packs repeat since
+// 2 Dec 2026). Without weekly orders it is the room the hens have, as printed on the pack.
 const HERO_FACTS = `          <ul class="hero-facts">
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Saturday 6am to 12pm</li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6.5h11v10h-11zM13.5 10h4l3.5 3.5v3h-7.5z"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/></svg>$${PRICE.delivery} delivery</li>
@@ -625,7 +627,7 @@ ${steps.map(([when, t, d]) => `          <li>
 // The homepage's three steps, in the homepage's words: this is the page about delivery, so it
 // says how to change an order and what happens at an apartment.
 const DELIVERY_STEPS = [
-  ["By Thursday night", "Order online", "Pick one pack, two packs or a full box of nine, and pay by card."],
+  ["By Thursday night", "Order online", "Pick two packs, three packs or a full box of nine, and pay by card."],
   ["Straight away", "Get your receipt", `We email your order and receipt as soon as you pay. Need a change? Reply to that email or ${CONTACT_WORDS}.`],
   ["Saturday, 6am to 12pm", "Eggs at your door", "We bring your eggs to your door. Live in an apartment? Add your unit number and we will message you if we need to be let in."],
 ];
@@ -640,7 +642,7 @@ const WEEKLY_ORDER_HREF = "/?repeat=1#order";
 const PRICE_OFTEN = [["Once", `$${PRICE.delivery} delivery`], ["Weekly", "Free delivery"], ["Fortnightly", "Free delivery"]];
 
 function priceCards(title, sub = "18 free range eggs in every pack.") {
-  const cards = ["pack1", "pack2", "box"].map((k) => {
+  const cards = ["pack2", "pack3", "box"].map((k) => {
     const p = PACKS[k];
     return `          <li>
             <h3>${p.name}</h3>
@@ -839,7 +841,7 @@ ${WEEKLY ? `          <a href="${WEEKLY_ORDER_HREF}">Weekly orders</a>
   </footer>`;
 }
 
-function mobileCta(line, pack = "pack1") {
+function mobileCta(line, pack = "pack2") {
   const p = PACKS[pack];
   return `  <div class="mobile-cta show">
     <div class="mobile-cta-text">
@@ -896,13 +898,13 @@ ${scripts}${body.includes("data-price-often") ? PRICE_OFTEN_SCRIPT : ""}${TOPBAR
 
 /* ---------- Pages ---------- */
 
-const PRICE_FAQ = `<strong>$${PRICE.pack1}</strong> for a pack of 18, <strong>$${PRICE.pack2}</strong> for two packs, <strong>$${PRICE.box}</strong> for a full box of ${BOX_PACKS} packs (${PACKS.box.eggs} eggs). Delivery is <strong>$${PRICE.delivery}</strong> flat.`;
+const PRICE_FAQ = `<strong>$${PRICE.pack2}</strong> for two packs of 18, <strong>$${PRICE.pack3}</strong> for three packs, <strong>$${PRICE.box}</strong> for a full box of ${BOX_PACKS} packs (${PACKS.box.eggs} eggs). Delivery is <strong>$${PRICE.delivery}</strong> flat.`;
 const EGGS_FAQ = "Free range eggs from a farm in New South Wales, 18 to a 1&nbsp;kg pack. The hens have 1,500 to a hectare.";
 
 function suburbPage(s) {
   const path = suburbPath(s);
-  const title = `Egg Delivery ${s.name} ${s.postcode} | 18 Free Range Eggs $${PRICE.pack1} | YOLKO`;
-  const description = `Free range eggs delivered to ${s.name} ${s.postcode} every Saturday morning. 18 eggs (1 kg) $${PRICE.pack1}, flat $${PRICE.delivery} delivery. Order by Thursday night.`;
+  const title = `Egg Delivery ${s.name} ${s.postcode} | 36 Free Range Eggs $${PRICE.pack2} | YOLKO`;
+  const description = `Free range eggs delivered to ${s.name} ${s.postcode} every Saturday morning. Two 1 kg packs (36 eggs) $${PRICE.pack2}, flat $${PRICE.delivery} delivery. Order by Thursday night.`;
   const trail = [["Home", "/"], ["Egg delivery Sydney", "/egg-delivery-sydney"], [s.name, path]];
   const near = nearestCovered(s);
   const faqs = [
@@ -940,7 +942,7 @@ function suburbPage(s) {
   const body = `  <main>
 ${heroSection({
     h1: `Egg delivery in ${s.name}`,
-    sub: `18 free range eggs, 1&nbsp;kg a pack, for <strong>$${PRICE.pack1}</strong>, at your door in ${s.name} on Saturday morning. Delivery is $${PRICE.delivery} flat.`,
+    sub: `36 free range eggs in two 1&nbsp;kg packs for <strong>$${PRICE.pack2}</strong>, at your door in ${s.name} on Saturday morning. Delivery is $${PRICE.delivery} flat.`,
     secondary: [`Suburbs near ${s.name}`, "#nearby"],
     picture: "suburbs",
     alt: `${PICTURES.suburbs}: we deliver to ${s.name}`,
@@ -980,8 +982,8 @@ ${ctaBand(`Eggs in ${s.name} this Saturday`, `Order by Thursday night. Delivery 
 
 function sydneyPage() {
   const path = "/egg-delivery-sydney";
-  const title = `Egg Delivery Sydney | Free Range Eggs from $${PRICE.pack1} | YOLKO`;
-  const description = `Free range eggs delivered across Sydney every Saturday morning. 18 eggs (1 kg) $${PRICE.pack1}, flat $${PRICE.delivery} delivery within 45 km. Order online with YOLKO.`;
+  const title = `Egg Delivery Sydney | 36 Free Range Eggs $${PRICE.pack2} | YOLKO`;
+  const description = `Free range eggs delivered across Sydney every Saturday morning. Two 1 kg packs (36 eggs) $${PRICE.pack2}, flat $${PRICE.delivery} delivery within 45 km. Order online with YOLKO.`;
   const trail = [["Home", "/"], ["Egg delivery Sydney", path]];
   const list = {
     "@type": "ItemList",
@@ -1006,7 +1008,7 @@ ${SUBURB_PAGES.map((s) => `              <li><a href="${suburbPath(s)}">${s.name
   const body = `  <main>
 ${heroSection({
     h1: "Egg delivery across Sydney",
-    sub: `18 free range eggs, 1&nbsp;kg a pack, for <strong>$${PRICE.pack1}</strong>, delivered on Saturday morning to nearly 700 suburbs.`,
+    sub: `36 free range eggs in two 1&nbsp;kg packs for <strong>$${PRICE.pack2}</strong>, delivered on Saturday morning to nearly 700 suburbs.`,
     secondary: ["Check your suburb", "#map-title"],
     picture: "delivery",
   })}
@@ -1040,8 +1042,8 @@ function bulkPage() {
   ];
   const graph = [webPage(path, "Bulk eggs in Sydney", description), breadcrumbs(path, trail), PRODUCT_BOX, RETURNS, faqPage(path, faqs), BUSINESS_REF];
   const rows = [
-    ["1 pack", PACKS.pack1.eggs, PRICE.pack1],
     ["2 packs", PACKS.pack2.eggs, PRICE.pack2],
+    ["3 packs", PACKS.pack3.eggs, PRICE.pack3],
     ["Full box", PACKS.box.eggs, PRICE.box, true],
   ];
   const body = `  <main>
@@ -1121,7 +1123,7 @@ function pricesPage() {
   const faqs = [
     ["How much is a dozen eggs in Sydney?", "It depends on the kind and the size. Cage eggs cost the least, then cage free (barn laid), then free range, and bigger eggs cost more. The top of this page shows today's prices."],
     ["How much is a tray of 30 eggs in Sydney?", "Pick Tray of 30 at the top of this page for today's prices at the shops."],
-    ["How much are free range eggs in Sydney?", `Pick Free range at the top of this page for today's prices at the shops. YOLKO's free range eggs are <strong>$${PRICE.pack1}</strong> for 18 (1&nbsp;kg), delivered on Saturday.`],
+    ["How much are free range eggs in Sydney?", `Pick Free range at the top of this page for today's prices at the shops. YOLKO's free range eggs are <strong>$${PRICE.pack2}</strong> for two 1&nbsp;kg packs of 18, delivered on Saturday.`],
     ["What is the cheapest way to buy eggs?", `Buy a bigger pack. A tray of 30 usually costs less per egg than a dozen. At YOLKO a full box of ${BOX_PACKS} free range packs works out at $${PRICE.box / BOX_PACKS} a pack, about ${perEgg(PRICE.box, PACKS.box.eggs)}¢ an egg.`],
     ["What do egg sizes mean?", "Eggs are sold by weight. A dozen large eggs weighs 600&nbsp;g and a dozen extra-large eggs weighs 700&nbsp;g, which is about 17% more egg for the same count."],
     ["Are these prices the same in every store?", "Not always. They are the prices each shop lists on its website. A store near you can charge a little more or less, and specials come and go."],
@@ -1160,7 +1162,7 @@ ${priceCards("YOLKO prices", "18 free range eggs, 1&nbsp;kg a pack, delivered on
 
 ${faqSection("Egg price questions", faqs)}
 
-${ctaBand("Eggs to your door this Saturday", `18 free range eggs are $${PRICE.pack1}. Order by Thursday night.`)}
+${ctaBand("Eggs to your door this Saturday", `36 free range eggs are $${PRICE.pack2}. Order by Thursday night.`)}
   </main>`;
   return page({ path, title, description, graph, hero: false, body, mobile: `Saturday delivery · $${PRICE.delivery}` });
 }
@@ -1222,7 +1224,7 @@ ${list}
       </div>
     </section>
 
-${ctaBand("Found your suburb?", `A pack of 18 free range eggs is $${PRICE.pack1}, two packs $${PRICE.pack2}, and a full box is $${PRICE.box}. Delivery is $${PRICE.delivery} anywhere on this page.`)}
+${ctaBand("Found your suburb?", `Two packs of 18 free range eggs are $${PRICE.pack2}, three packs $${PRICE.pack3}, and a full box is $${PRICE.box}. Delivery is $${PRICE.delivery} anywhere on this page.`)}
   </main>`;
   // The search reads the A to Z list further down the page and shows matches under the box.
   const scripts = `  <script>
@@ -1301,7 +1303,7 @@ ${chips([["Sydney", "/egg-delivery-sydney"], ...DELIVERY_PAGES, ["Bulk eggs", "/
 const HOME_FAQ = [
   ["When do you deliver?", `Saturday, between 6am and 12pm. Order by Thursday night. Delivery is $${PRICE.delivery} flat.`],
   ["Which suburbs do you cover?", `Nearly 700 suburbs across Sydney, from Parramatta and Liverpool to Hornsby, Chatswood, Bondi and Cronulla. <a href="/egg-delivery-areas">Find your suburb</a>. We check your address before you pay.`],
-  ["How much are the eggs?", `<strong>$${PRICE.pack1}</strong> for a pack of 18 (about ${perEgg(PRICE.pack1, 18)}¢ an egg), <strong>$${PRICE.pack2}</strong> for two packs, <strong>$${PRICE.box}</strong> for a full box of ${BOX_PACKS} packs. Delivery is $${PRICE.delivery} flat. See how that sits next to the supermarkets on <a href="${PRICES_PATH}">egg prices in Sydney</a>.`],
+  ["How much are the eggs?", `<strong>$${PRICE.pack2}</strong> for two packs of 18 (about ${perEgg(PRICE.pack2, 36)}¢ an egg), <strong>$${PRICE.pack3}</strong> for three packs, <strong>$${PRICE.box}</strong> for a full box of ${BOX_PACKS} packs. Delivery is $${PRICE.delivery} flat. See how that sits next to the supermarkets on <a href="${PRICES_PATH}">egg prices in Sydney</a>.`],
   ["How do I pay?", "By card when you order. Payment is handled by Stripe, so we never see your card number."],
   ...(WEEKLY ? [["Can I get eggs every week?", "Yes. Pick Weekly or Fortnightly when you order. The price is the same and delivery is free. We charge your card each Thursday night for that Saturday, and email you on the Thursday with a link to skip that delivery. You can pause or cancel any time."]] : []),
   ["Can delivery be free?", WEEKLY
@@ -1320,13 +1322,13 @@ function fillMarker(html, name, content) {
 function updateHome() {
   const file = join(ROOT, "index.html");
   let html = readFileSync(file, "utf8");
-  const description = `Free range eggs delivered across Sydney every Saturday. 18 eggs (1 kg) $${PRICE.pack1}, two packs $${PRICE.pack2}, a box of ${BOX_PACKS} packs $${PRICE.box}. Flat $${PRICE.delivery} delivery within 45 km.`;
+  const description = `Free range eggs delivered across Sydney every Saturday. Two 1 kg packs (36 eggs) $${PRICE.pack2}, three packs $${PRICE.pack3}, a box of ${BOX_PACKS} packs $${PRICE.box}. Flat $${PRICE.delivery} delivery within 45 km.`;
   const graph = [
     WEBSITE,
-    webPage("/", `Free Range Eggs Delivered in Sydney | 18 for $${PRICE.pack1} | YOLKO`, description),
+    webPage("/", `Free Range Eggs Delivered in Sydney | 36 for $${PRICE.pack2} | YOLKO`, description),
     BUSINESS,
-    PRODUCT_PACK,
     PRODUCT_PACK2,
+    PRODUCT_PACK3,
     PRODUCT_BOX,
     RETURNS,
     faqPage("/", HOME_FAQ),

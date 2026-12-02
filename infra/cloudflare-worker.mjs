@@ -6,7 +6,7 @@ import { getBriefs, attachBriefs, runBriefs, briefNow } from "./news-brief.mjs";
 import { growersView, runGrowersCheck, runScheduledGrowers } from "./growers.mjs";
 import {
   MAIN, DOZENS_PER_CASE, VARIETIES, VARIETY, KINDS, BUNDLES, BUNDLE_KEYS, isBundle, bundleLabel, mainOff,
-  stockOf, addStock, holdFor, heldBy, traysIn, stockProblem, catalogueView, shopView,
+  stockOf, addStock, holdFor, heldBy, traysIn, stockProblem, catalogueView, shopView, repeats,
 } from "./catalogue.mjs";
 import { qrcode } from "qrcode-generator";
 // The admin page lives in its own file; wrangler bundles .html as a text module.
@@ -676,7 +676,7 @@ async function createCheckoutForOrder(env, order, settings, ctx) {
   const unitPrice = Number(settings.prices[bundle]);
   const subtotal = unitPrice * quantity;
   const isDelivery = order.fulfillment === "delivery";
-  // Weekly or fortnightly: only for the main tray, and it always ships free.
+  // Weekly or fortnightly: for a size that repeats (isSubBundle), and it always ships free.
   const repeat = repeatOf(order);
   if (repeat) {
     order.repeat = repeat;
@@ -2905,12 +2905,13 @@ const REPEAT_WORD = { 1: "Weekly", 2: "Fortnightly" };
 const REPEAT_EVERY = { 1: "Every Saturday", 2: "Every second Saturday" };
 
 /**
- * Trays and packs repeat (1, 2 or a full box), dozens do not. Until 2 Dec 2026 only the main cage
- * tray did; Kanna then chose weekly for the free range 18 packs too ("Yes, weekly for free range").
+ * Trays and packs repeat, dozens do not. Until 2 Dec 2026 only the main cage tray did; Kanna then
+ * chose weekly for the free range 18 packs too ("Yes, weekly for free range"), from 2 packs up
+ * (2, 3 or a full box): free delivery on a single pack loses money (catalogue.mjs repeatsFrom).
  * Their packs are kept back from the shop for each subscriber (keepForSubs), so Friday's charge
  * always has eggs behind it.
  */
-const isSubBundle = (key) => isBundle(key) && VARIETY[BUNDLES[key].variety]?.format === "tray";
+const isSubBundle = (key) => repeats(key);
 /** A size a repeat order can be set to today: it repeats, has a price, and is on the shop. */
 const subOnSale = (settings, key) =>
   isSubBundle(key) && Number(settings?.prices?.[key]) > 0 && !(BUNDLES[key].variety === MAIN && mainOff(settings));
@@ -3961,10 +3962,10 @@ async function shareLinkCard(request, env, rawCode) {
   if (!code) return null;
   if (!HOUSE_REF_CODES.has(code) && !(await env.DATA.get(refCodeKey(code)))) return null;
   const settings = await getSettings(env);
-  // The card names the free range pack, the only eggs on the shop since 30 Nov 2026.
-  const packPrice = Number(settings.prices["fr1000x18-1"]);
-  if (!(packPrice > 0)) return null;
-  const card = referralCard({ code, packPrice, deliveryFee: SITE_DELIVERY_FEE });
+  // The card names two free range packs, the shop's first size since 2 Dec 2026.
+  const twoPackPrice = Number(settings.prices["fr1000x18-2"]);
+  if (!(twoPackPrice > 0)) return null;
+  const card = referralCard({ code, twoPackPrice, deliveryFee: SITE_DELIVERY_FEE });
   return new Response(request.method === "HEAD" ? null : card.html, {
     status: 200,
     headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex", "Cache-Control": "no-store" },

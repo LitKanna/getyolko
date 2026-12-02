@@ -10,7 +10,7 @@ const PRIVATE_PHONE = /0433[ -]?975[ -]?055|61[ -]?433[ -]?975[ -]?055/;
 const PRIVATE_PLACE = /\b2129\b|Sydney Markets|Paddy'?s Markets/i;
 // Free range 18 packs are the only eggs on the shop since 30 Nov 2026 (Kanna). The cage trays are
 // off the shop (settings.mainOff) and keep their saved prices, $13, $25 and $72.
-const PRICES = { "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-box": 90, tray1: 13, tray2: 25, box: 72 };
+const PRICES = { "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-3": 32, "fr1000x18-box": 90, tray1: 13, tray2: 25, box: 72 };
 const NEVER_SAID = [
   [/Pace Farm/i, "names the old supplier"],
   [/Canobolas/i, "names the free range farm"],
@@ -64,7 +64,7 @@ for (const path of pages) {
 
 const home = await get("/");
 const homeWords = text(home.body);
-for (const p of ["$12", "$22", "$90"]) if (!homeWords.includes(p)) fail(`home page: no ${p} price`);
+for (const p of ["$22", "$32", "$90"]) if (!homeWords.includes(p)) fail(`home page: no ${p} price`);
 if (!/free range/i.test(homeWords)) fail("home page: does not say free range");
 if (!/6\s?am (?:to|and|-|until) 12\s?pm/i.test(homeWords)) fail("home page: Saturday 6am to 12pm is missing");
 

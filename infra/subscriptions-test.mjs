@@ -542,7 +542,7 @@ ok(!r.data.ok && /permissions/.test(r.data.chargeLater), "self-check: says when 
 
 /* ---------- 14. The free range 18 packs repeat too (Kanna, 2 Dec 2026), and their packs are kept ---------- */
 stripe.charge = null;
-store.set("settings", JSON.stringify({ prices: { tray1: 13, tray2: 25, box: 72, "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-box": 90 }, traysAvailable: 60, stock: { fr1000x18: 18 }, mainOff: true }));
+store.set("settings", JSON.stringify({ prices: { tray1: 13, tray2: 25, box: 72, "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-3": 32, "fr1000x18-box": 90 }, traysAvailable: 60, stock: { fr1000x18: 18 }, mainOff: true }));
 const packs = () => kv("settings").stock.fr1000x18;
 const kept = () => kv("sub:kept")?.fr1000x18 || 0;
 const shopLeft = async () => (await call("GET", "/api/settings")).data.shop.find((v) => v.id === "fr1000x18")?.left ?? 0;
@@ -552,6 +552,10 @@ const cs3 = [...stripe.sessions.values()].at(-1);
 ok(r.status === 200 && r.data.price === 22 && r.data.deliveryFee === 0 && cs3.sent.get("payment_intent_data[setup_future_usage]") === "off_session" && cs3.sent.get("metadata[repeat]") === "1", "free range weekly: 2 packs $22, delivery free, the card is kept");
 r = await buy({ repeat: 1, bundle: "tray2", phone: "0434567891", name: "Cage Buyer" });
 ok(r.status === 400, "cage trays stay off the shop, weekly or not");
+// Weekly starts at 2 packs (Kanna, 2 Dec 2026): free delivery on one pack loses money.
+r = await buy({ repeat: 1, bundle: "fr1000x18-1", phone: "0434567894", name: "One Pack" });
+const csOne = [...stripe.sessions.values()].at(-1);
+ok(r.status === 200 && r.data.subtotal === 12 && r.data.deliveryFee === 5 && r.data.price === 17 && !csOne.sent.get("metadata[repeat]") && !csOne.sent.get("payment_intent_data[setup_future_usage]"), "one pack never repeats: a one-off order with $5 delivery");
 await pay(cs3.id, { email: "ana@example.com", customer: "cus_3", pm: "pm_30" });
 let ana = subOf(0);
 ok(ana.bundle === "fr1000x18-2" && ana.every === 1 && ana.status === "active" && ana.lastRun === "2027-02-27" && ana.nextRun === "2027-03-06", "free range weekly started: 27 Feb paid, next 6 Mar");
@@ -568,7 +572,7 @@ r = await buy({ bundle: "fr1000x18-2", quantity: 8, phone: "0434567892", name: "
 ok(r.status === 400 && r.data.code === "stock" && /Only 14 /.test(r.data.error), "a one-off order cannot take the kept packs");
 r = await buy({ bundle: "fr1000x18-1", phone: "0434567893", name: "Lee Wong", deliveryStreet: "5 Hill Street" });
 await pay([...stripe.sessions.values()].at(-1).id, { email: "lee@example.com", customer: "cus_4", pm: "pm_40" });
-ok(orderMail.at(-1).to === "lee@example.com" && orderMail.at(-1).html.includes("Make it weekly") && orderMail.at(-1).text.includes("Make it weekly"), "a one-off free range order: the email offers the weekly order");
+ok(orderMail.at(-1).to === "lee@example.com" && !orderMail.at(-1).html.includes("Make it weekly") && !orderMail.at(-1).text.includes("Make it weekly"), "a one-off order for one pack: the email does not offer the weekly order");
 ok(packs() === 15 && kept() === 2 && (await shopLeft()) === 13, "it took 1 pack, and Ana's 2 stay kept");
 
 at("2027-03-04T10:15");
@@ -585,14 +589,16 @@ ok(packs() === 13 && ana.nextRun === "2027-03-13" && kept() === 2 && (await shop
 
 const anaPage = `/subscription?t=${ana.token}`;
 r = await call("GET", `${anaPage}&do=change`);
-ok(r.text.includes('value="fr1000x18-1"') && r.text.includes('value="fr1000x18-box"') && r.text.includes(">2 packs<") && r.text.includes(">1 pack<") && r.text.includes(">Full box<") && !r.text.includes('value="tray1"'), "change page: the free range sizes, in packs, and no cage trays while they are off");
+ok(r.text.includes('value="fr1000x18-3"') && r.text.includes('value="fr1000x18-box"') && r.text.includes(">2 packs<") && r.text.includes(">3 packs<") && r.text.includes(">Full box<") && !r.text.includes('value="fr1000x18-1"') && !r.text.includes('value="tray1"'), "change page: 2 packs, 3 packs and the full box, no single pack, and no cage trays while they are off");
+r = await call("POST", `${anaPage}&do=change`, { form: { bundle: "fr1000x18-1", every: "1", quantity: "1" } });
+ok(subOf(0).bundle === "fr1000x18-2", "change: one pack is not a weekly size");
 r = await call("POST", `${anaPage}&do=change`, { form: { bundle: "tray1" } });
 ok(subOf(0).bundle === "fr1000x18-2", "change: a size off the shop is not taken");
 r = await call("POST", `${anaPage}&do=change`, { form: { bundle: "fr1000x18-box", every: "1", quantity: "1" } });
 ok(subOf(0).bundle === "fr1000x18-box" && kept() === 9 && (await shopLeft()) === 4, "change to a full box: 9 packs kept for 13 Mar");
 r = await call("GET", "/api/admin/subscriptions", { headers: admin });
 row = r.data.subs.find((x) => x.id === ana.id);
-ok(row.unit === "pack" && row.trays === 9 && r.data.week.unit === "pack" && r.data.sizes.map((z) => z.key).join() === "fr1000x18-1,fr1000x18-2,fr1000x18-box" && r.data.sizes[0].name === "1 pack" && r.data.sizes[2].name === "Full box", "admin: free range sizes, and counts in packs");
+ok(row.unit === "pack" && row.trays === 9 && r.data.week.unit === "pack" && r.data.sizes.map((z) => z.key).join() === "fr1000x18-2,fr1000x18-3,fr1000x18-box" && r.data.sizes[0].name === "2 packs" && r.data.sizes[1].name === "3 packs" && r.data.sizes[2].name === "Full box", "admin: free range sizes from 2 packs, and counts in packs");
 r = await call("POST", "/api/admin/subscriptions", { headers: admin, body: { id: ana.id, action: "change", bundle: "box" } });
 ok(subOf(0).bundle === "fr1000x18-box", "admin: cage trays are not taken while they are off the shop");
 
