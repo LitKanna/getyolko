@@ -2019,10 +2019,13 @@ function applyReorder(d) {
   refreshSubmitPrice();
   orderSection.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
   // The reminder email's "Order weekly" link also carries ?repeat=1, so Weekly is already picked.
+  // same is false when their last order is off the shop (cage trays since 30 Nov 2026): the
+  // closest order on sale is filled in instead.
+  const what = d.same === false ? "The closest order to your last one is" : "Your last order is";
   showFormMessage(
     currentRepeat()
-      ? `Your last order is filled in as a weekly order, starting Saturday ${nextPickupDate("Saturday")}. Check it, then tap Subscribe.`
-      : `Your last order is filled in for Saturday ${nextPickupDate("Saturday")}. Check it, then tap Buy now.`,
+      ? `${what} filled in as a weekly order, starting Saturday ${nextPickupDate("Saturday")}. Check it, then tap Subscribe.`
+      : `${what} filled in for Saturday ${nextPickupDate("Saturday")}. Check it, then tap Buy now.`,
     false
   );
 }
