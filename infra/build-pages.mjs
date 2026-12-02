@@ -898,7 +898,7 @@ ${scripts}${body.includes("data-price-often") ? PRICE_OFTEN_SCRIPT : ""}${TOPBAR
 
 /* ---------- Pages ---------- */
 
-const PRICE_FAQ = `<strong>$${PRICE.pack2}</strong> for two packs of 18, <strong>$${PRICE.pack3}</strong> for three packs, <strong>$${PRICE.box}</strong> for a full box of ${BOX_PACKS} packs (${PACKS.box.eggs} eggs). Delivery is <strong>$${PRICE.delivery}</strong> flat.`;
+const PRICE_FAQ = `<strong>$${PRICE.pack2}</strong> for two packs of 18, <strong>$${PRICE.pack3}</strong> for three packs, <strong>$${PRICE.box}</strong> for a full box of ${BOX_PACKS} packs (${PACKS.box.eggs} eggs). Delivery is <strong>$${PRICE.delivery}</strong> flat${WEEKLY ? ", or free on weekly and fortnightly orders" : ""}.`;
 const EGGS_FAQ = "Free range eggs from a farm in New South Wales, 18 to a 1&nbsp;kg pack. The hens have 1,500 to a hectare.";
 
 function suburbPage(s) {
@@ -1036,7 +1036,7 @@ function bulkPage() {
     ["Do you sell eggs wholesale?", `We sell by the box at one price for everyone. A box is ${BOX_PACKS} packs of 18 free range eggs, ${PACKS.box.eggs} eggs, for <strong>$${PRICE.box}</strong>. You do not need an ABN or a trade account.`],
     ["How many eggs are in a box?", `${PACKS.box.eggs}. That is ${BOX_PACKS} packs of 18, and ${BOX_PACKS}&nbsp;kg of eggs.`],
     ["How many boxes can I order?", `Up to 10 boxes (1,800 eggs) in one order. For more, ${contactLink("message us on WhatsApp", "email us")}.`],
-    ...(WEEKLY ? [["Can I get boxes every week?", "Yes. Pick Weekly or Fortnightly when you order. The price is the same and delivery is free. We charge your card each Thursday night for that Saturday, and email you on the Thursday with a link to skip that delivery. You can pause or cancel any time."]] : []),
+    ...(WEEKLY ? [["Can I get boxes every week?", "Yes. Pick Weekly or Fortnightly when you order. The price is the same and delivery is free. We charge your card the Thursday night before each delivery, and email you that Thursday with a link to skip it. You can pause or cancel any time."]] : []),
     ["Which eggs are in the box?", `Free range eggs from a farm in New South Wales, 18 to a 1&nbsp;kg pack, ${BOX_PACKS} packs to a box.`],
     ["When is bulk delivery?", "Saturday, between 6am and 12pm, with the other orders. Order by Thursday night. Stock is limited each week, so order early for big amounts."],
   ];
@@ -1303,9 +1303,9 @@ ${chips([["Sydney", "/egg-delivery-sydney"], ...DELIVERY_PAGES, ["Bulk eggs", "/
 const HOME_FAQ = [
   ["When do you deliver?", `Saturday, between 6am and 12pm. Order by Thursday night. Delivery is $${PRICE.delivery} flat.`],
   ["Which suburbs do you cover?", `Nearly 700 suburbs across Sydney, from Parramatta and Liverpool to Hornsby, Chatswood, Bondi and Cronulla. <a href="/egg-delivery-areas">Find your suburb</a>. We check your address before you pay.`],
-  ["How much are the eggs?", `<strong>$${PRICE.pack2}</strong> for two packs of 18 (about ${perEgg(PRICE.pack2, 36)}¢ an egg), <strong>$${PRICE.pack3}</strong> for three packs, <strong>$${PRICE.box}</strong> for a full box of ${BOX_PACKS} packs. Delivery is $${PRICE.delivery} flat. See how that sits next to the supermarkets on <a href="${PRICES_PATH}">egg prices in Sydney</a>.`],
+  ["How much are the eggs?", `<strong>$${PRICE.pack2}</strong> for two packs of 18 (about ${perEgg(PRICE.pack2, 36)}¢ an egg), <strong>$${PRICE.pack3}</strong> for three packs, <strong>$${PRICE.box}</strong> for a full box of ${BOX_PACKS} packs. Delivery is $${PRICE.delivery} flat${WEEKLY ? ", or free on weekly and fortnightly orders" : ""}. See how that sits next to the supermarkets on <a href="${PRICES_PATH}">egg prices in Sydney</a>.`],
   ["How do I pay?", "By card when you order. Payment is handled by Stripe, so we never see your card number."],
-  ...(WEEKLY ? [["Can I get eggs every week?", "Yes. Pick Weekly or Fortnightly when you order. The price is the same and delivery is free. We charge your card each Thursday night for that Saturday, and email you on the Thursday with a link to skip that delivery. You can pause or cancel any time."]] : []),
+  ...(WEEKLY ? [["Can I get eggs every week?", "Yes, on 2 packs or more. Pick Weekly or Fortnightly when you order. The price is the same and delivery is free. We charge your card the Thursday night before each delivery, and email you that Thursday with a link to skip it. You can pause or cancel any time."]] : []),
   ["Can delivery be free?", WEEKLY
     ? "Yes. Weekly and fortnightly orders always deliver free. For a single order, you get a share link after you pay. A friend's first delivery through it is free, and so is your next one. When neighbours in the same building order for the same Saturday, every order after the first ships free."
     : "Yes. After you pay you get a share link. A friend's first delivery through it is free, and so is your next one. When neighbours in the same building order for the same Saturday, every order after the first ships free."],
