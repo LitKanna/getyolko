@@ -103,6 +103,14 @@ try {
   ok(/^\$22 every Thursday night/.test(note) && /Skip or cancel any time/.test(note), "the note says $22 every Thursday night: " + note);
   if (shots) await page.locator("#order").screenshot({ path: `${shots}/free-range-weekly-phone.png` });
   await page.locator('#often-picker label:has(input[value="0"])').click();
+  // The weekly panel after "How Saturday delivery works" (Kanna's pick, 2 Dec 2026): four real
+  // Saturdays a week apart, and its button picks Weekly on the form.
+  const run = await page.evaluate(() => [...document.querySelectorAll("[data-run-week]")].map((e) => e.textContent));
+  ok(run.length === 4 && run.every((t) => /^\d{1,2} [A-Z][a-z]{2}$/.test(t)), "the weekly panel shows four Saturdays: " + run.join("|"));
+  await page.locator(".weekly-run a[data-repeat]").click();
+  r = await read(page);
+  ok(/Subscribe/.test(r.buy), "Order weekly on the panel picks Weekly: " + r.buy);
+  await page.locator('#often-picker label:has(input[value="0"])').click();
   // The full box holds 9 packs: 162 eggs for $90 (Kanna's prices, 30 Nov 2026: $12, $22, $90).
   await page.locator('#tray-picker [data-opt="box"]').click();
   r = await read(page);

@@ -2189,6 +2189,134 @@ section {
   margin-top: 0.375rem;
 }
 
+/* ---------- Order once, eggs every Saturday ---------- */
+/* Homepage, after "How Saturday delivery works": an ink panel that says what a weekly order is,
+   beside four Saturdays of one (paid, next, skipped, next). Kanna picked it on 2 Dec 2026 from
+   three drawn versions (board 14 in project files site/weekly-orders). */
+.weekly-run {
+  padding: 0 0 var(--section);
+}
+
+.wr-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(2rem, 4vw, 4rem);
+  padding: clamp(1.75rem, 4vw, 3.5rem);
+  border-radius: var(--r-xl);
+  color: var(--white);
+  background: var(--ink);
+}
+
+.wr-copy {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+
+.wr-copy h2 {
+  margin: 0;
+  font-size: clamp(2.25rem, 2.6vw + 1.25rem, 3.5rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.wr-copy h2 em {
+  font-style: normal;
+  color: var(--yolk);
+}
+
+.wr-copy p {
+  max-width: 30rem;
+  margin: 0 0 0.5rem;
+  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.6;
+}
+
+.wr-copy .btn:focus-visible {
+  outline-color: var(--white);
+}
+
+.wr-sats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wr-sats li {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+  padding: 1.125rem 1rem 1.25rem;
+  border-radius: var(--r-md);
+  color: var(--ink);
+  background: var(--white);
+}
+
+.wr-day {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.wr-date {
+  font-size: clamp(1.5rem, 1.2vw + 1rem, 2rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.wr-price {
+  font-weight: 800;
+}
+
+.wr-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.wr-sats .is-paid {
+  background: var(--yolk);
+}
+
+.wr-sats .is-paid .wr-day,
+.wr-sats .is-paid .wr-note {
+  color: var(--ink-soft);
+}
+
+.wr-sats .is-skipped {
+  color: var(--white);
+  background: transparent;
+  border: 2px dashed rgba(255, 255, 255, 0.28);
+}
+
+.wr-sats .is-skipped .wr-day,
+.wr-sats .is-skipped .wr-note {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Tablets and small laptops: the words above, the four Saturdays in a row below. */
+@media (max-width: 1100px) {
+  .wr-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phones: two Saturdays a row. */
+@media (max-width: 640px) {
+  .wr-sats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* ---------- The weekly order ---------- */
 /* Homepage, first in "More ways to save": an ink band with one giant yolk figure, the way the
    order poster holds its price. What it is on the left, "$0 delivery" in the middle, one yolk
