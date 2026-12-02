@@ -1016,7 +1016,8 @@ function setTrayVariety(id) {
     const o = main ? null : v.options.find((x) => x.option === opt);
     const key = main ? MAIN_TRAY_KEYS[opt] : o ? o.key : "";
     // A size marked data-link-only (the 1 pack) shows only on a visit from a link to it.
-    label.hidden = !main && (!o || (label.hasAttribute("data-link-only") && !ONE_PACK_VISIT));
+    // The cage tray has no 3 size (a cage regular's link shows it on the free range page).
+    label.hidden = main ? !MAIN_TRAY_KEYS[opt] : !o || (label.hasAttribute("data-link-only") && !ONE_PACK_VISIT);
     input.disabled = label.hidden;
     if (label.hidden) return;
     input.value = key;
@@ -1823,6 +1824,8 @@ async function buyNowCheckout(b) {
       remind: !!b.remind,
       repeat: b.repeat || 0,
       ref: b.ref || "",
+      // From a reminder's Order again link: lets a cage regular buy cage trays (see applyReorder).
+      reorder: window.YOLKO_REORDER || "",
       token,
     }),
   });
@@ -2001,6 +2004,15 @@ againButton.addEventListener("click", () => {
 // <head> lifted the token out of the URL. Fill the form once live settings are in,
 // so the stock and dozen-pack rules don't undo the customer's last order.
 function applyReorder(d) {
+  // A cage regular (cage trays are off the shop for everyone else): add the cage tray sizes their
+  // link may buy, one-off only, then pick their usual order.
+  if (d.cage && Array.isArray(d.cage.options) && !shopVariety(d.cage.id)) {
+    SHOP.push(d.cage);
+    d.cage.options.forEach((o) => {
+      if (BUNDLES[o.key]) BUNDLES[o.key].repeats = false;
+    });
+    renderTrayKinds();
+  }
   selectBundle(d.bundle);
   setQuantity(Number(d.quantity) || 1);
   const fill = (id, value) => {
