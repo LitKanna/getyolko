@@ -674,12 +674,13 @@ can"). The weekly order is said once on each screen it fits, in few words, and n
   (`HERO_FACTS` in `infra/build-pages.mjs`, by hand in `index.html`). It took the place of "Pay
   by card". The middle fact reads "$5 delivery", so the two read as one thought. (The egg prices
   page has a price poster for a first screen and no hero facts; its Prices switch says it.)
-- Homepage, first in "More ways to save": the weekly band (`.weekly-band`, by hand in
-  `index.html`). An ink band with one giant yolk figure, the way the order poster holds its
-  price: "Eggs every Saturday / Same prices. Skip a week or cancel any time." on the left,
-  "$0 delivery, weekly or fortnightly" in the middle, a yolk "Order weekly" button on the right.
-  From 641 to 900px the words take the first row and the figure and button share the second;
-  on a phone the button takes a row of its own.
+- Homepage, after "How Saturday delivery works": the weekly panel (`.weekly-run`, by hand in
+  `index.html`; Kanna picked it on 2 Dec 2026, build 299, in place of the old `.weekly-band`).
+  Words and a button on the left, four Saturdays of one order on the right (paid, due, skipped,
+  due; `app.js` `fillWeeklyRun` writes the real dates from `data-run-week`, weeks from the next
+  Saturday). It leads with 2 packs, fortnightly (Kanna's plan, 2 Dec 2026: "Make '2 packs,
+  fortnightly' your main subscription"): "Eggs every second Saturday", Saturdays 0, 2, 4 and 6
+  weeks on, and an "Order fortnightly" button (`/?repeat=2#order`, `data-repeat="2"`).
 - Delivery, suburb and Prices pages: the order form's own switch (Once, Weekly, Fortnightly,
   each with its delivery cost) sits in the head of the Prices section (`priceCards`,
   `.price-head`, `.price-often` in the generator). It says what delivery costs, so the line
@@ -691,8 +692,9 @@ can"). The weekly order is said once on each screen it fits, in few words, and n
   delivery ... Order weekly"). Kanna, 15 Nov 2026: "it is a weak design u created fix that".
   Build 262 replaced it with the band and the switch. Do not bring back a pale strip with
   small words: a weekly element is either the real control or a block with one big figure.
-- Every "Order weekly" link is `/?repeat=1#order`. On the homepage the same links carry
-  `data-repeat="1"`, and `app.js` picks Weekly and scrolls to the form without a reload.
+- Every "Order weekly" link is `/?repeat=1#order` (the homepage panel's "Order fortnightly" is
+  `/?repeat=2#order`). On the homepage the same links carry `data-repeat`, and `app.js` picks
+  that option and scrolls to the form without a reload.
   `app.js` declares `DAY_INDEX` and `MONTHS` above `preselectRepeat` on purpose: arriving with
   `?repeat=` writes the repeat note's date while the file is still loading (builds 258 to 261
   threw a ReferenceError there; the form still ended up right).

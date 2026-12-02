@@ -952,20 +952,21 @@
     </section>
 
     <!-- Weekly and fortnightly orders: what they are, and four Saturdays of one (Kanna picked this
-         design on 2 Dec 2026, version 3 of board 14). app.js fills in the real dates. -->
+         design on 2 Dec 2026, version 3 of board 14). It leads with 2 packs, fortnightly, the main
+         subscription in Kanna's plan (2 Dec 2026). app.js fills in the real dates. -->
     <section class="weekly-run" aria-labelledby="weekly-title">
       <div class="wrap">
         <div class="wr-panel">
           <div class="wr-copy">
-            <h2 id="weekly-title">Order once. <em>Eggs every Saturday.</em></h2>
-            <p>Pick Weekly or Fortnightly when you order. Same price, free delivery, and your card is charged each Thursday night. Skip a week from the email.</p>
-            <a class="btn btn-solid btn-lg" href="/?repeat=1#order" data-repeat="1">Order weekly</a>
+            <h2 id="weekly-title">Order once. <em>Eggs every second Saturday.</em></h2>
+            <p>Pick Fortnightly when you order, or Weekly if you eat more. Same price, free delivery, and your card is charged the Thursday night before each delivery. Skip one from the email.</p>
+            <a class="btn btn-solid btn-lg" href="/?repeat=2#order" data-repeat="2">Order fortnightly</a>
           </div>
-          <ol class="wr-sats" aria-label="Four Saturdays of a weekly order for 2 packs">
+          <ol class="wr-sats" aria-label="Four Saturdays of a fortnightly order for 2 packs">
             <li class="is-paid"><span class="wr-day">Saturday</span><span class="wr-date" data-run-week="0">This week</span><span class="wr-price"><span data-price="fr1000x18-2">$22</span> paid</span><span class="wr-note">2 packs, free delivery</span></li>
-            <li><span class="wr-day">Saturday</span><span class="wr-date" data-run-week="1">Next week</span><span class="wr-price" data-price="fr1000x18-2">$22</span><span class="wr-note">2 packs, free delivery</span></li>
-            <li class="is-skipped"><span class="wr-day">Saturday</span><span class="wr-date" data-run-week="2">Week 3</span><span class="wr-price">Skipped</span><span class="wr-note">Nothing charged</span></li>
-            <li><span class="wr-day">Saturday</span><span class="wr-date" data-run-week="3">Week 4</span><span class="wr-price" data-price="fr1000x18-2">$22</span><span class="wr-note">2 packs, free delivery</span></li>
+            <li><span class="wr-day">Saturday</span><span class="wr-date" data-run-week="2">In 2 weeks</span><span class="wr-price" data-price="fr1000x18-2">$22</span><span class="wr-note">2 packs, free delivery</span></li>
+            <li class="is-skipped"><span class="wr-day">Saturday</span><span class="wr-date" data-run-week="4">In 4 weeks</span><span class="wr-price">Skipped</span><span class="wr-note">Nothing charged</span></li>
+            <li><span class="wr-day">Saturday</span><span class="wr-date" data-run-week="6">In 6 weeks</span><span class="wr-price" data-price="fr1000x18-2">$22</span><span class="wr-note">2 packs, free delivery</span></li>
           </ol>
         </div>
       </div>
@@ -1162,6 +1163,6 @@
   <script src="track.js?v=4"></script>
   <script src="config.js?v=91"></script>
   <script src="farm.js?v=10" defer></script>
-  <script src="app.js?v=174"></script>
+  <script src="app.js?v=175"></script>
 </body>
 </html>

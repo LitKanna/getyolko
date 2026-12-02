@@ -104,13 +104,17 @@ try {
   ok(/^\$22 every Thursday night/.test(note) && /Skip or cancel any time/.test(note), "the note says $22 every Thursday night: " + note);
   if (shots) await page.locator("#order").screenshot({ path: `${shots}/free-range-weekly-phone.png` });
   await page.locator('#often-picker label:has(input[value="0"])').click();
-  // The weekly panel after "How Saturday delivery works" (Kanna's pick, 2 Dec 2026): four real
-  // Saturdays a week apart, and its button picks Weekly on the form.
+  // The weekly panel after "How Saturday delivery works" (Kanna's pick, 2 Dec 2026): it leads with
+  // 2 packs, fortnightly (Kanna's main subscription): four real Saturdays a fortnight apart, and
+  // its button picks Fortnightly on the form.
   const run = await page.evaluate(() => [...document.querySelectorAll("[data-run-week]")].map((e) => e.textContent));
   ok(run.length === 4 && run.every((t) => /^\d{1,2} [A-Z][a-z]{2}$/.test(t)), "the weekly panel shows four Saturdays: " + run.join("|"));
+  const gaps = await page.evaluate(() => [...document.querySelectorAll("[data-run-week]")].map((e) => e.dataset.runWeek).join(","));
+  ok(gaps === "0,2,4,6", "the panel's Saturdays are a fortnight apart: " + gaps);
   await page.locator(".weekly-run a[data-repeat]").click();
   r = await read(page);
-  ok(/Subscribe/.test(r.buy), "Order weekly on the panel picks Weekly: " + r.buy);
+  const picked = await page.evaluate(() => document.querySelector('input[name="repeat"]:checked')?.value);
+  ok(/Subscribe/.test(r.buy) && picked === "2", "Order fortnightly on the panel picks Fortnightly: " + picked + " " + r.buy);
   await page.locator('#often-picker label:has(input[value="0"])').click();
   // The full box holds 9 packs: 162 eggs for $90 (Kanna's prices, 30 Nov 2026: $12, $22, $90).
   await page.locator('#tray-picker [data-opt="box"]').click();
@@ -136,7 +140,7 @@ try {
   if (shots) await page.locator("#order").screenshot({ path: `${shots}/one-pack-ad-phone.png` });
   await page.locator(".weekly-run a[data-repeat]").click();
   r = await read(page);
-  ok(r.bundle === "fr1000x18-2" && r.often && /Subscribe/.test(r.buy), "Order weekly from the 1 pack moves to 2 packs and picks Weekly: " + r.bundle + " " + r.buy);
+  ok(r.bundle === "fr1000x18-2" && r.often && /Subscribe/.test(r.buy), "Order fortnightly from the 1 pack moves to 2 packs and picks Fortnightly: " + r.bundle + " " + r.buy);
   await page.goto("https://getyolko.com/#faq");
   await page.waitForTimeout(600);
   r = await read(page);
