@@ -1431,8 +1431,9 @@ function repeatChargeDate(every) {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
 
-// The homepage's weekly panel (index.html .weekly-run) shows four Saturdays of one weekly order,
-// starting with the Saturday a new order goes to now.
+// The homepage's weekly panel (index.html .weekly-run) shows four Saturdays of one order,
+// starting with the Saturday a new order goes to now. data-run-week counts weeks from it
+// (0, 2, 4, 6: a fortnightly order, the main subscription since 2 Dec 2026).
 (function fillWeeklyRun() {
   const first = nextPickupDay("Saturday").getTime();
   document.querySelectorAll("[data-run-week]").forEach((el) => {
