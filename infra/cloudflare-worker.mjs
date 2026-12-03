@@ -2790,7 +2790,7 @@ ${emailList([
 ${free ? `<tr><td style="padding-top:14px;font-size:15px;line-height:22px;color:${C.ink2}">You've earned a free delivery, so this one is on us. It comes off at checkout.</td></tr>` : ""}
 <tr><td style="padding-top:16px">${emailWideButton(links.reorder, "Order again")}</td></tr>
 <tr><td style="padding-top:12px;font-size:14px;line-height:21px;color:${C.muted}">It opens your order filled in, ready to pay. Not this week? Just ignore this email.</td></tr>
-${subOnSale(settings, item.bundle) ? emailWeeklyOffer(links.weekly, `Get this every Saturday for ${money(item.subtotal)}, with free delivery. Skip a week or cancel any time.`) : ""}
+${subOnSaleFor(settings, item.bundle, isCageRegular(rec)) ? emailWeeklyOffer(links.weekly, `Get this every Saturday for ${money(item.subtotal)}, with free delivery. Skip a week or cancel any time.`) : ""}
 ${ref?.link ? `<tr><td style="padding-top:22px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-top:1px solid ${C.line};padding-top:18px;font-size:15px;line-height:22px;font-weight:700;color:${C.ink}">Free delivery for a neighbour</td></tr><tr><td style="padding-top:4px;font-size:14px;line-height:21px;color:${C.ink2}">Send them your link. Their first delivery is free, and so is your next one.</td></tr><tr><td style="padding-top:8px;font-size:15px;line-height:22px"><a href="${htmlEscape(ref.link)}" style="font-weight:600;color:${C.ink};text-decoration:underline">${htmlEscape(ref.link.replace("https://", ""))}</a></td></tr></table></td></tr>` : ""}`,
     why: `Sent each Thursday because you asked.<br><a href="${htmlEscape(links.stop)}" style="color:${C.ink2};font-weight:600;text-decoration:underline">Stop reminders</a>`,
   });
@@ -2981,6 +2981,13 @@ const isSubBundle = (key) => repeats(key);
 /** A size a repeat order can be set to today: it repeats, has a price, and is on the shop. */
 const subOnSale = (settings, key) =>
   isSubBundle(key) && Number(settings?.prices?.[key]) > 0 && !(BUNDLES[key].variety === MAIN && mainOff(settings));
+/**
+ * subOnSale, with cage trays too for a cage regular (isCageRegular, Kanna 3 Dec 2026): their own
+ * link may start a weekly or fortnightly cage order while cage trays are off the shop, and it is
+ * charged as long as cage has a price in Admin.
+ */
+const subOnSaleFor = (settings, key, cageOk = false) =>
+  subOnSale(cageOk && BUNDLES[key]?.variety === MAIN ? { ...settings, mainOff: false } : settings, key);
 /** "tray" or "pack": what the customer and the admin count a repeat order in. */
 const subUnit = (key) => (VARIETY[BUNDLES[key]?.variety]?.eggs === 30 ? "tray" : "pack");
 /** "1 pack", "2 packs", "Full box": a size on the Change screens. */
@@ -2990,7 +2997,7 @@ function subSizeName(key) {
   return b.option === "box" ? "Full box" : `${b.packs} ${subUnit(key)}${b.packs === 1 ? "" : "s"}`;
 }
 /** Every size a repeat order can be changed to today, in shop order. */
-const subSizes = (settings) => BUNDLE_KEYS.filter((k) => subOnSale(settings, k));
+const subSizes = (settings, cageOk = false) => BUNDLE_KEYS.filter((k) => subOnSaleFor(settings, k, cageOk));
 const subWord = (sub) => REPEAT_WORD[sub?.every === 2 ? 2 : 1].toLowerCase();
 const subStep = (sub) => 7 * (sub?.every === 2 ? 2 : 1);
 
@@ -3218,6 +3225,8 @@ async function startSubscription(env, order, session) {
     nextRun: isoAddDays(first, 7 * every),
     runs: 1,
     failures: 0,
+    // Started through a cage regular's own link: charged for cage trays while they are off the shop.
+    ...(order.cageRegular === true ? { cageRegular: true } : {}),
   };
   if (!customer || !paymentMethod) {
     // Checkout did not hand back a card to keep. Nothing can be charged, so say so in the admin.
@@ -3251,7 +3260,7 @@ async function chargeSubscription(env, sub, iso, settings, now = new Date()) {
   if (!run || run.attempt !== attempt) {
     const priced = subItem(sub, settings);
     if (!(priced.unit > 0)) return { ok: false, off: true, error: `${bundleLabel(priced.bundle)} has no price, so it was not charged` };
-    if (!subOnSale(settings, priced.bundle)) return { ok: false, off: true, error: `${bundleLabel(priced.bundle)} is off the shop, so it was not charged` };
+    if (!subOnSaleFor(settings, priced.bundle, sub.cageRegular === true)) return { ok: false, off: true, error: `${bundleLabel(priced.bundle)} is off the shop, so it was not charged` };
     // Fixed here: the order id and what is charged. A retry asks Stripe for exactly the same.
     run = { orderId: `order:${now.toISOString()}:${randomHex(3)}`, attempt, at: now.toISOString(), item: priced };
     await env.DATA.put(runKey, JSON.stringify(run), { expirationTtl: 60 * 86400 });
@@ -3610,7 +3619,7 @@ async function subAct(env, sub, action, { now = new Date(), by = "customer", bun
     out = { ...sub, status: "cancelled", cancelledAt: at, cancelledBy: by };
     code = "cancelled";
   } else if (action === "change") {
-    const b = bundle && bundle !== sub.bundle && subOnSale(await getSettings(env), bundle) ? bundle : sub.bundle;
+    const b = bundle && bundle !== sub.bundle && subOnSaleFor(await getSettings(env), bundle, sub.cageRegular === true) ? bundle : sub.bundle;
     const e = Number(every) === 2 ? 2 : Number(every) === 1 ? 1 : sub.every;
     // A number that is missing or out of range leaves how many as it was.
     const n = Number(quantity);
@@ -3881,7 +3890,7 @@ function subManagePage(sub, settings, { now = new Date(), ok = "", ask = "", tar
   }
   if (ask === "change") {
     // What the shop sells today, and theirs if it no longer does. Two kinds on sale say which is which.
-    const keys = [...new Set([...subSizes(settings), st.item.bundle])];
+    const keys = [...new Set([...subSizes(settings, sub.cageRegular === true), st.item.bundle])];
     const kinds = new Set(keys.map((k) => BUNDLES[k].variety));
     const sizes = keys
       .map((key) => {
@@ -5325,8 +5334,8 @@ async function handleApi(request, env, url, ctx) {
     else delete order.remindOptIn;
     // "How often" on the order form: 1 is weekly, 2 is fortnightly. Started once this order is paid.
     const repeat = Number(body?.repeat);
-    // A cage regular's cage order is one-off: cage trays can't repeat while they are off the shop.
-    if ((repeat === 1 || repeat === 2) && !cageRegular) order.repeat = repeat;
+    // A cage regular's link may make it weekly or fortnightly too (the repeat order keeps cageRegular).
+    if (repeat === 1 || repeat === 2) order.repeat = repeat;
     else delete order.repeat;
     if (cageRegular) order.cageRegular = true;
     else delete order.cageRegular;
