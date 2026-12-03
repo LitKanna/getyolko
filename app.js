@@ -2005,12 +2005,9 @@ againButton.addEventListener("click", () => {
 // so the stock and dozen-pack rules don't undo the customer's last order.
 function applyReorder(d) {
   // A cage regular (cage trays are off the shop for everyone else): add the cage tray sizes their
-  // link may buy, one-off only, then pick their usual order.
+  // link may buy, one-off, weekly or fortnightly, then pick their usual order.
   if (d.cage && Array.isArray(d.cage.options) && !shopVariety(d.cage.id)) {
     SHOP.push(d.cage);
-    d.cage.options.forEach((o) => {
-      if (BUNDLES[o.key]) BUNDLES[o.key].repeats = false;
-    });
     renderTrayKinds();
   }
   selectBundle(d.bundle);
