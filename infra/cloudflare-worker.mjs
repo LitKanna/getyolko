@@ -3456,6 +3456,49 @@ ${emailList([
   return { subject, html, text };
 }
 
+/**
+ * Thursday, while a repeat order is paused (Kanna, 3 Dec 2026): a reminder that nothing is coming,
+ * and one button to their own page, which starts it again from this Saturday. The button only
+ * opens the page (mail scanners open links), and "Stop these emails" ends these reminders.
+ */
+function buildSubPausedEmail(sub, settings, sat) {
+  const first = String(sub.name || "").split(/\s+/)[0] || "there";
+  const item = subItem(sub, settings);
+  const manage = `${SUB_PAGE}?t=${sub.token}`;
+  const word = subWord(sub);
+  const subject = `Eggs this Saturday, ${sat.label}? Your ${word} order is paused`;
+  const C = EMAIL_C;
+  const html = emailFrame({
+    subject,
+    preheader: `Your ${word} order is paused, so nothing comes this Saturday. Start it again by midnight tonight for eggs on Saturday ${sat.label}.`,
+    label: `Saturday ${sat.label}`,
+    title: "Eggs this Saturday?",
+    mark: "Saturday",
+    help: "Need to change something?",
+    rows: `<tr><td style="font-size:16px;line-height:24px;color:${C.ink2}">Hi ${htmlEscape(first)}, your ${word} order is paused, so nothing is coming this Saturday.</td></tr>
+${emailList([
+  ["Delivery", `Saturday ${htmlEscape(sat.label)}${emailUnder(DELIVERY_HOURS)}`],
+  ["Your order", `${htmlEscape(item.label)}${emailUnder(emailPriceLine(item.subtotal, 0, true))}`],
+  ["Total", `${emailBig(money(item.total))}${emailUnder(`Charged tonight if you start again`)}`],
+])}
+<tr><td style="padding-top:16px">${emailWideButton(manage, "Start again")}</td></tr>
+<tr><td style="padding-top:12px;font-size:14px;line-height:21px;color:${C.muted}">Start again by midnight tonight to get eggs this Saturday. Not yet? Just ignore this email.</td></tr>`,
+    why: `Sent each Thursday while your ${word} order is paused.<br><a href="${htmlEscape(manage)}&amp;do=quiet" style="color:${C.ink2};font-weight:600;text-decoration:underline">Stop these emails</a>`,
+  });
+  const text = [
+    `Hi ${first}, your ${word} order is paused, so nothing is coming this Saturday, ${sat.label}.`,
+    "",
+    `${item.label}: ${money(item.total)}, delivery free. Charged tonight if you start again.`,
+    "",
+    `Start again by midnight tonight to get eggs this Saturday: ${manage}`,
+    "Not yet? Just ignore this email.",
+    `Stop these emails: ${manage}&do=quiet`,
+    "",
+    EMAIL_HELP_TEXT,
+  ].join("\n");
+  return { subject, html, text };
+}
+
 /** The card would not charge: what was not booked, and one button to fix it. */
 function buildSubCardEmail(sub, settings, iso) {
   const first = String(sub.name || "").split(/\s+/)[0] || "there";
@@ -3520,12 +3563,21 @@ async function subAlertShop(env, iso, error) {
 /** Thursday: tell each customer whose eggs come this Saturday, a few each tick. */
 async function runSubNotices(env, subs, clock, sat, now) {
   const tried = (s) => (s.noticeTry?.iso === sat.iso ? Number(s.noticeTry.n) || 0 : 0);
-  const due = subs.filter((s) => s.status === "active" && s.noticeFor !== sat.iso && tried(s) < 3 && subNext(s, clock) === sat.iso);
+  // Paused by them or the shop (not by a card that failed, which has its own email), a few days
+  // ago or more, and not asked to stop: a Thursday reminder that nothing is coming.
+  const pausedDue = (s) =>
+    s.status === "paused" && s.pauseWhy !== "card" && !s.quiet && Date.parse(s.pausedAt || 0) < now.getTime() - 3 * 86400 * 1000;
+  const due = subs.filter((s) => s.noticeFor !== sat.iso && tried(s) < 3 && ((s.status === "active" && subNext(s, clock) === sat.iso) || pausedDue(s)));
   if (!due.length) return { notices: 0 };
   const settings = await getSettings(env);
   const out = { notices: 0, failed: 0 };
   for (const sub of due.slice(0, SUB_BATCH)) {
-    const res = await sendSubEmail(env, sub, buildSubNoticeEmail(sub, settings, sat));
+    // A paused order whose size is off the shop has nothing to start again.
+    if (sub.status === "paused" && !subOnSaleFor(settings, subItem(sub, settings).bundle, sub.cageRegular === true)) {
+      await putSub(env, { ...((await getSub(env, sub.id)) || sub), noticeFor: sat.iso });
+      continue;
+    }
+    const res = await sendSubEmail(env, sub, sub.status === "paused" ? buildSubPausedEmail(sub, settings, sat) : buildSubNoticeEmail(sub, settings, sat));
     // A skip or a pause may have landed while the email went out: write onto the latest copy.
     const { noticeTry: _t, ...fresh } = (await getSub(env, sub.id)) || sub;
     if (res.ok) {
@@ -3609,11 +3661,15 @@ async function subAct(env, sub, action, { now = new Date(), by = "customer", bun
     if (sub.status !== "active") return { ok: true, code: "paused", sub };
     out = { ...sub, status: "paused", pauseWhy: by, pausedAt: at };
     code = "paused";
+  } else if (action === "quiet") {
+    // "Stop these emails" in the paused reminder. Starting again turns them back on.
+    out = { ...sub, quiet: true };
+    code = "quiet";
   } else if (action === "resume") {
     if (sub.status === "active") return { ok: true, code: "resumed", sub };
     if (!sub.stripeCustomer || !sub.paymentMethod || sub.pauseWhy === "card") return { ok: false, code: "card", sub };
     out = { ...sub, status: "active", nextRun: clock.open.iso, failures: 0 };
-    for (const k of ["pauseWhy", "pausedAt", "failedFor", "lastError", "lastErrorCode"]) delete out[k];
+    for (const k of ["pauseWhy", "pausedAt", "failedFor", "lastError", "lastErrorCode", "quiet"]) delete out[k];
     code = "resumed";
   } else if (action === "cancel") {
     out = { ...sub, status: "cancelled", cancelledAt: at, cancelledBy: by };
@@ -3837,6 +3893,7 @@ const SUB_NOTES = {
   unskipped: "It's back on.",
   paused: "Paused.",
   resumed: "Welcome back.",
+  quiet: "Done. No more emails while it is paused.",
   changed: "Saved.",
   card: "Card updated.",
   charged: "Card updated, and this Saturday is booked.",
@@ -3874,6 +3931,12 @@ function subManagePage(sub, settings, { now = new Date(), ok = "", ask = "", tar
     return subPage(
       `Skip ${sat}?`,
       `${kicker}<h1>Skip ${htmlEscape(sat)}?</h1><p class="lead">Nothing is charged for it. Your next delivery would be Saturday ${htmlEscape(st.after)}.</p><div class="acts">${form("skip", sub.every === 2 ? "Skip this delivery" : "Skip this week")}</div>${back("Keep it")}`
+    );
+  }
+  if (ask === "quiet" && sub.status === "paused" && !sub.quiet) {
+    return subPage(
+      "Stop these emails?",
+      `${kicker}<h1>Stop these emails?</h1><p class="lead">We won't email you on Thursdays while your ${word} order is paused. Start it again any time from this page.</p><div class="acts">${form("quiet", "Stop these emails")}</div>${back("Keep them")}`
     );
   }
   if (ask === "cancel") {
@@ -3967,7 +4030,7 @@ async function handleSubscriptionPage(request, env, url) {
       const stripe = sub.status === "cancelled" ? null : await subCardCheckout(env, sub);
       return stripe ? Response.redirect(stripe, 303) : go("failed");
     }
-    if (!["skip", "unskip", "pause", "resume", "cancel", "change"].includes(action)) return go("");
+    if (!["skip", "unskip", "pause", "resume", "cancel", "change", "quiet"].includes(action)) return go("");
     let input = {};
     if (action === "change") {
       const data = await request.formData().catch(() => null);

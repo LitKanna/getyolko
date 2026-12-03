@@ -712,6 +712,39 @@ at("2027-04-08T11:15");
 for (let i = 0; i < 4; i++) await cron();
 ok(mailbox.filter((x) => x.subject.startsWith("Eggs this Saturday, 10 Apr?")).length === 0, "nothing to offer: no reminder that week");
 
+/* ---------- 16. A paused order gets a Thursday reminder (Kanna, 3 Dec 2026) ---------- */
+// Sydney is UTC+10 from 4 Apr 2027, and at() reads +11, so 11:15 here is 10:15 in Sydney.
+store.set("settings", JSON.stringify({ ...kv("settings"), stock: { fr1000x18: 30 } }));
+at("2027-04-12T10:00");
+r = await buy({ repeat: 1, bundle: "fr1000x18-2", phone: "0434567899", name: "Lou Grant", deliveryStreet: "5 Hill Street" });
+await pay([...stripe.sessions.values()].at(-1).id, { email: "lou@example.com", customer: "cus_l", pm: "pm_l" });
+const lou = subOf(0);
+const louPage = `/subscription?t=${lou.token}`;
+at("2027-04-13T12:00");
+r = await call("POST", `${louPage}&do=pause`);
+ok(subOf(0).status === "paused" && subOf(0).id === lou.id, "paused on Tuesday");
+at("2027-04-15T11:15");
+await cron();
+ok(!mailTo("lou@example.com") || !/paused/.test(mailTo("lou@example.com").subject), "paused two days ago: no paused email that Thursday yet");
+at("2027-04-22T11:15");
+await cron();
+m = mailTo("lou@example.com");
+ok(m && m.subject === "Eggs this Saturday, 24 Apr? Your weekly order is paused" && m.content.includes("Hi Lou, your weekly order is paused, so nothing is coming this Saturday.") && m.content.includes("$22.00") && m.content.includes(`/subscription?t=${lou.token}"`) && m.content.includes(`/subscription?t=${lou.token}&amp;do=quiet`) && m.content.includes("Stop these emails") && m.content.includes("Start again by midnight tonight to get eggs this Saturday."), "paused a week: Thursday email with Start again and Stop these emails");
+const louMails = mailbox.filter((x) => x.toAddress === "lou@example.com").length;
+await cron();
+ok(mailbox.filter((x) => x.toAddress === "lou@example.com").length === louMails, "one paused email a Thursday");
+r = await call("GET", louPage);
+ok(r.text.includes("Start again from Saturday 24 Apr"), "the email's button opens their page, which starts it again from this Saturday");
+r = await call("GET", `${louPage}&do=quiet`);
+ok(r.text.includes("Stop these emails?") && subOf(0).quiet !== true, "Stop these emails only asks from a link");
+r = await call("POST", `${louPage}&do=quiet`);
+ok(r.to.endsWith("&ok=quiet") && subOf(0).quiet === true && subOf(0).status === "paused", "Stop these emails: done, still paused");
+at("2027-04-29T11:15");
+await cron();
+ok(mailbox.filter((x) => x.toAddress === "lou@example.com").length === louMails, "stopped: no paused email the next Thursday");
+r = await call("POST", `${louPage}&do=resume`);
+ok(subOf(0).status === "active" && subOf(0).quiet === undefined, "starting again turns the paused emails back on for next time");
+
 if (failed) console.log(`${failed} check(s) failed`);
 else console.log("repeat order tests passed");
 process.exit(failed ? 1 : 0);
