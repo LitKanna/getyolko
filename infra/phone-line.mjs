@@ -219,17 +219,19 @@ const longDay = (d) => `${LONG_DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${LONG_MON
  * new order goes to (the Worker's own rule), `todayIso` Sydney's date, `hour` Sydney's hour.
  * The shop phone is only rung between 8am and 8pm.
  */
-export function agentFacts({ now, saturdayIso, todayIso, hour, inStock, trays, canForward, anyHour = false }) {
+export function agentFacts({ now, saturdayIso, todayIso, hour, inStock, trays, packs, perBox = 9, canForward, anyHour = false }) {
   const saturday = new Date(`${saturdayIso}T00:00:00Z`);
   const thursday = new Date(saturday.getTime() - 2 * 86400000);
   const lastDayToday = thursday.toISOString().slice(0, 10) === todayIso;
-  const stocked = trays == null ? Boolean(inStock) : Math.floor(Number(trays) || 0) > 0;
+  // Packs (the free range 18 packs the shop sells) win over trays when given.
+  const counted = packs != null ? packs : trays;
+  const stocked = counted == null ? Boolean(inStock) : Math.floor(Number(counted) || 0) > 0;
   return {
     sydney_now: sydneyWhen(now),
     next_delivery: longDay(saturday),
     order_by: lastDayToday ? "tonight, before midnight" : `${longDay(thursday)}, before midnight`,
     in_stock: stocked ? "yes" : "no",
-    stock_note: trays == null ? (stocked ? "not counted" : "none") : stockWords(trays),
+    stock_note: packs != null ? packWords(packs, perBox) : trays == null ? (stocked ? "not counted" : "none") : stockWords(trays),
     forward_ok: canForward && (anyHour || (hour >= 8 && hour < 20)) ? "yes" : "no",
   };
 }
@@ -244,6 +246,19 @@ export function stockWords(trays) {
   const b = (k) => `${k} ${k === 1 ? "box" : "boxes"}`;
   if (!boxes) return t(n);
   return `${t(n)}, which is ${b(boxes)}${rest ? ` and ${t(rest)}` : ""}`;
+}
+
+/** Free range packs left, in words the assistant can say: "16 packs, which is 1 full box and 7 packs". */
+export function packWords(packs, perBox = 9) {
+  const n = Math.max(0, Math.floor(Number(packs) || 0));
+  if (!n) return "none";
+  const per = Math.max(1, Math.floor(Number(perBox) || 9));
+  const boxes = Math.floor(n / per);
+  const rest = n % per;
+  const p = (k) => `${k} ${k === 1 ? "pack" : "packs"}`;
+  const b = (k) => `${k} full ${k === 1 ? "box" : "boxes"}`;
+  if (!boxes) return `${p(n)}, not enough for a full box`;
+  return `${p(n)}, which is ${b(boxes)}${rest ? ` and ${p(rest)}` : ""}`;
 }
 
 /**

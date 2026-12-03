@@ -6,7 +6,7 @@ import { getBriefs, attachBriefs, runBriefs, briefNow } from "./news-brief.mjs";
 import { growersView, runGrowersCheck, runScheduledGrowers } from "./growers.mjs";
 import {
   MAIN, DOZENS_PER_CASE, VARIETIES, VARIETY, KINDS, BUNDLES, BUNDLE_KEYS, isBundle, bundleLabel, mainOff,
-  stockOf, addStock, holdFor, heldBy, traysIn, stockProblem, catalogueView, shopView, repeats,
+  stockOf, addStock, holdFor, heldBy, traysIn, stockProblem, catalogueView, shopView, repeats, sellableOf,
 } from "./catalogue.mjs";
 import { qrcode } from "qrcode-generator";
 // The admin page lives in its own file; wrangler bundles .html as a text module.
@@ -2423,6 +2423,7 @@ async function lineVoice(request, env, url, ctx, config, key) {
   // ----- The voice agent's own questions (asked by the assistant at the phone provider, not by a call) -----
   // A call from the line's own number is a test: its notes and facts are kept in the test log and nothing is emailed.
   if (step === "vars") {
+    const LINE_PACKS = "fr1000x18";
     const p = (fields?.data && fields.data.payload) || {};
     const caller = number(p.telnyx_end_user_target);
     const trial = caller === LINE_NUMBER;
@@ -2434,7 +2435,10 @@ async function lineVoice(request, env, url, ctx, config, key) {
       saturdayIso: deliverySaturday().iso,
       todayIso: `${clock.year}-${String(clock.month).padStart(2, "0")}-${String(clock.day).padStart(2, "0")}`,
       hour: clock.hour,
-      trays: Number(settings?.traysAvailable) || 0,
+      // The shop sells free range 18 packs while cage trays are off (settings.mainOff): say what is left of those.
+      ...(mainOff(settings)
+        ? { packs: sellableOf(settings, LINE_PACKS), perBox: VARIETY[LINE_PACKS]?.perBox || 9 }
+        : { trays: Number(settings?.traysAvailable) || 0 }),
       canForward: validForwardTo(config.forwardTo),
       anyHour: trial || (validForwardTo(config.forwardTo) && caller === config.forwardTo),
     });
@@ -7026,7 +7030,7 @@ export default {
     const headers = {
       "Content-Type": MIME[ext] || "application/octet-stream",
       "Cache-Control": browserCacheControl(ext, url),
-      "X-Yolko-Build": "309",
+      "X-Yolko-Build": "310",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "strict-origin-when-cross-origin",
       "Strict-Transport-Security": "max-age=31536000",

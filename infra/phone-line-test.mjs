@@ -33,6 +33,7 @@ import {
   hangUp,
   agentFacts,
   stockWords,
+  packWords,
   agentMemory,
   withoutNumber,
   spokenSuburb,
@@ -238,6 +239,16 @@ assert.equal(stockWords(4), "4 trays");
 assert.equal(stockWords(1), "1 tray");
 assert.equal(stockWords(8), "8 trays, which is 1 box and 2 trays");
 assert.equal(stockWords(13), "13 trays, which is 2 boxes and 1 tray");
+// Free range packs (the shop while cage is off): a full box is 9 packs, and packs win over trays.
+const packed = agentFacts({ now: new Date(), saturdayIso: "2026-12-05", todayIso: "2026-12-03", hour: 10, packs: 16, perBox: 9, trays: 60, canForward: true });
+assert.equal(packed.in_stock, "yes");
+assert.equal(packed.stock_note, "16 packs, which is 1 full box and 7 packs");
+assert.equal(agentFacts({ now: new Date(), saturdayIso: "2026-12-05", todayIso: "2026-12-03", hour: 10, packs: 0, trays: 60, canForward: true }).stock_note, "none");
+assert.equal(agentFacts({ now: new Date(), saturdayIso: "2026-12-05", todayIso: "2026-12-03", hour: 10, packs: 0, trays: 60, canForward: true }).in_stock, "no");
+assert.equal(packWords(5), "5 packs, not enough for a full box");
+assert.equal(packWords(1), "1 pack, not enough for a full box");
+assert.equal(packWords(9), "9 packs, which is 1 full box");
+assert.equal(packWords(20), "20 packs, which is 2 full boxes and 2 packs");
 
 // What the agent may remember: earlier calls labelled with the same caller. A hidden number has no label and no memory.
 const memory = agentMemory("61412345678");
