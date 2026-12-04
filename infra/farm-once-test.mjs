@@ -25,7 +25,7 @@ const SETTINGS = { ...s, shop: shopView(s) };
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 
-async function open(width, height) {
+async function open(width, height, path = "/") {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, userAgent: "mr-yolko-check" });
   const page = await ctx.newPage();
   await page.route("**/*", async (route) => {
@@ -61,7 +61,7 @@ async function open(width, height) {
       new MutationObserver((ms) => { if (ms.some((m) => [...m.addedNodes].some((n) => n.classList && n.classList.contains("farm-hill")))) window.__builds++; }).observe(document.querySelector("[data-farm]"), { childList: true });
     });
   });
-  await page.goto("https://getyolko.com/");
+  await page.goto("https://getyolko.com" + path);
   await page.waitForFunction(() => { const f = document.querySelector("[data-farm]"); return f && f.farm && f.querySelector(".farm-hill"); });
   await page.waitForTimeout(1600);      // the opening itself is drawn by the browser, on the real clock
   return { ctx, page };
@@ -144,5 +144,19 @@ const settle = (page) => page.waitForTimeout(450);      // farm.js waits 180 ms 
   await ctx.close();
 }
 
+// ----- the YOLKO logo's "#top" link -----
+// Kanna, 5 Dec 2026: the page loaded pushed down, the heading's first line under the header. The
+// address ended in "#top" (the logo's link), and "#top" was <main>, below the announcement bar and
+// the header. Opened at "/#top", the page must sit at its very top with the heading in full view.
+for (const [w, h] of [[390, 844], [375, 667], [412, 915], [1366, 892], [1536, 734]]) {
+  const { ctx, page } = await open(w, h, "/#top");
+  const at = await page.evaluate(() => ({
+    y: Math.round(scrollY), h1: Math.round(document.querySelector(".hero-farm h1").getBoundingClientRect().top),
+    bar: Math.round(document.querySelector(".topbar").getBoundingClientRect().bottom),
+  }));
+  ok(at.y === 0 && at.h1 >= at.bar, `${w} by ${h} opened at /#top sits at the top with the heading below the header: ${JSON.stringify(at)}`);
+  await ctx.close();
+}
+
 await browser.close();
-if (!process.exitCode) console.log("farm once: the opening plays once; sliding bars and a pinch leave the art alone; a turned screen carries on (tablet and phone)");
+if (!process.exitCode) console.log("farm once: the opening plays once; sliding bars and a pinch leave the art alone; a turned screen carries on (tablet and phone); /#top opens at the top");

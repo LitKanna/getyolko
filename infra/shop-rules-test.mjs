@@ -194,9 +194,24 @@ function find(files, re) {
   }
 }
 
+// 13. The page opens at its top (Kanna, 5 Dec 2026: "When i load the page it loads but pushing the page
+//     to top so that i cant see whats qn the top of the page"). The YOLKO logo links to "#top". When
+//     id="top" sat on <main>, below the announcement bar and the sticky header, opening or reloading
+//     getyolko.com/#top scrolled the page down and tucked the heading's first line under the header.
+//     So id="top" belongs on <body>, the real top of the page.
+{
+  const rule = 'TOP MEANS THE TOP: a page that links to "#top" carries id="top" on <body>, not on anything below the header';
+  for (const file of PAGES) {
+    const html = read(file);
+    if (!html.includes('href="#top"')) continue;
+    const tags = [...html.matchAll(/<([a-z0-9-]+)\b[^>]*\bid="top"/gi)].map((m) => m[1].toLowerCase());
+    if (tags.length !== 1 || tags[0] !== "body") fail(rule, file, `id="top" is on ${tags.length ? tags.map((t) => `<${t}>`).join(", ") : "nothing"}`);
+  }
+}
+
 if (failures.length) {
   console.error(`shop rules: ${failures.length} broken\n\n  ${failures.join("\n\n  ")}\n`);
   console.error("These are Kanna's standing rules. Fix the change, not the rule. See AGENTS.md \"Shop rules\".");
   process.exit(1);
 }
-console.log(`shop rules: all 12 rules hold across ${SHOP.length + SENT.length} files`);
+console.log(`shop rules: all 13 rules hold across ${SHOP.length + SENT.length} files`);
