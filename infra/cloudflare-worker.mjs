@@ -2435,10 +2435,9 @@ async function lineVoice(request, env, url, ctx, config, key) {
       saturdayIso: deliverySaturday().iso,
       todayIso: `${clock.year}-${String(clock.month).padStart(2, "0")}-${String(clock.day).padStart(2, "0")}`,
       hour: clock.hour,
-      // The shop sells free range 18 packs while cage trays are off (settings.mainOff): say what is left of those.
-      ...(mainOff(settings)
-        ? { packs: sellableOf(settings, LINE_PACKS), perBox: VARIETY[LINE_PACKS]?.perBox || 9 }
-        : { trays: Number(settings?.traysAvailable) || 0 }),
+      // The free range 18 packs left, and since 5 Dec 2026 the cage trays too while they are on sale.
+      packs: sellableOf(settings, LINE_PACKS), perBox: VARIETY[LINE_PACKS]?.perBox || 9,
+      ...(mainOff(settings) ? {} : { cageTrays: Number(settings?.traysAvailable) || 0 }),
       canForward: validForwardTo(config.forwardTo),
       anyHour: trial || (validForwardTo(config.forwardTo) && caller === config.forwardTo),
     });
@@ -7030,7 +7029,7 @@ export default {
     const headers = {
       "Content-Type": MIME[ext] || "application/octet-stream",
       "Cache-Control": browserCacheControl(ext, url),
-      "X-Yolko-Build": "312",
+      "X-Yolko-Build": "313",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "strict-origin-when-cross-origin",
       "Strict-Transport-Security": "max-age=31536000",
