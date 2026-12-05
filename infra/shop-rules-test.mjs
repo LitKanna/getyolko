@@ -182,13 +182,15 @@ function find(files, re) {
   for (const h of find(["farm.js"], /\.alt\s*=\s*["'][^"']/)) fail(rule, h.where, `a picture in the art has a caption: "${h.text}"`);
 }
 
-// 12. The shop sells free range only (Kanna, 30 Nov 2026), so no page may still carry a cage tray
-//     price (Kanna, 1 Dec 2026: "I still see some links for getyolko for pricings of old tray eggs
-//     why"). Words hidden on the screen count: a search engine reads the page's HTML, and the home
+// 12. The site leads with free range (Kanna, 30 Nov 2026), so no page may carry a cage tray price
+//     in its HTML (Kanna, 1 Dec 2026: "I still see some links for getyolko for pricings of old tray
+//     eggs why"). Since 5 Dec 2026 cage trays sell again as a Cage tab on the order card (Kanna:
+//     "option for free range and cage ... on top of the packs"); the tab gets its prices from the
+//     live settings when it opens, so the HTML still holds none. Words hidden on the screen count: a search engine reads the page's HTML, and the home
 //     page had kept "$25" in a hidden note. The egg prices page gets other shops' prices from the
 //     Worker as it is served, so the file here has none of its own.
 {
-  const rule = "NO OLD CAGE TRAY PRICE ON A PAGE: free range only, so never $13, $25 or $72 in a page's HTML";
+  const rule = "NO CAGE TRAY PRICE IN A PAGE'S HTML: the site leads with free range; the Cage tab reads $13, $25 and $72 from live settings";
   if (/data-lead="fr1000x18"/.test(read("index.html"))) {
     for (const h of find(PAGES, /\$(13|25|72)\b(?![.,]\d)/)) fail(rule, h.where, `"${h.text}"`);
   }

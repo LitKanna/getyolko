@@ -32,7 +32,8 @@ const LIVE = settingsWith();
 const LOW = settingsWith({ stock: { fr1000x18: 8 } });
 // Every pack sold.
 const SOLD_OUT = settingsWith({ stock: { fr1000x18: 0 } });
-// The minutes between the new page going live and Admin taking the cage trays off.
+// Free range and cage both on sale (Kanna, 5 Dec 2026: "option for free range and cage ... on top of
+// the packs"): two tabs above the sizes.
 const BOTH = settingsWith({ mainOff: false });
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
@@ -186,10 +187,31 @@ try {
   ok(r.kindLine === "Free range eggs." && !/\$13\b|\$25\b|\$72\b/.test(r.text), "and shows no cage tray or price");
   await ctx.close();
 
-  // 6. Before Admin takes the cage trays off, free range still leads.
+  // 6. Free range and cage both on sale: a Free range tab and a Cage tab above the sizes, free
+  //    range first and picked; the Cage tab shows 1 tray, 2 trays and the full box at $13/$25/$72.
   ({ ctx, page } = await open("https://getyolko.com/", BOTH));
   r = await read(page);
-  ok(r.bundle === "fr1000x18-2" && r.kindLine === "Free range eggs.", "free range leads while cage trays are still on: " + r.bundle);
+  ok(r.bundle === "fr1000x18-2" && r.kindLine === "Free range eggs.", "free range leads while cage trays are on too: " + r.bundle);
+  ok(JSON.stringify(r.chips) === '["Free range","Cage"]', "the tabs say Free range then Cage: " + JSON.stringify(r.chips));
+  const tabs = await page.evaluate(() => {
+    const k = document.getElementById("tray-kinds"), p = document.getElementById("tray-picker");
+    return { above: Boolean(k.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING), picked: document.querySelector('#tray-kinds input:checked')?.value,
+      line: getComputedStyle(document.querySelector(".order-head p span")).display };
+  });
+  ok(tabs.above && tabs.picked === "fr1000x18", "the tabs sit above the sizes with Free range picked: " + JSON.stringify(tabs));
+  ok(tabs.line === "none", "with the tabs showing, the line under the heading does not say the kind again: " + tabs.line);
+  await page.click('#tray-kinds input[value="cage1750"]', { force: true });
+  await page.waitForTimeout(300);
+  r = await read(page);
+  ok(r.bundle === "tray2" && r.price === "25" && JSON.stringify(r.sizes) === '["1 tray","2 trays","Full box"]' && r.eggs === "60 eggs",
+    "the Cage tab: 1 tray, 2 trays, Full box, 2 trays $25 picked: " + JSON.stringify({ b: r.bundle, p: r.price, s: r.sizes, e: r.eggs }));
+  ok(r.stock === "30 trays left this week" && r.kindLine === "Cage eggs.", "the Cage tab's stock and line: " + r.stock + " / " + r.kindLine);
+  const prices = await page.evaluate(() => ["tray1", "tray2", "box"].map((k) => document.getElementById("bp-" + k)?.textContent));
+  ok(JSON.stringify(prices) === '["$13","$25","$72"]', "cage prices on the Cage tab: " + JSON.stringify(prices));
+  await page.click('#tray-kinds input[value="fr1000x18"]', { force: true });
+  await page.waitForTimeout(300);
+  r = await read(page);
+  ok(r.bundle === "fr1000x18-2" && r.price === "22" && r.stock === "18 packs left this week", "back on Free range: 2 packs $22: " + r.bundle + " " + r.price);
   await ctx.close();
 
   // 7. A link for a kind that doesn't exist changes nothing and says nothing odd.
