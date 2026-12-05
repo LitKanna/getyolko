@@ -114,7 +114,9 @@ Kanna replaced the bulk eggs page with a page for cafés and restaurants. Rules:
   of YOLKO's own eggs: never caption them as such. Masters and how they were made:
   `/mnt/project-files/site/cafes-redesign/art/eggs/`. A tray must count 30 (5 by 6), a dozen 12.
   To Kanna a café box is "dozen eggs / cardboard tray eggs". The earlier photos (a box of trays,
-  a market stall) were taken off.
+  a market stall) were taken off. They must look crisp: Kanna called them "blurry" when laptops
+  loaded the 768 picture. A screen 640px or wider always loads the 1536 one; phones 1024 or 1536;
+  export them only with `export.py` in that folder (high quality, sharpened after the resize).
 - A café's link shows its prices as cards it picks from (`#cb-sizes .cb-card`: the tray
   picture on white, name, box price, price a dozen), then the order on two cards: how many, how often and the
   address on white, the total and Pay on yolk.
