@@ -95,8 +95,9 @@ Kanna replaced the bulk eggs page with a page for cafés and restaurants. Rules:
   so it never reaches analytics. `GET /api/trade?t=` returns that café's view (no-store).
 - Products are the catalogue's dozen cases (`<variety>case`: 15 dozen, 180 eggs, on cardboard
   trays). The page shows four: cage 600g and 700g, free range 600g and 700g (`TRADE_FIRST`);
-  other sizes sit under "More sizes" in Admin. `TRADE_START` holds Kanna's prices, used as the
-  starting prices for a new café: cage 600g $42, 700g $47, free range 600g $78, 700g $84.
+  other sizes sit under "More sizes" in Admin. `TRADE_START` holds the starting prices for a new
+  café: cage 600g $43, 700g $51, free range 600g $78, 700g $84 (Kanna, 5 Dec 2026: keep about $10 a
+  box on cage and $12 to $14 on free range after market price and card fee).
 - The look (redesigned 5 Dec 2026, after Kanna called the first one "so bad"; first screen
   drawn the same day: "just like main page i want an art work on the page of cafes"). The first
   screen is a drawn café, like the homepage's farm (see "Cafés page first screen" below), with

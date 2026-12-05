@@ -3033,8 +3033,10 @@ const TRADE_PAGE = "https://getyolko.com/cafes";
 /** What a café can be priced for: every box of 15 dozen, the four Kanna prices first. */
 const TRADE_FIRST = ["cage600case", "cage700case", "fr600case", "fr700case"];
 const TRADE_KEYS = [...TRADE_FIRST, ...BUNDLE_KEYS.filter((k) => BUNDLES[k].option === "case" && !TRADE_FIRST.includes(k))];
-/** A new café's prices: Kanna's, 5 Dec 2026 ("We charge $42 on 600g cage ... $47 on 700g cage ... $84 on free range 700g ... $78 on free range 600g"). */
-const TRADE_START = { cage600case: 42, cage700case: 47, fr600case: 78, fr700case: 84 };
+/** A new café's prices, per box of 15 dozen. Kanna, 5 Dec 2026: keep "$10 on all cage eggs" and "12, 14 free range"
+ *  after the market price (cage 600g $32, 700g $40, free range 600g $62, 700g $70) and the card fee (1.65% + 30c):
+ *  $43 keeps $9.99, $51 keeps $9.86, $78 keeps $14.41, $84 keeps $12.31. Kanna still sets each café's own price in Admin. */
+const TRADE_START = { cage600case: 43, cage700case: 51, fr600case: 78, fr700case: 84 };
 const TRADE_QTY_MAX = 10;
 /** An order or repeat order made through a café's own link, for a box the café has a price for. */
 const isTrade = (x) => !!(x?.trade && typeof x.trade === "object" && TRADE_KEYS.includes(x.bundle));
