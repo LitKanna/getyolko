@@ -95,9 +95,17 @@ Kanna replaced the bulk eggs page with a page for cafés and restaurants. Rules:
   so it never reaches analytics. `GET /api/trade?t=` returns that café's view (no-store).
 - Products are the catalogue's dozen cases (`<variety>case`: 15 dozen, 180 eggs, on cardboard
   trays). The page shows four: cage 600g and 700g, free range 600g and 700g (`TRADE_FIRST`);
-  other sizes sit under "More sizes" in Admin. `TRADE_START` holds the starting prices for a new
-  café: cage 600g $43, 700g $51, free range 600g $78, 700g $84 (Kanna, 5 Dec 2026: keep about $10 a
-  box on cage and $12 to $14 on free range after market price and card fee).
+  other sizes sit under "More sizes" in Admin.
+- Prices from costs (Kanna, 5 Dec 2026: "we can just add costs every week ... it calculates and set
+  prices for every customer"): a box's café price is its market cost (`settings.dozenCosts`, per box
+  of 15 dozen) grossed up so Kanna keeps the box's rate (`settings.tradeMargins`, percent of the
+  price after the card fee, 1.65% + 30c), rounded to the dollar (`tradeCostPrice`). Starting rates:
+  cage 600g 23.2%, 700g 19.3%, free range 600g 18.5%, 700g 14.7% (at $32/$40/$62/$70 that is
+  $43/$51/$78/$84). Admin > Cafés > Update costs saves them; every café with `auto` (the default)
+  then takes the new prices, and so do its repeat orders from their next charge (`repriceCafes`). A
+  cost saved in Stock & prices does the same. A café set to "Own prices" (`auto: false`) keeps what
+  was typed. `TRADE_START` is only the fallback when a box has no cost or rate. The public
+  `/api/settings` never carries costs or keep rates.
 - The look (redesigned 5 Dec 2026, after Kanna called the first one "so bad"; first screen
   drawn the same day: "just like main page i want an art work on the page of cafes"). The first
   screen is a drawn café, like the homepage's farm (see "Cafés page first screen" below), with
