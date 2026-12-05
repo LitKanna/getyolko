@@ -3186,7 +3186,7 @@ input[type="checkbox"] {
   display: none;
 }
 
-/* What we deliver: the heading, the two drawings (a dozen, and a tray of 30) side by side on sand,
+/* What we deliver: the heading, the two pictures (a dozen, and a tray of 30) side by side on white,
    one card for each kind with its two sizes as tiles, a line on other sizes and the delivery check. */
 .cafe-intro {
   margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
@@ -3214,9 +3214,11 @@ input[type="checkbox"] {
   margin: 0;
   padding: clamp(0.75rem, 2vw, 1.25rem) clamp(0.75rem, 2vw, 1.25rem) clamp(1.25rem, 2.4vw, 1.75rem);
   border-radius: var(--r-xl);
-  background: var(--sand);
+  background: #fff;               /* the pictures' own white, so each reads as one studio shot */
+  box-shadow: var(--shadow-card);
 }
 
+.cafe-pack picture,
 .cafe-pack img {
   display: block;
   width: 100%;
@@ -3727,15 +3729,14 @@ input[type="checkbox"] {
   cursor: pointer;
 }
 
+.cb-card picture,
 .cb-card img {
   display: block;
-  box-sizing: border-box;
   width: 100%;
   height: auto;
   aspect-ratio: 1 / 1;
-  padding: 8%;
   border-radius: calc(var(--r-lg) - 0.625rem);
-  background: var(--sand);
+  background: #fff;
   object-fit: contain;
 }
 

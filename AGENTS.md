@@ -100,20 +100,23 @@ Kanna replaced the bulk eggs page with a page for cafés and restaurants. Rules:
 - The look (redesigned 5 Dec 2026, after Kanna called the first one "so bad"; first screen
   drawn the same day: "just like main page i want an art work on the page of cafes"). The first
   screen is a drawn café, like the homepage's farm (see "Cafés page first screen" below), with
-  the usual three hero facts under it. Then "What we deliver": the heading, two drawings side by
-  side on sand (a dozen in its carton, "A dozen"; a cardboard tray of 30, "6 trays of 30, 15
-  dozen in every box"), one white card per kind (Cage, Free range) with its 600g and 700g as
+  the usual three hero facts under it. Then "What we deliver": the heading, two pictures side by
+  side on white cards (a dozen in its carton, "A dozen"; a cardboard tray of 30, "6 trays of
+  30, 15 dozen in every box"), one white card per kind (Cage, Free range) with its 600g and 700g as
   tiles, and the delivery check as one white bar. "Get your price" is an ink panel with three
   numbered steps (yolk circles) beside the form on a white card; once sent, the card says thanks
   with a yolk tick. Yellow only on buttons, the step numbers and the total.
-- The dozen and the tray (`assets/pictures/cafe-dozen.svg`, `cafe-tray.svg`, `CAFE_SVG_V`):
-  Kanna sent two shop pictures (a dozen, a tray of 30) and asked for them "with highest vector
-  and SVG quality". They are drawn new in code, never traced or copied from that shop; the
-  generators are in `/mnt/project-files/site/cafes-redesign/art/svg/` (`dozen.py`, `tray.py`).
+- The dozen and the tray (`assets/pictures/cafe-dozen-*`, `cafe-tray-*`, `CAFE_PACK_V`): Kanna
+  sent two shop pictures (an open dozen carton and a tray of 30, studio shots on white) and asked
+  for them made again "with highest vector and SVG quality". A first try drawn in code (SVG) she
+  called "so bad" the same day: do not draw them again. These are new studio-style pictures made
+  with an image tool, on white, shown on white cards; never that shop's files. They are not photos
+  of YOLKO's own eggs: never caption them as such. Masters and how they were made:
+  `/mnt/project-files/site/cafes-redesign/art/eggs/`. A tray must count 30 (5 by 6), a dozen 12.
   To Kanna a café box is "dozen eggs / cardboard tray eggs". The earlier photos (a box of trays,
-  a market stall) were taken off; no egg photos on this page.
+  a market stall) were taken off.
 - A café's link shows its prices as cards it picks from (`#cb-sizes .cb-card`: the tray
-  drawing on sand, name, box price, price a dozen), then the order on two cards: how many, how often and the
+  picture on white, name, box price, price a dozen), then the order on two cards: how many, how often and the
   address on white, the total and Pay on yolk.
 - Through its link a café orders once (+$5 delivery) or weekly or fortnightly (free delivery),
   1 to 10 boxes, and pays on Stripe. `/api/buy-now` with `trade: <token>` prices the order from

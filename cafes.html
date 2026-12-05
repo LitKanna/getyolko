@@ -336,11 +336,17 @@
         </div>
         <div class="cafe-packs">
           <figure class="cafe-pack">
-            <img src="assets/pictures/cafe-dozen.svg?v=1" width="1080" height="720" loading="lazy" decoding="async" alt="A dozen brown eggs in an open cardboard carton">
+            <picture>
+              <source type="image/webp" srcset="assets/pictures/cafe-dozen-768.webp?v=1 768w, assets/pictures/cafe-dozen-1536.webp?v=1 1536w" sizes="(min-width: 1240px) 560px, (min-width: 640px) calc(50vw - 60px), calc(100vw - 40px)">
+              <img src="assets/pictures/cafe-dozen-1536.jpg?v=1" srcset="assets/pictures/cafe-dozen-768.jpg?v=1 768w, assets/pictures/cafe-dozen-1536.jpg?v=1 1536w" sizes="(min-width: 1240px) 560px, (min-width: 640px) calc(50vw - 60px), calc(100vw - 40px)" width="1536" height="1024" loading="lazy" decoding="async" alt="A dozen brown eggs in an open cardboard carton">
+            </picture>
             <figcaption><b>A dozen</b><span>12 eggs. A size is what a dozen weighs.</span></figcaption>
           </figure>
           <figure class="cafe-pack">
-            <img src="assets/pictures/cafe-tray.svg?v=1" width="1120" height="760" loading="lazy" decoding="async" alt="Thirty brown eggs on a cardboard tray">
+            <picture>
+              <source type="image/webp" srcset="assets/pictures/cafe-tray-768.webp?v=1 768w, assets/pictures/cafe-tray-1536.webp?v=1 1536w" sizes="(min-width: 1240px) 560px, (min-width: 640px) calc(50vw - 60px), calc(100vw - 40px)">
+              <img src="assets/pictures/cafe-tray-1536.jpg?v=1" srcset="assets/pictures/cafe-tray-768.jpg?v=1 768w, assets/pictures/cafe-tray-1536.jpg?v=1 1536w" sizes="(min-width: 1240px) 560px, (min-width: 640px) calc(50vw - 60px), calc(100vw - 40px)" width="1536" height="1024" loading="lazy" decoding="async" alt="Thirty brown eggs on a cardboard tray">
+            </picture>
             <figcaption><b>6 trays of 30</b><span>15 dozen in every box</span></figcaption>
           </figure>
         </div>
@@ -689,10 +695,10 @@
       }
       var state = { key: items[0].key, qty: 1, often: 1 };
       var sizes = $("cb-sizes");
-      // The café's prices are its egg picker: one card for each, with the drawn tray of 30 a box comes on.
+      // The café's prices are its egg picker: one card for each, with the tray of 30 a box comes on.
       sizes.innerHTML = '<legend class="sr-only">Eggs</legend>' + items.map(function (it, i) {
         return '<label class="cb-card"><input type="radio" name="cbSize" value="' + it.key + '"' + (i ? "" : " checked") + '>'
-          + '<img src="/assets/pictures/cafe-tray.svg?v=1" width="1120" height="760" alt="" decoding="async">'
+          + '<picture><source type="image/webp" srcset="/assets/pictures/cafe-tray-768.webp?v=1"><img src="/assets/pictures/cafe-tray-768.jpg?v=1" width="768" height="512" alt="" decoding="async"></picture>'
           + '<span class="cb-card-name">' + esc(it.name) + "<small>" + it.dozens + " dozen a box</small></span>"
           + '<span class="cb-card-price">' + money(it.price) + "<small>" + money(it.price / it.dozens) + " a dozen</small></span></label>";
       }).join("");
