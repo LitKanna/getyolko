@@ -930,6 +930,14 @@ body:has(#savebar) .toasts { bottom:84px; }
 .sb-acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
 .sb-acts .btn { flex:1 1 auto; }
 .sbc .stepper label { min-width:60px; padding:0 6px; }
+/* Cafés: each café's own prices and link. The price requests sit above the cafés. */
+.cf-note { margin:14px 0 0; font-size:15px; line-height:20px; }
+.cf-note span { display:block; color:var(--muted); font-size:13px; line-height:18px; margin-top:2px; }
+.cf-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; }
+.cf-more { margin-top:4px; }
+.cf-more summary { cursor:pointer; color:var(--muted); font-size:15px; line-height:20px; padding:6px 0; }
+.cf-more .cf-grid { margin-top:8px; }
+.cf-hint { margin:-4px 0 0; color:var(--muted); font-size:13px; line-height:18px; }
 .sbc .stepper input { width:44px; text-align:center; }
 .sbc .stepper button:disabled { opacity:.35; pointer-events:none; }
 .modal .sbc .sbc-sum { min-height:20px; margin:16px 2px 0; color:var(--muted); font-size:15px; line-height:20px; }
@@ -1533,6 +1541,14 @@ a.pwr:focus-visible, button.pwr:focus-visible { outline:3px solid var(--focus); 
       <div id="sb-body"></div>
     </section>
 
+    <section class="view" data-view="cafes" id="v-cafes" hidden>
+      <div class="vhead">
+        <div class="min0"><h1>Cafés</h1><p class="sub" id="cf-sub"></p></div>
+        <div class="vact"><button class="btn ghost sm" type="button" data-action="cafe-new" aria-label="Add a café"><span data-icon="plus"></span><span class="lbl">Add a café</span></button></div>
+      </div>
+      <div id="cf-body"></div>
+    </section>
+
     <section class="view grow" data-view="competitors" id="v-competitors" hidden>
       <div class="vhead">
         <div class="min0"><h1>Competitors</h1><p class="sub" id="pw-sub"></p></div>
@@ -1629,6 +1645,7 @@ const ICONS = {
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  cup: '<path d="M4.5 9h11.5v5a5 5 0 0 1-5 5H9.5a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3.5v2.5M12 3.5v2.5"/>',
   minus: '<path d="M5 12h14"/>',
   chevron: '<path d="m9 6 6 6-6 6"/>',
   up: '<path d="m6 15 6-6 6 6"/>',
@@ -1672,7 +1689,7 @@ function hydrateIcons(root) {
 function esc(v) {
   return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
 }
-function plural(n, one, many) { return n + " " + (n === 1 ? one : (many || one + "s")); }
+function plural(n, one, many) { return n + " " + (n === 1 ? one : (many || one + (/(x|ch|sh|s)$/.test(one) ? "es" : "s"))); }
 function money(n) {
   const v = Number(n);
   if (!Number.isFinite(v)) return "-";
@@ -3081,13 +3098,14 @@ const VIEWS = [
   { id: "emails", label: "Emails", icon: "mail", hash: "emails" },
   { id: "customers", label: "Customers", icon: "users", hash: "customers" },
   { id: "subscribers", label: "Subscribers", icon: "repeat", hash: "subscribers" },
+  { id: "cafes", label: "Cafés", icon: "cup", hash: "cafes" },
   { id: "competitors", label: "Competitors", icon: "trend", hash: "prices" },
   { id: "news", label: "News", icon: "news", hash: "news" },
   { id: "growers", label: "Growers", icon: "barn", hash: "growers" },
   { id: "visits", label: "Flyer visits", icon: "qr", hash: "visits" },
   { id: "images", label: "Images", icon: "image", hash: "assets" },
 ];
-const HASH_TO_VIEW = { "": "orders", orders: "orders", run: "run", stock: "stock", emails: "emails", customers: "customers", subscribers: "subscribers", prices: "competitors", competitors: "competitors", news: "news", growers: "growers", visits: "visits", assets: "images", images: "images", more: "more" };
+const HASH_TO_VIEW = { "": "orders", orders: "orders", run: "run", stock: "stock", emails: "emails", customers: "customers", subscribers: "subscribers", cafes: "cafes", prices: "competitors", competitors: "competitors", news: "news", growers: "growers", visits: "visits", assets: "images", images: "images", more: "more" };
 // The phone tab bar is for moving between sections only; everything else lives on the More page.
 const TAB_IDS = ["orders", "run", "stock", "emails"];
 function navBadge(id) {
@@ -3095,6 +3113,8 @@ function navBadge(id) {
   if (id === "emails") { const n = emailAttention(); return n ? String(n) : ""; }
   // A card that failed is the only thing here that needs the owner.
   if (id === "subscribers") { const n = SUBS ? (SUBS.subs || []).filter(function (s) { return s.status !== "cancelled" && s.cardFailed; }).length : 0; return n ? String(n) : ""; }
+  // A café asking for its price is waiting on the owner.
+  if (id === "cafes") { const n = CAFES ? (CAFES.leads || []).filter(function (l) { return !l.done; }).length : 0; return n ? String(n) : ""; }
   return "";
 }
 // Each badge remembers its last count, so a new count can pop in.
@@ -4343,6 +4363,159 @@ function renderCustomers() {
   }).join("") + "</div>";
 }
 
+/* ============================== cafés ============================== */
+// Cafés and restaurants with their own prices (Kanna, 5 Dec 2026: "dont reveal any prices to
+// anybody ... put the prices for each customer seperately"). Each café has a private link,
+// getyolko.com/cafes?c=..., that shows only its prices and orders once or weekly at them. The
+// cafés page shows no prices; its "Get your price" requests wait here until the café has prices.
+let CAFES = null;
+function cfFind(id) { return CAFES ? (CAFES.cafes || []).filter(function (c) { return c.id === id; })[0] : null; }
+function cfLead(id) { return CAFES ? (CAFES.leads || []).filter(function (l) { return l.id === id; })[0] : null; }
+function cfPrices(c) {
+  return (CAFES.products || []).filter(function (p) { return Number((c.prices || {})[p.key]) > 0; }).map(function (p) { return p.name + " " + money(c.prices[p.key]); }).join(" · ");
+}
+/** What WhatsApp opens with on the owner's phone. Nothing is sent until the owner sends it. */
+function cfMessage(c) {
+  const first = String(c.contact || "").trim().split(/\s+/)[0];
+  return (first ? "Hi " + first + ", " : "Hi, ") + "here are YOLKO's egg prices for " + c.business + ", with your own order page: " + c.link + "\n\nOrder by Thursday night for Saturday morning. Delivery is free on weekly orders.";
+}
+const CF_EGGS = { cage600: "Cage 600g", cage700: "Cage 700g", fr600: "Free range 600g", fr700: "Free range 700g", other: "Other sizes" };
+function renderCafes() {
+  const body = $("cf-body");
+  if (!body) return;
+  if (!CAFES) {
+    body.innerHTML = '<div class="cgrid">' + [1, 2, 3].map(function () { return '<div class="card cc"><span class="sk" style="width:60%;height:14px"></span><span class="sk" style="height:36px;margin-top:16px"></span><span class="sk" style="height:40px;margin-top:12px"></span></div>'; }).join("") + "</div>";
+    return;
+  }
+  const leads = (CAFES.leads || []).filter(function (l) { return !l.done; });
+  const cafes = CAFES.cafes || [];
+  const on = cafes.filter(function (c) { return c.status === "active"; }).length;
+  $("cf-sub").textContent = cafes.length ? plural(on, "café") + " taking orders" + (leads.length ? ", " + plural(leads.length, "price request") + " waiting" : "") : leads.length ? plural(leads.length, "price request") + " waiting" : "";
+  let html = "";
+  if (leads.length) {
+    html += '<div class="mhead">Asked for prices</div><div class="cgrid cascade">' + leads.map(function (l) {
+      const eggs = (l.eggs || []).map(function (e) { return CF_EGGS[e] || e; }).join(", ");
+      return '<div class="card cc"><div class="cc-top"><span class="av">' + esc(initials(l.business)) + '</span><div class="nm"><b>' + esc(l.business) + "</b><span>" + esc([l.name, l.suburb].filter(Boolean).join(" · ")) + "</span></div></div>" +
+        '<p class="cf-note">' + esc([eggs || "Eggs not said", l.boxes ? l.boxes + " a week" : ""].filter(Boolean).join(", ")) + (l.message ? "<span>" + esc(l.message) + "</span>" : "") + "</p>" +
+        '<div class="cc-foot"><span class="insight due">Asked ' + esc(fmtDay(l.at)) + "</span>" +
+          '<button type="button" class="btn ghost sm" data-action="cafe-from-lead" data-id="' + esc(l.id) + '">Set prices</button>' +
+          (l.phone ? '<a class="ib" href="' + esc(waLink(l.phone)) + '" target="_blank" rel="noopener" title="WhatsApp ' + esc(fmtPhone(l.phone)) + '" aria-label="WhatsApp">' + ic("chat") + "</a>" : "") +
+          '<button type="button" class="ib" data-action="cafe-lead-done" data-id="' + esc(l.id) + '" title="Tick off" aria-label="Tick off">' + ic("check") + "</button>" +
+        "</div></div>";
+    }).join("") + "</div>";
+  }
+  if (!cafes.length) {
+    html += '<div class="card"><div class="empty-state">' + ic("cup", 28) + "<b>No cafés yet</b><p>Add a café to give it its own prices and a private link to order at them.</p></div></div>";
+  } else {
+    html += (leads.length ? '<div class="mhead">Cafés</div>' : "") + '<div class="cgrid cascade">' + cafes.map(function (c) {
+      const weekly = (c.weekly || []).filter(function (w) { return w.status === "active"; });
+      const ins = c.status !== "active" ? ["Paused", "soft"] : weekly.length ? [weekly.map(function (w) { return w.item; }).join(", ") + (weekly[0].every === 2 ? " fortnightly" : " weekly"), "good"] : ["No weekly order yet", "soft"];
+      return '<div class="card cc' + (c.status === "active" ? "" : " off") + '"><div class="cc-top"><span class="av">' + esc(initials(c.business)) + '</span><div class="nm"><b>' + esc(c.business) + "</b><span>" + esc([c.contact, c.suburb].filter(Boolean).join(" · ") || "No contact yet") + "</span></div></div>" +
+        '<p class="cf-note">' + esc(cfPrices(c) || "No prices") + "<span>A box of 15 dozen</span></p>" +
+        '<div class="cc-foot"><span class="insight ' + ins[1] + '">' + esc(ins[0]) + "</span>" +
+          '<button type="button" class="btn ghost sm" data-action="cafe-edit" data-id="' + esc(c.id) + '">Edit</button>' +
+          '<button type="button" class="ib" data-action="copy" data-text="' + esc(c.link) + '" data-msg="Link copied" title="Copy their link" aria-label="Copy their link">' + ic("link") + "</button>" +
+          (c.phone ? '<a class="ib" href="' + esc(waLink(c.phone) + "?text=" + encodeURIComponent(cfMessage(c))) + '" target="_blank" rel="noopener" title="Send their link on WhatsApp" aria-label="Send their link on WhatsApp">' + ic("chat") + "</a>" : "") +
+        "</div></div>";
+    }).join("") + "</div>";
+  }
+  body.innerHTML = html;
+}
+async function loadCafes(quiet) {
+  const r = await api("/api/admin/trade");
+  if (!r.ok) {
+    if (!quiet && S.view === "cafes") {
+      if (!CAFES) $("cf-body").innerHTML = '<div class="card"><div class="empty-state">' + ic("alert", 28) + "<b>Could not load the cafés</b><p>Check the connection and try again.</p></div></div>";
+      else toast("Could not refresh the cafés");
+    }
+    return;
+  }
+  CAFES = r.data;
+  renderNav();
+  if (S.view === "cafes") renderCafes();
+  if (S.view === "more") renderMore();
+}
+/** Add or edit a café: its details and its price for each box. From a price request, `lead` fills it in. */
+function cfSheet(c, lead) {
+  const isNew = !c;
+  const v = c || { business: lead ? lead.business : "", contact: lead ? lead.name : "", phone: lead ? lead.phone : "", email: "", street: "", suburb: lead ? lead.suburb : "", postcode: "", prices: {}, status: "active", note: lead && lead.message ? lead.message : "" };
+  const products = CAFES.products || [];
+  const priceOf = function (p) {
+    const have = Number((v.prices || {})[p.key]);
+    return have > 0 ? have : isNew && p.start ? p.start : "";
+  };
+  const box = function (p) {
+    return '<label class="field"><span>' + esc(p.name) + '</span><span class="money"><i>$</i><input class="inp num" data-price="' + esc(p.key) + '" type="number" inputmode="decimal" min="0" step="0.5" value="' + esc(priceOf(p)) + '"></span></label>';
+  };
+  const first = products.filter(function (p) { return p.first; });
+  const more = products.filter(function (p) { return !p.first; });
+  const moreOpen = more.some(function (p) { return Number((v.prices || {})[p.key]) > 0; });
+  const text = function (id, label, value, attrs) { return '<label class="field"><span>' + label + '</span><input class="inp" id="' + id + '" type="text" autocomplete="off" value="' + esc(value || "") + '"' + (attrs || "") + "></label>"; };
+  const html = '<div class="pw-form">' +
+    text("cf-business", "Café or restaurant", v.business, ' maxlength="80" placeholder="Bean There Café"' + (isNew && !lead ? " autofocus" : "")) +
+    '<div class="two">' + text("cf-contact", "Contact name", v.contact, ' maxlength="80"') + text("cf-phone", "Mobile", fmtPhone(v.phone), ' inputmode="tel" maxlength="14" placeholder="0412 345 678"') + "</div>" +
+    text("cf-email", "Email, if you have it", v.email, ' inputmode="email" maxlength="120"') +
+    text("cf-street", "Street address", v.street, ' maxlength="120" placeholder="Shop 2, 10 Crown Street"') +
+    '<div class="two">' + text("cf-suburb", "Suburb", v.suburb, ' maxlength="60"') + text("cf-postcode", "Postcode", v.postcode, ' inputmode="numeric" maxlength="4"') + "</div>" +
+    '<div class="field"><span>Price for a box of 15 dozen</span><div class="cf-grid">' + first.map(box).join("") + "</div></div>" +
+    (more.length ? '<details class="cf-more"' + (moreOpen ? " open" : "") + "><summary>More sizes</summary><div class=\"cf-grid\">" + more.map(box).join("") + "</div></details>" : "") +
+    '<p class="cf-hint">Leave a size empty and they won\u2019t see it. Only this café sees these prices, through its own link.</p>' +
+    (isNew ? "" : '<div class="field"><span>Their link</span><div class="seg wide" role="radiogroup" aria-label="Their link"><label><input type="radio" name="cf-status" value="active"' + (v.status === "active" ? " checked" : "") + '><span>Taking orders</span></label><label><input type="radio" name="cf-status" value="paused"' + (v.status !== "active" ? " checked" : "") + "><span>Paused</span></label></div></div>") +
+    '<label class="field"><span>Note, only for you</span><input class="inp" id="cf-note" type="text" autocomplete="off" maxlength="300" value="' + esc(v.note || "") + '"></label>' +
+    "</div>";
+  return openModal({
+    title: isNew ? (lead ? "Prices for " + lead.business : "Add a café") : v.business,
+    cls: "pw-sheet",
+    html: html,
+    actions: [{ label: "Cancel", kind: "ghost", value: null }, { label: "Save", kind: "primary", value: true }],
+    validate: function (w) {
+      if (w.querySelector("#cf-business").value.trim().length < 2) return "Enter the café's name";
+      const ph = w.querySelector("#cf-phone").value.replace(/\D/g, "");
+      if (ph && !/^0\d{9}$/.test(ph)) return "The mobile should be 10 digits";
+      if (!qsa("[data-price]", w).some(function (i) { return Number(i.value) > 0; })) return "Give at least one price";
+      return "";
+    },
+    collect: function (w) {
+      const prices = {};
+      qsa("[data-price]", w).forEach(function (i) { if (Number(i.value) > 0) prices[i.getAttribute("data-price")] = Number(i.value); });
+      const st = w.querySelector('input[name="cf-status"]:checked');
+      return {
+        id: isNew ? "" : v.id,
+        business: w.querySelector("#cf-business").value.trim(),
+        contact: w.querySelector("#cf-contact").value.trim(),
+        phone: w.querySelector("#cf-phone").value.replace(/\D/g, ""),
+        email: w.querySelector("#cf-email").value.trim(),
+        street: w.querySelector("#cf-street").value.trim(),
+        suburb: w.querySelector("#cf-suburb").value.trim(),
+        postcode: w.querySelector("#cf-postcode").value.trim(),
+        note: w.querySelector("#cf-note").value.trim(),
+        prices: prices,
+        status: st ? st.value : "active",
+      };
+    },
+    submit: async function (cafe) {
+      const r = await api("/api/admin/trade", { method: "POST", body: { action: "save", cafe: cafe, lead: lead ? lead.id : "" } });
+      if (!r.ok) return r.data.error || "Not saved. Try again";
+      CAFES = r.data;
+      renderNav();
+      if (S.view === "cafes") renderCafes();
+      const saved = cfFind(r.data.saved);
+      if (saved) toast(isNew ? saved.business + " added" : "Saved", { label: "Copy link", run: function () { copyText(saved.link, "Link copied"); } });
+      return "";
+    },
+  });
+}
+async function cfLeadDone(t) {
+  const id = t.getAttribute("data-id");
+  const send = function (done) { return api("/api/admin/trade", { method: "POST", body: { action: "lead", id: id, done: done } }); };
+  const r = await send(true);
+  if (!r.ok) { toast("Not saved. Try again"); return; }
+  CAFES = r.data;
+  renderNav();
+  renderCafes();
+  toast("Ticked off", { label: "Undo", run: async function () { const u = await send(false); if (u.ok) { CAFES = u.data; renderNav(); renderCafes(); } } });
+}
+
 /* ============================== subscribers ============================== */
 // Weekly and fortnightly orders. Just after orders close on Thursday night the Worker charges each
 // saved card and writes a normal paid order for Saturday, so the run, the stock and the emails
@@ -4437,8 +4610,9 @@ function renderSubs() {
       const ins = sbInsight(s, w);
       const off = s.status === "cancelled";
       const c = s.card || {};
-      return '<div class="card cc' + (off ? " off" : "") + '"><div class="cc-top"><span class="av">' + esc(initials(s.name)) + '</span><div class="nm"><b>' + esc(s.name || "No name") + "</b><span>" + esc([s.every === 2 ? "Fortnightly" : "Weekly", s.suburb].filter(Boolean).join(" · ")) + '</span></div><span class="cc-spend num">' + esc(money(s.total)) + "</span></div>" +
-        '<div class="cc-stats"><div><b class="num">' + s.trays + "</b><span>" + (s.trays === 1 ? (s.unit || "tray") : (s.unit || "tray") + "s") + "</span></div><div><b>" + esc(s.status === "active" ? s.nextLabel : "-") + "</b><span>next</span></div><div><b class=\"num\">" + s.runs + "</b><span>delivered</span></div><div><b class=\"num\">" + esc(c.last4 || "-") + "</b><span>" + esc(sbBrand(s) || "card") + "</span></div></div>" +
+      const who = s.trade ? s.trade.business : s.name;
+      return '<div class="card cc' + (off ? " off" : "") + '"><div class="cc-top"><span class="av">' + esc(initials(who)) + '</span><div class="nm"><b>' + esc(who || "No name") + "</b><span>" + esc([s.every === 2 ? "Fortnightly" : "Weekly", s.trade ? s.name : "", s.suburb].filter(Boolean).join(" · ")) + '</span></div><span class="cc-spend num">' + esc(money(s.total)) + "</span></div>" +
+        '<div class="cc-stats"><div><b class="num">' + s.trays + "</b><span>" + plural(s.trays, s.unit || "tray").replace(/^\S+ /, "") + "</span></div><div><b>" + esc(s.status === "active" ? s.nextLabel : "-") + "</b><span>next</span></div><div><b class=\"num\">" + s.runs + "</b><span>delivered</span></div><div><b class=\"num\">" + esc(c.last4 || "-") + "</b><span>" + esc(sbBrand(s) || "card") + "</span></div></div>" +
         '<div class="cc-foot"><span class="insight ' + ins[1] + '">' + esc(ins[0]) + "</span>" +
           '<button type="button" class="btn ghost sm" data-action="sub-open" data-id="' + esc(s.id) + '">' + (off ? "Details" : "Manage") + "</button>" +
           (s.phone ? '<a class="ib" href="' + esc(waLink(s.phone)) + '" target="_blank" rel="noopener" title="WhatsApp ' + esc(fmtPhone(s.phone)) + '" aria-label="WhatsApp">' + ic("chat") + "</a>" : "") +
@@ -4498,7 +4672,8 @@ const SB_SIZE = { tray1: "1 tray", tray2: "2 trays", box: "Full box" };
 /** Size, how many and how often for one repeat order, for when a customer asks the shop to change it. */
 async function sbChange(s) {
   const first = sbFirst(s);
-  const sizes = (SUBS.sizes || []).slice();
+  // A café changes between the boxes it has a price for.
+  const sizes = (s.trade ? s.trade.sizes || [] : SUBS.sizes || []).slice();
   // A size the shop no longer sells stays on offer for the order that already has it.
   if (!sizes.some(function (z) { return z.key === s.bundle; })) sizes.push({ key: s.bundle, price: s.quantity ? s.total / s.quantity : 0, trays: s.quantity ? s.trays / s.quantity : 1, unit: s.unit });
   const max = SUBS.qtyMax || 20;
@@ -5743,6 +5918,7 @@ function showView(v) {
   if (v === "emails") { renderEmails(); loadEmails(); }
   if (v === "customers") renderCustomers();
   if (v === "subscribers" && changed) { renderSubs(); loadSubs(); }
+  if (v === "cafes" && changed) { renderCafes(); loadCafes(); }
   if (v === "run") { if (changed) { S.runOpen = null; loadSubs(true); } renderRun(); }
   syncWakeLock();
   if (v === "competitors" && changed) loadPriceWatch();
@@ -5844,6 +6020,10 @@ const ACTIONS = {
   "gr-open": grOpen,
   "gr-csv": grCsv,
   "sub-open": sbOpen,
+  "cafe-new": function () { if (CAFES) cfSheet(null, null); else loadCafes().then(function () { if (CAFES) cfSheet(null, null); }); },
+  "cafe-edit": function (t) { const c = cfFind(t.getAttribute("data-id")); if (c) cfSheet(c, null); },
+  "cafe-from-lead": function (t) { const l = cfLead(t.getAttribute("data-id")); if (l) cfSheet(null, l); },
+  "cafe-lead-done": cfLeadDone,
   "sub-act": sbAct,
   "sub-all": sbAll,
   "gr-mail": function (t) { composeMail({ to: t.getAttribute("data-to"), subject: "", draftKey: "g:" + t.getAttribute("data-to") }); },

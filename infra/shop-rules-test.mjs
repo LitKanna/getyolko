@@ -211,9 +211,22 @@ function find(files, re) {
   }
 }
 
+// 14. The cafés page names no egg price (Kanna, 5 Dec 2026: "dont reveal any prices to anybody ...
+//     put the prices for each customer seperately"). A café sees its own prices only through its own
+//     link (/cafes?c=...), which the page reads from /api/trade. The $5 is the shop's delivery fee.
+{
+  const rule = "NO PRICE ON THE CAFÉS PAGE: a café sees its prices only through its own link";
+  for (const h of find(["cafes.html"], /\$\s?\d[\d,.]*/)) {
+    if (h.match === "$5" && /delivery|one-off/.test(h.text)) continue;
+    fail(rule, h.where, `"${h.text}"`);
+  }
+  for (const h of find(["cafes.html"], /"(priceRange|price|lowPrice|highPrice)"\s*:/)) fail(rule, h.where, `"${h.text}"`);
+  if (/\/api\/settings/.test(read("cafes.html"))) fail(rule, "cafes.html", "reads the shop's prices from /api/settings");
+}
+
 if (failures.length) {
   console.error(`shop rules: ${failures.length} broken\n\n  ${failures.join("\n\n  ")}\n`);
   console.error("These are Kanna's standing rules. Fix the change, not the rule. See AGENTS.md \"Shop rules\".");
   process.exit(1);
 }
-console.log(`shop rules: all 13 rules hold across ${SHOP.length + SENT.length} files`);
+console.log(`shop rules: all 14 rules hold across ${SHOP.length + SENT.length} files`);

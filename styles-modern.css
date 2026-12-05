@@ -3162,6 +3162,862 @@ section {
   vertical-align: 2px;
 }
 
+/* ---------- Cafés page (/cafes) ----------
+   For café and restaurant owners (Kanna, 5 Dec 2026). The page names no egg price: what we
+   deliver, the delivery check, "Get your price", and how skip, pause, cancel and the emails work
+   beside a picture of the order page. A café's own link adds its prices and an order form
+   (#yours) and hides the public parts ([data-public]). */
+.is-cafe [data-public] {
+  display: none;
+}
+
+.cafe-off,
+.cafe-sheet {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1.5rem, 4.4vw, 3.5rem);
+  border-radius: var(--r-xl);
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+}
+
+.cafe-off {
+  justify-items: start;
+}
+
+.cafe-off h2,
+.cafe-sheet-head h2 {
+  margin: 0;
+  font-size: clamp(2rem, 2.6vw + 0.5rem, 3.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.cafe-off p,
+.cafe-sheet-head > p:last-child {
+  max-width: 40ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(1rem, 0.3vw + 0.90625rem, 1.125rem);
+}
+
+.cafe-sheet-head {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.cafe-kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 1000px) {
+  .cafe-sheet {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: clamp(2.5rem, 5vw, 5rem);
+  }
+}
+
+.cafe-table th:first-child {
+  width: auto;
+}
+
+@media (max-width: 599px) {
+  .cafe-table thead th {
+    white-space: normal;
+  }
+}
+
+.cafe-builder {
+  margin-top: clamp(1rem, 2.4vw, 1.75rem);
+}
+
+.cb-sizes.is-many {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.cb-sizes.is-many .bundle-opt {
+  min-height: 3rem;
+  padding: 0 1.125rem;
+  background: var(--paper);
+}
+
+.cb-sizes.is-many .bundle-opt:has(input:checked) {
+  background: var(--ink);
+}
+
+.cb-details {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 0.5rem;
+}
+
+.cb-h {
+  margin: 0 0 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.cb-error {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--r-sm);
+  background: #fff6f5;
+  color: var(--red);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.cb-secure {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* What we deliver: three plain cards, then the delivery check beside the next Saturday. */
+.cafe-cards {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .cafe-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .cafe-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.cafe-cards li {
+  padding: clamp(1.25rem, 2.4vw, 1.75rem);
+  border-radius: var(--r-lg);
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+}
+
+.cafe-cards h3 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.25rem, 0.6vw + 1.0625rem, 1.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.cafe-cards p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.cafe-area {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: var(--r-xl);
+  background: var(--sand);
+}
+
+.cafe-area h3 {
+  margin: 0 0 0.875rem;
+  font-size: clamp(1.375rem, 0.8vw + 1.125rem, 1.75rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.cafe-area .suburb-check {
+  background: var(--paper);
+}
+
+.cafe-area .area-status {
+  margin-top: 0.75rem;
+}
+
+@media (min-width: 900px) {
+  .cafe-area {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    align-items: center;
+    gap: clamp(2rem, 5vw, 4rem);
+  }
+}
+
+/* Get your price: the request beside its one line of why. */
+.cafe-ask-form {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.cafe-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.cafe-pick legend {
+  margin: 0 0 0.625rem 0.25rem;
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.cafe-pick .bundle-opt {
+  min-height: 3rem;
+  padding: 0 1.125rem;
+  border: 1.5px solid var(--line);
+  background: var(--paper);
+}
+
+.cafe-pick .bundle-opt:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.cafe-pick-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  max-width: 22rem;
+}
+
+.field textarea {
+  display: block;
+  width: 100%;
+  min-height: 7rem;
+  padding: 1.6875rem 1.125rem 0.75rem;
+  border: 1.5px solid transparent;
+  border-radius: 1rem;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.field textarea::placeholder {
+  color: #8f8a7f;
+  font-weight: 500;
+  opacity: 1;
+}
+
+.field textarea:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 0.25rem rgba(20, 18, 14, 0.08);
+}
+
+.cafe-ask-sheet .field input,
+.cafe-ask-sheet .field textarea {
+  border-color: var(--line);
+  background: var(--cream);
+  box-shadow: none;
+}
+
+.cafe-ask-go {
+  justify-self: start;
+  min-width: 14rem;
+}
+
+.cafe-thanks {
+  align-self: center;
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  border-radius: var(--r-lg);
+  background: var(--sand);
+}
+
+.cafe-thanks h3 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.5rem, 1vw + 1.125rem, 2rem);
+  letter-spacing: -0.02em;
+}
+
+.cafe-thanks p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+@media (max-width: 599px) {
+  .cafe-ask-go {
+    justify-self: stretch;
+  }
+}
+
+.area-sheet {
+  display: grid;
+  gap: clamp(1.75rem, 3vw, 2.5rem);
+  padding: clamp(1.5rem, 4.4vw, 3.5rem);
+  border-radius: var(--r-xl);
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+}
+
+@media (min-width: 1000px) {
+  .area-sheet {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: clamp(2.5rem, 5vw, 5rem);
+  }
+}
+
+.area-ask {
+  display: grid;
+  gap: 1.125rem;
+  min-width: 0;
+}
+
+.area-ask h2 {
+  max-width: 13ch;
+  margin: 0;
+  font-size: clamp(2rem, 2.6vw + 0.5rem, 3.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+.area-ask > p {
+  max-width: 38ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(1rem, 0.3vw + 0.90625rem, 1.125rem);
+  text-wrap: balance;
+}
+
+.area-ask .suburb-check {
+  margin-top: 0.25rem;
+}
+
+.area-status {
+  min-height: 1.5em;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.area-status:empty {
+  display: none;
+}
+
+.area-status.is-yes::before,
+.area-status.is-no::before {
+  content: "";
+  display: inline-block;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--green);
+  vertical-align: 0.08em;
+}
+
+.area-status.is-no::before {
+  background: var(--red);
+}
+
+.area-prices {
+  display: grid;
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+.sheet-for {
+  margin: 0;
+  font-size: clamp(1.125rem, 0.4vw + 1rem, 1.375rem);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.sheet-table {
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
+.sheet-table thead th {
+  background: var(--paper);
+}
+
+.sheet-table:not(.all-cols) th:first-child {
+  width: 36%;
+}
+
+.sheet-table tbody th span {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.sheet-table td:nth-child(2) {
+  font-weight: 800;
+}
+
+.sheet-table td:nth-child(3) {
+  font-weight: 600;
+}
+
+.sheet-table .sheet-group th {
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
+  background: var(--sand);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.sheet-table th,
+.sheet-table td {
+  padding-left: clamp(0.75rem, 1.6vw, 1.5rem);
+  padding-right: clamp(0.5rem, 1.2vw, 1.25rem);
+}
+
+.sheet-table thead th {
+  white-space: nowrap;
+}
+
+/* Next delivery, the time, the cutoff and the fee, for the suburb just checked. */
+.area-facts {
+  margin: 0.25rem 0 0;
+}
+
+.area-facts div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.area-facts div:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.area-facts dt {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.area-facts dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+@media (max-width: 599px) {
+  .area-sheet {
+    padding: 1.5rem 1rem 1rem;
+  }
+
+  .area-ask {
+    padding: 0 0.375rem;
+  }
+
+  .sheet-for {
+    padding: 0 0.375rem;
+  }
+
+  .sheet-table th,
+  .sheet-table td {
+    padding-left: 0.625rem;
+    padding-right: 0.5rem;
+  }
+}
+
+/* The weekly order builder: the order card's yolk poster, its switches on the left and the order
+   itself on a white card on the right, with its price in the order card's big type. */
+.bulk-builder {
+  display: grid;
+  gap: 1.25rem;
+  padding: 0.625rem;
+  border-radius: var(--r-xl);
+  background: var(--yolk);
+  container-type: inline-size;
+}
+
+.bb-pick {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.25rem 0.625rem 0;
+}
+
+.bb-head {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.bb-head h2 {
+  margin: 0;
+  font-size: clamp(2rem, 9cqw, 3.5rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+.bb-head p {
+  margin: 0;
+  color: rgba(20, 18, 14, 0.78);
+  font-size: clamp(0.9375rem, 0.3vw + 0.875rem, 1.125rem);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.bb-row {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.bb-qty {
+  height: 3.75rem;
+}
+
+.bb-qty .step-value {
+  font-size: 1.375rem;
+}
+
+.bb-often {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+}
+
+.bb-sum {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  min-width: 0;
+  padding: 1.5rem 1.25rem 1.25rem;
+  border-radius: calc(var(--r-xl) - 0.625rem);
+  background: var(--paper);
+}
+
+.bb-what {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.bb-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.25rem 0.875rem;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.bb-num {
+  display: flex;
+  align-items: flex-start;
+  font-size: clamp(4.5rem, 24cqw, 7rem);
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+}
+
+.bb-num.is-long {
+  font-size: clamp(3.75rem, 19cqw, 5.5rem);
+}
+
+.bb-cur {
+  margin: 0.02em 0.06em 0 0;
+  font-size: 0.44em;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.bb-per {
+  padding-bottom: 0.05em;
+  font-size: clamp(1.125rem, 4cqw, 1.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.bb-eggs {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.bb-when {
+  margin: 0.375rem 0 0;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.bb-stock {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--r-sm);
+  background: var(--sand);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.bb-go {
+  width: 100%;
+  margin-top: 0.375rem;
+}
+
+@container (min-width: 30rem) {
+  .bb-row {
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1000px) {
+  .bulk-builder {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 3vw, 3rem);
+    padding: 0.875rem;
+  }
+
+  .bb-pick {
+    align-content: center;
+    gap: 1.125rem;
+    padding: clamp(1.5rem, 3vw, 2.5rem) 0 clamp(1.5rem, 3vw, 2.5rem) clamp(1.25rem, 3vw, 2.75rem);
+  }
+
+  .bb-head h2 {
+    font-size: clamp(2.25rem, 4.4cqw, 3.5rem);
+  }
+
+  .bb-sum {
+    padding: clamp(1.5rem, 2.8vw, 2.5rem);
+  }
+
+  .bb-num {
+    font-size: clamp(5rem, 9.5cqw, 8.5rem);
+  }
+
+  .bb-num.is-long {
+    font-size: clamp(4rem, 7.4cqw, 6.5rem);
+  }
+
+  .bb-per {
+    font-size: clamp(1.25rem, 1.9cqw, 1.75rem);
+  }
+}
+
+/* Skip, pause or cancel: four short notes beside a picture of the order page itself. */
+.manage-grid {
+  display: grid;
+  gap: clamp(2.5rem, 5vw, 5rem);
+}
+
+@media (min-width: 1000px) {
+  .manage-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+    align-items: center;
+  }
+}
+
+.manage-copy .section-head {
+  margin-bottom: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+.manage-list {
+  display: grid;
+  gap: 1.5rem 2.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .manage-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.manage-list li {
+  padding-top: 1rem;
+  border-top: 2px solid var(--ink);
+}
+
+.manage-list h3 {
+  margin: 0 0 0.375rem;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.manage-list p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.peek {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  margin: 0;
+}
+
+.peek-card {
+  width: min(100%, 23.5rem);
+  padding: 1.375rem 1rem 1.25rem;
+  border-radius: 2rem;
+  background: var(--sand);
+  box-shadow: var(--shadow-float);
+}
+
+.peek-logo {
+  display: block;
+  width: auto;
+  height: 1.875rem;
+  margin: 0 0 0.875rem 0.5rem;
+  overflow: visible;
+}
+
+.peek-sheet {
+  display: grid;
+  padding: 1.375rem 1.25rem 1.25rem;
+  border-radius: 1.25rem;
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+}
+
+.peek-kicker {
+  margin: 0 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.peek-h {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.peek-facts {
+  margin: 1rem 0 0;
+}
+
+.peek-facts div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.6875rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.peek-facts div:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.peek-facts dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.peek-facts dd {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: right;
+}
+
+.peek-facts dd > span {
+  display: block;
+}
+
+.peek-facts dd > span + span {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.peek-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.875rem;
+  margin-top: 1rem;
+  border-radius: 62.4375rem;
+  background: var(--yolk);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.peek-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.peek-pair .peek-btn {
+  margin-top: 0.5rem;
+}
+
+.peek-btn.is-soft {
+  background: var(--sand);
+}
+
+.peek-quiet {
+  margin-top: 0.875rem;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.peek figcaption {
+  max-width: 23.5rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+}
+
 /* ---------- Egg prices page (/egg-prices-sydney) ----------
    A guide, not a table of other shops (Kanna, 15 Nov 2026). The first rebuild was an ink board
    with an egg drawn for every pack; Kanna called it "ai slop", turned down a second board with
@@ -4222,6 +5078,16 @@ body:has(> main > .notfound) > main {
   .price-table th:nth-child(2),
   .price-table td:nth-child(2) {
     display: none;
+  }
+
+  /* The bulk page's sheet has no eggs column: its second column is the price. */
+  .sheet-table th:nth-child(2),
+  .sheet-table td:nth-child(2) {
+    display: table-cell;
+  }
+
+  .sheet-table:not(.all-cols) th:first-child {
+    width: 36%;
   }
 
   .price-table:not(.all-cols) th:first-child {
