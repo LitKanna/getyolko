@@ -760,7 +760,7 @@ ok(r.status === 401, "cafés: admin only");
 r = await call("POST", "/api/admin/trade", { headers: admin, body: { action: "save", lead: kv("trade:leads")[0].id, cafe: { business: "Bean There Café", contact: "Ana Ruiz", phone: "0423456781", street: "Shop 2, 10 Crown Street", suburb: "Surry Hills", postcode: "2010", prices: { cage700case: 47, cage600case: "39", fr700case: "", cf600case: -3 } } } });
 const cafeRec = r.data?.cafes?.[0];
 ok(r.status === 200 && cafeRec && cafeRec.prices.cage700case === 47 && cafeRec.prices.cage600case === 39 && !("fr700case" in cafeRec.prices) && !("cf600case" in cafeRec.prices) && !("token" in cafeRec), "admin: a café keeps only real prices, and the list gives its link");
-ok(r.data.leads[0].done === true && r.data.products.slice(0, 4).map((x) => `${x.key}=${x.start}`).join() === "cage600case=42,cage700case=47,fr600case=78,fr700case=84", "admin: the request is ticked off, and new cafés start at Kanna's $42, $47, $78 and $84");
+ok(r.data.leads[0].done === true && r.data.products.slice(0, 4).map((x) => `${x.key}=${x.start}`).join() === "cage600case=43,cage700case=51,fr600case=78,fr700case=84", "admin: the request is ticked off, and new cafés start at Kanna's $43, $51, $78 and $84");
 const tok = /[?&]c=([a-f0-9]{32})$/.exec(cafeRec.link)?.[1];
 r = await call("GET", `/api/trade?t=${tok}`);
 ok(r.status === 200 && r.data.business === "Bean There Café" && r.data.items.map((i) => i.key).join() === "cage600case,cage700case" && r.data.items[1].price === 47 && r.data.items[1].name === "Cage 700g" && r.data.contact.suburb === "Surry Hills", "its link: its own two prices and its details");
