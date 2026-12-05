@@ -97,27 +97,23 @@ Kanna replaced the bulk eggs page with a page for cafés and restaurants. Rules:
   trays). The page shows four: cage 600g and 700g, free range 600g and 700g (`TRADE_FIRST`);
   other sizes sit under "More sizes" in Admin. `TRADE_START` holds Kanna's prices, used as the
   starting prices for a new café: cage 600g $42, 700g $47, free range 600g $78, 700g $84.
-- The look (redesigned 5 Dec 2026, after Kanna called the first one "so bad"): its own first
-  screen, not `heroSection`. An ink panel (`.cafe-hero`, `.ch-panel`) with the words on the left
-  and a real photo of a box's six cardboard trays of 30 on the right (on top on phones), the
-  usual three hero facts under the buttons. Then "What we deliver": three figures (15 dozen, 6
-  trays, 1 to 10 boxes), one card per kind (Cage, Free range) with its photo and its 600g and
-  700g as tiles, and the delivery check as one white bar. "Get your price" is an ink panel with
-  three numbered steps (yolk circles) beside the form on a white card; once sent, the card says
-  thanks with a yolk tick. The heading is sized by its own column (`13cqi`), so "Eggs for cafés"
-  stays on one line on every desktop. Yellow only on buttons, the step numbers and the total.
-- Photos: real photographs of brown eggs on 30-egg cardboard trays, what a café box holds. To
-  Kanna a café box is "dozen eggs / cardboard tray eggs". Turned down: a bowl of eggs, a tight
-  side view of stacked trays, a single full tray of 30 and trays seen flat from above. The first
-  screen is `cafe-box` (Pexels 11750605; its carton was blue and is recoloured to plain
-  cardboard; the cartons carry generic "UP" arrows), the cards are two crops of one Melbourne
-  market stall (Pexels 38912506: kraft trays for cage, grey for free range), and a café's price
-  cards use square cuts of the same (`cafe-<cage|free-range>-sq-320`). Pexels licence: free for
-  a shop to use and change, no credit needed. `CAFE_EGGS`, `CAFE_PIC_V` (bump on any change);
-  sources in `/mnt/project-files/site/cafes-redesign/photos/SOURCES.txt`. They are not photos
-  of YOLKO's own eggs: never caption them as such. The old `bulk` café table photo is unused.
-- A café's link shows its prices as cards it picks from (`#cb-sizes .cb-card`: square photo,
-  name, box price, price a dozen), then the order on two cards: how many, how often and the
+- The look (redesigned 5 Dec 2026, after Kanna called the first one "so bad"; first screen
+  drawn the same day: "just like main page i want an art work on the page of cafes"). The first
+  screen is a drawn café, like the homepage's farm (see "Cafés page first screen" below), with
+  the usual three hero facts under it. Then "What we deliver": the heading, two drawings side by
+  side on sand (a dozen in its carton, "A dozen"; a cardboard tray of 30, "6 trays of 30, 15
+  dozen in every box"), one white card per kind (Cage, Free range) with its 600g and 700g as
+  tiles, and the delivery check as one white bar. "Get your price" is an ink panel with three
+  numbered steps (yolk circles) beside the form on a white card; once sent, the card says thanks
+  with a yolk tick. Yellow only on buttons, the step numbers and the total.
+- The dozen and the tray (`assets/pictures/cafe-dozen.svg`, `cafe-tray.svg`, `CAFE_SVG_V`):
+  Kanna sent two shop pictures (a dozen, a tray of 30) and asked for them "with highest vector
+  and SVG quality". They are drawn new in code, never traced or copied from that shop; the
+  generators are in `/mnt/project-files/site/cafes-redesign/art/svg/` (`dozen.py`, `tray.py`).
+  To Kanna a café box is "dozen eggs / cardboard tray eggs". The earlier photos (a box of trays,
+  a market stall) were taken off; no egg photos on this page.
+- A café's link shows its prices as cards it picks from (`#cb-sizes .cb-card`: the tray
+  drawing on sand, name, box price, price a dozen), then the order on two cards: how many, how often and the
   address on white, the total and Pay on yolk.
 - Through its link a café orders once (+$5 delivery) or weekly or fortnightly (free delivery),
   1 to 10 boxes, and pays on Stripe. `/api/buy-now` with `trade: <token>` prices the order from
@@ -127,6 +123,30 @@ Kanna replaced the bulk eggs page with a page for cafés and restaurants. Rules:
 - The public page asks for prices instead ("Get your price", `POST /api/trade/request`,
   rate-limited, honeypot): the request lands in Admin > Cafés under "Asked for prices" and is
   emailed to orders@. Kanna sets prices from it and sends the link by WhatsApp (copy button).
+
+### Cafés page first screen (the café; 5 Dec 2026)
+`cafe.js` draws it into `<div class="farm cafe-art" data-cafe>` in the hero (`.hero-farm
+.hero-cafe`); pictures in `assets/cafe/` (sources in `assets/cafe/SOURCES.txt`). Like the farm:
+- Egg Crew hand only, no words, no price, no brand on the art. The café is a drawing, never a
+  real café. Pieces: café front with a yolk awning (`facade`, `door`), the frying chef in the
+  window tossing an egg, a table with two chairs in front (desktop only), the cool waiter on wide
+  screens with room, and the delivery egg pushing a trolley of two boxes.
+- The loop: he walks in from the right, stops with his boxes at the door, the door swings open,
+  the boxes hop in one after the other, the door shuts, he hops round and walks out with the
+  empty trolley, and comes back after a pause. The chef tosses every few seconds.
+- His legs are drawn in code (ink rubber-hose paths) with sneaker pictures; the step is short and
+  his feet never cross or pass each other; a planted foot never slides (the step follows the
+  distance walked); walks start and end on a resting pose.
+- The opening (pieces pop up) plays once per page load, never again on a resize or while a
+  tablet's bars slide; it is built again only when the words or the box really move.
+  Hidden or off screen, it sleeps. Reduced motion: a still picture with him at the door.
+- Layout: desktop, words left and the café standing on the pavement at the right; an upright
+  tablet over 900px, the café under the buttons across the screen; phones and tablets under
+  901px, the café between the line and the buttons, never letting him go off the right edge
+  where he stops (`STOP_R`), the window's left end may run off a narrow phone.
+- Film it offline: `/mnt/project-files/site/cafes-redesign/art/film/cafe-film.mjs` (stepped
+  clock, no network). Bump `CAFE_JS_V` (build-pages) when cafe.js changes and `V` in cafe.js when
+  a picture changes.
 
 Page pictures (Kanna, 15 Nov 2026). Kanna did not want the chalk tray photo on every screen, so
 the Delivery page, the Suburbs page with its suburb pages, and the Bulk eggs page (now the Cafés page, which has its own first screen since 5 Dec 2026, see "Cafés page") each show

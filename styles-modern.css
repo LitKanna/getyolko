@@ -3164,7 +3164,7 @@ section {
 
 /* ---------- Cafés page (/cafes) ----------
    For café and restaurant owners (Kanna, 5 Dec 2026; redesigned the same day). The page names no
-   egg price. An ink first screen with a real photo of a box's six trays, what we deliver (one card
+   egg price. A drawn first screen (the café, below the farm's styles), what we deliver (one card
    for each kind with its two sizes), the delivery check, "Get your price" on an ink panel with its
    three steps, and how skip, pause, cancel and the emails work beside a picture of the order
    page. A café's own link adds its prices as cards it picks from and an order form (#yours), and
@@ -3173,189 +3173,62 @@ section {
   display: none;
 }
 
-/* The first screen: an ink panel, the words on the left, the photo in its own frame on the right
-   (on top of each other up to 899px). Yellow sits only on the button. */
-.cafe-hero {
-  padding: clamp(0.5rem, 1.4vw, 1.25rem) 0 var(--section);
-}
-
-.ch-panel {
-  display: grid;
-  overflow: hidden;
-  border-radius: var(--r-xl);
-  color: var(--cream);
-  background: var(--ink);
-}
-
-.ch-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-  container-type: inline-size;
-  padding: clamp(2rem, 5vw, 4.5rem) clamp(1.5rem, 4.6vw, 4.5rem) clamp(1.75rem, 4vw, 3.5rem);
-}
-
-.ch-copy h1 {
-  max-width: 12ch;
-  margin: 0;
-  color: var(--white);
-  /* Sized by the words' own column, so "Eggs for cafés" stays on one line on every desktop. */
-  font-size: clamp(2.625rem, min(13cqi, 9.6 * var(--vvh)), 4.75rem);
-  line-height: 0.98;
-  letter-spacing: -0.045em;
-}
-
-.ch-sub {
-  max-width: 35ch;
-  margin: clamp(1rem, 2.6 * var(--vvh), 1.5rem) 0 0;
-  color: rgba(250, 247, 240, 0.74);
-  font-size: clamp(1.0625rem, 0.5vw + 0.875rem, 1.3125rem);
-  line-height: 1.5;
-  text-wrap: balance;
-}
-
-.ch-copy .hero-cta {
-  margin-top: clamp(1.75rem, 4.4 * var(--vvh), 2.5rem);
-}
-
-.btn-light {
-  color: var(--cream);
-  background: transparent;
-  border-color: rgba(250, 247, 240, 0.42);
-}
-
-.btn-light:hover {
-  color: var(--ink);
-  background: var(--cream);
-  border-color: var(--cream);
-}
-
-.ch-copy .hero-facts {
-  gap: 0.625rem 1.25rem;
-  margin-top: clamp(1.75rem, 4.4 * var(--vvh), 2.5rem);
-  border-top-color: rgba(250, 247, 240, 0.16);
-  color: rgba(250, 247, 240, 0.9);
-}
-
-.ch-photo {
-  position: relative;
-  min-width: 0;
-  margin: 0;
-  padding: 0 0.625rem 0.625rem;
-}
-
-.ch-photo picture {
-  display: block;
-  height: 100%;
-  overflow: hidden;
-  border-radius: calc(var(--r-xl) - 0.625rem);
-  background: #6f5a40;
-}
-
-.ch-photo img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 42%;
-}
-
-/* On a phone the photo comes first, so the trays are on the first screen with the heading. */
-@media (max-width: 899px) {
-  .ch-photo {
-    order: -1;
-    padding: 0.625rem 0.625rem 0;
-  }
-
-  .ch-photo picture {
-    aspect-ratio: 4 / 3;
-  }
-
-  .ch-copy {
-    padding-top: clamp(1.5rem, 5vw, 2.5rem);
-  }
-
-  .ch-copy .hero-cta {
-    align-self: stretch;
-  }
-
-  .ch-copy .hero-cta .btn {
-    flex: 1 1 auto;
-  }
-}
-
-@media (min-width: 900px) {
-  .ch-panel {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    min-height: min(calc(var(--frame-h) - var(--topbar-h) - var(--announce-h) - 2.5rem), 47.5rem);
-  }
-
-  .ch-copy {
-    justify-content: center;
-  }
-
-  .ch-photo {
-    padding: 0.75rem 0.75rem 0.75rem 0;
-  }
-
-  .ch-photo picture {
-    position: absolute;
-    inset: 0.75rem 0.75rem 0.75rem 0;
-    height: auto;
-    border-radius: calc(var(--r-xl) - 0.75rem);
-  }
-}
-
-/* What we deliver: the heading beside three figures, one card for each kind (photo, then its two
-   sizes as tiles), a line on other sizes and the delivery check. */
+/* What we deliver: the heading, the two drawings (a dozen, and a tray of 30) side by side on sand,
+   one card for each kind with its two sizes as tiles, a line on other sizes and the delivery check. */
 .cafe-intro {
-  display: grid;
-  gap: 1.75rem 3rem;
-  margin-bottom: clamp(2rem, 4vw, 3rem);
+  margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
 }
 
 .cafe-intro .section-head {
   margin: 0;
 }
 
-@media (min-width: 1000px) {
-  .cafe-intro {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-    align-items: end;
+.cafe-packs {
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.5rem);
+  margin-bottom: clamp(1rem, 2vw, 1.5rem);
+}
+
+@media (min-width: 640px) {
+  .cafe-packs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.cafe-stats {
+.cafe-pack {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0;
-  border-top: 2px solid var(--ink);
-}
-
-.cafe-stats div {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  gap: 0.375rem;
   min-width: 0;
-  padding: 1rem 1rem 0 0;
+  margin: 0;
+  padding: clamp(0.75rem, 2vw, 1.25rem) clamp(0.75rem, 2vw, 1.25rem) clamp(1.25rem, 2.4vw, 1.75rem);
+  border-radius: var(--r-xl);
+  background: var(--sand);
 }
 
-.cafe-stats dd {
-  margin: 0;
-  font-size: clamp(1.625rem, 2.2vw + 0.5rem, 2.75rem);
+.cafe-pack img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+}
+
+.cafe-pack figcaption {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0 clamp(0.25rem, 1vw, 0.75rem);
+}
+
+.cafe-pack b {
+  font-size: clamp(1.625rem, 1.4vw + 1.125rem, 2.5rem);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.045em;
-  white-space: nowrap;
 }
 
-.cafe-stats dt {
-  color: var(--muted);
-  font-size: clamp(0.8125rem, 0.2vw + 0.75rem, 0.9375rem);
-  font-weight: 600;
-  line-height: 1.35;
+.cafe-pack span {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.45;
 }
 
 .cafe-cards {
@@ -3374,34 +3247,13 @@ section {
 
 .cafe-kind {
   display: grid;
-  grid-template-rows: auto 1fr;
+  align-content: start;
+  gap: 1.125rem;
   min-width: 0;
-  padding: 0.625rem;
+  padding: clamp(1.25rem, 2.4vw, 1.75rem);
   border-radius: var(--r-xl);
   background: var(--paper);
   box-shadow: var(--shadow-card);
-}
-
-.cafe-kind picture {
-  display: block;
-  overflow: hidden;
-  aspect-ratio: 4 / 3;
-  border-radius: calc(var(--r-xl) - 0.625rem);
-  background: #d9cbb4;
-}
-
-.cafe-kind img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.cafe-kind-body {
-  display: grid;
-  align-content: start;
-  gap: 1.125rem;
-  padding: clamp(1.25rem, 2.2vw, 1.75rem) clamp(0.625rem, 1.4vw, 1.125rem) clamp(0.375rem, 1vw, 0.625rem);
 }
 
 .cafe-kind h3 {
@@ -3862,19 +3714,16 @@ section {
   cursor: pointer;
 }
 
-.cb-card picture,
 .cb-card img {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   height: auto;
   aspect-ratio: 1 / 1;
+  padding: 8%;
   border-radius: calc(var(--r-lg) - 0.625rem);
-  object-fit: cover;
-}
-
-.cb-card picture {
-  overflow: hidden;
-  background: #d9cbb4;
+  background: var(--sand);
+  object-fit: contain;
 }
 
 .cb-card-name {
@@ -5703,5 +5552,141 @@ body:has(> main > .notfound) > main {
 
   .hero-farm .hero-cta .btn {
     padding: 0 0.5rem;
+  }
+}
+
+/* ---------- Cafés page first screen: the café (5 Dec 2026) ----------
+   Kanna: "just like main page i want an art work on the page of cafes the beginning". The home page's
+   first screen (.hero-farm: words on the left, the facts on a strip under the ground line) with a café
+   in place of the farm. cafe.js builds and moves it from the flat drawings in assets/cafe/: a café
+   front with a yolk and cream awning, the chef tossing an egg in the window, a table outside, and a
+   delivery egg wheeling boxes to the door. Same rules as the farm: decoration only, no words and no
+   price mark on the art. */
+.cf-pave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-top: 2px solid var(--ink);
+  background: var(--sand);
+}
+
+.cf-house,
+.cf-set,
+.cf-waiter,
+.cf-house > *,
+.cf-set > *,
+.cf-chef,
+.cf-egg,
+.cf-box,
+.cf-stage,
+.cf-fly {
+  position: absolute;
+}
+
+.cf-stage,
+.cf-fly {
+  inset: 0;
+}
+
+/* the rooms you see through the window and the open door: warm and dark, so the chef stands out */
+.cf-room {
+  overflow: hidden;
+  background: #3b2d20;
+}
+
+.cf-chef img {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.cf-egg {
+  transform-origin: 50% 50%;
+}
+
+.cf-door {
+  transform-origin: 0 50%;
+}
+
+.cf-waiter img {
+  transform-origin: 50% 98%;
+}
+
+.cf-box {
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+}
+
+/* The delivery egg: his body and trolley on two drawn legs that end in sneaker pictures. cafe.js sets
+   every transform; inside .cf-in a length is one pixel of the drawing. */
+.cf-walker,
+.cf-in {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.cf-walker {
+  will-change: transform;
+}
+
+.cf-legs {
+  position: absolute;
+  left: -800px;
+  top: -900px;
+  width: 1600px;
+  max-width: none;
+  height: 1000px;
+  overflow: visible;
+}
+
+.cf-shoe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+}
+
+.cf-body {
+  position: absolute;
+  max-width: none;
+}
+
+.cf-shadow {
+  position: absolute;
+  left: -420px;
+  top: -40px;
+  width: 1560px;
+  height: 150px;
+  border-radius: 50%;
+  background: rgba(20, 18, 14, 0.12);
+}
+
+/* The opening, once in a page's life: the café, then the table, then the waiter fold up off the
+   pavement like the pages of a pop-up book */
+.cafe-art.is-in .cf-piece {
+  transform-origin: 50% 100%;
+  animation: cafe-pop 0.85s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+  animation-delay: var(--d, 0.2s);
+}
+
+@keyframes cafe-pop {
+  from { transform: perspective(60em) rotateX(84deg); }
+  to { transform: none; }
+}
+
+@media (max-width: 900px) {
+  /* A phone: heading and line, the café, then the two buttons on the pavement */
+  .hero-cafe .hero-sub {
+    margin-bottom: clamp(9.5rem, 54 * var(--vvh) - 9.5rem, 22rem);   /* the least room the café gets; a tall phone gives it more */
+  }
+
+  .hero-cafe .hero-cta {
+    margin-bottom: 1.25rem;
   }
 }

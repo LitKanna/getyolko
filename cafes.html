@@ -11,7 +11,6 @@
     try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
   })();
   </script>
-  <link rel="preload" as="image" type="image/webp" imagesrcset="assets/pictures/cafe-box-640.webp?v=3 640w, assets/pictures/cafe-box-1120.webp?v=3 1120w, assets/pictures/cafe-box-1600.webp?v=3 1600w" imagesizes="(min-width: 1600px) 36vw, (min-width: 900px) 46vw, calc(100vw - 3rem)" fetchpriority="high">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="format-detection" content="telephone=no">
   <title>Wholesale Eggs for Cafés &amp; Restaurants Sydney | YOLKO</title>
@@ -47,7 +46,7 @@
   <link rel="manifest" href="/site.webmanifest">
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2" crossorigin>
   <link rel="stylesheet" href="assets/fonts.css?v=77">
-  <link rel="stylesheet" href="styles-modern.css?v=178">
+  <link rel="stylesheet" href="styles-modern.css?v=179">
 
   <script type="application/ld+json">
   {
@@ -226,28 +225,24 @@
     </div>
   </header>
   <main>
-    <section class="cafe-hero" aria-labelledby="cafe-title">
-      <div class="wrap">
-        <div class="ch-panel">
-          <div class="ch-copy">
-            <h1 id="cafe-title">Eggs for cafés and restaurants</h1>
-            <p class="ch-sub">Boxes of 15 dozen, cage or free range, at a price set for your café. Order once, or every week.</p>
-            <div class="hero-cta">
-              <a class="btn btn-solid btn-lg" href="#price">Get your price</a>
-              <a class="btn btn-light btn-lg" href="#manage">How weekly works</a>
-            </div>
-            <ul class="hero-facts">
-              <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Saturday 6am to 12pm</li>
-              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6.5h11v10h-11zM13.5 10h4l3.5 3.5v3h-7.5z"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/></svg>$5 delivery</li>
-              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5 20.5 6 17 9.5M3.5 11.5V10a4 4 0 0 1 4-4h13M7 21.5 3.5 18 7 14.5M20.5 12.5V14a4 4 0 0 1-4 4h-13"/></svg>Free on weekly orders</li>
-            </ul>
+    <section class="hero hero-farm hero-cafe" aria-labelledby="cafe-title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <!-- The café (5 Dec 2026): decoration only, built and moved by cafe.js from the flat drawings
+               in assets/cafe/. It is a drawing, never a real café or a customer's, and no words and no
+               price mark ever go on the art. It comes before the words so they always paint in front. -->
+          <div class="farm cafe-art" data-cafe aria-hidden="true"></div>
+          <h1 id="cafe-title">Eggs for cafés and restaurants</h1>
+          <p class="hero-sub">Boxes of 15 dozen, cage or free range, at a price set for your café. Order once, or every week.</p>
+          <div class="hero-cta">
+            <a class="btn btn-ink btn-lg" href="#price">Get your price</a>
+            <a class="btn btn-ghost btn-lg" href="#manage">How weekly works</a>
           </div>
-          <figure class="ch-photo">
-            <picture>
-              <source type="image/webp" srcset="assets/pictures/cafe-box-640.webp?v=3 640w, assets/pictures/cafe-box-1120.webp?v=3 1120w, assets/pictures/cafe-box-1600.webp?v=3 1600w" sizes="(min-width: 1600px) 36vw, (min-width: 900px) 46vw, calc(100vw - 3rem)">
-              <img src="assets/pictures/cafe-box-1120.jpg?v=3" srcset="assets/pictures/cafe-box-640.jpg?v=3 640w, assets/pictures/cafe-box-1120.jpg?v=3 1120w, assets/pictures/cafe-box-1600.jpg?v=3 1600w" sizes="(min-width: 1600px) 36vw, (min-width: 900px) 46vw, calc(100vw - 3rem)" width="1120" height="1184" fetchpriority="high" decoding="async" alt="Six cardboard trays of brown eggs stacked on a carton">
-            </picture>
-          </figure>
+          <ul class="hero-facts">
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Saturday 6am to 12pm</li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6.5h11v10h-11zM13.5 10h4l3.5 3.5v3h-7.5z"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/></svg>$5 delivery</li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5 20.5 6 17 9.5M3.5 11.5V10a4 4 0 0 1 4-4h13M7 21.5 3.5 18 7 14.5M20.5 12.5V14a4 4 0 0 1-4 4h-13"/></svg>Free on weekly orders</li>
+          </ul>
         </div>
       </div>
     </section>
@@ -336,40 +331,33 @@
         <div class="cafe-intro">
         <header class="section-head">
           <h2 id="eggs-title">What we deliver</h2>
-          <p>Cage or free range, 600g or 700g a dozen. Every box is packed the same way.</p>
+          <p>Cage or free range, 600g or 700g a dozen. Order 1 to 10 boxes at a time.</p>
         </header>
-          <dl class="cafe-stats">
-            <div><dt>In a box</dt><dd>15 dozen</dd></div>
-            <div><dt>Trays of 30 eggs</dt><dd>6 trays</dd></div>
-            <div><dt>Boxes an order</dt><dd>1 to 10</dd></div>
-          </dl>
+        </div>
+        <div class="cafe-packs">
+          <figure class="cafe-pack">
+            <img src="assets/pictures/cafe-dozen.svg?v=1" width="1080" height="720" loading="lazy" decoding="async" alt="A dozen brown eggs in an open cardboard carton">
+            <figcaption><b>A dozen</b><span>12 eggs. A size is what a dozen weighs.</span></figcaption>
+          </figure>
+          <figure class="cafe-pack">
+            <img src="assets/pictures/cafe-tray.svg?v=1" width="1120" height="760" loading="lazy" decoding="async" alt="Thirty brown eggs on a cardboard tray">
+            <figcaption><b>6 trays of 30</b><span>15 dozen in every box</span></figcaption>
+          </figure>
         </div>
         <ul class="cafe-cards">
           <li class="cafe-kind">
-            <picture>
-              <source type="image/webp" srcset="assets/pictures/cafe-cage-640.webp?v=3 640w, assets/pictures/cafe-cage-1120.webp?v=3 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)">
-              <img src="assets/pictures/cafe-cage-1120.jpg?v=3" srcset="assets/pictures/cafe-cage-640.jpg?v=3 640w, assets/pictures/cafe-cage-1120.jpg?v=3 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)" width="1120" height="840" loading="lazy" decoding="async" alt="Brown eggs on kraft cardboard trays of 30">
-            </picture>
-            <div class="cafe-kind-body">
-              <h3>Cage eggs</h3>
-              <dl class="cafe-sizes">
-                <div><dt>600g <small>a dozen</small></dt><dd>For breakfasts, baking and batters.</dd></div>
-                <div><dt>700g <small>a dozen</small></dt><dd>Bigger eggs for poached, fried and eggs on the plate.</dd></div>
-              </dl>
-            </div>
+            <h3>Cage eggs</h3>
+            <dl class="cafe-sizes">
+              <div><dt>600g <small>a dozen</small></dt><dd>For breakfasts, baking and batters.</dd></div>
+              <div><dt>700g <small>a dozen</small></dt><dd>Bigger eggs for poached, fried and eggs on the plate.</dd></div>
+            </dl>
           </li>
           <li class="cafe-kind">
-            <picture>
-              <source type="image/webp" srcset="assets/pictures/cafe-free-range-640.webp?v=3 640w, assets/pictures/cafe-free-range-1120.webp?v=3 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)">
-              <img src="assets/pictures/cafe-free-range-1120.jpg?v=3" srcset="assets/pictures/cafe-free-range-640.jpg?v=3 640w, assets/pictures/cafe-free-range-1120.jpg?v=3 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)" width="1120" height="840" loading="lazy" decoding="async" alt="Brown eggs on grey cardboard trays of 30">
-            </picture>
-            <div class="cafe-kind-body">
-              <h3>Free range eggs</h3>
-              <dl class="cafe-sizes">
-                <div><dt>600g <small>a dozen</small></dt><dd>For baking and breakfasts on a free range menu.</dd></div>
-                <div><dt>700g <small>a dozen</small></dt><dd>The big free range egg for the plate.</dd></div>
-              </dl>
-            </div>
+            <h3>Free range eggs</h3>
+            <dl class="cafe-sizes">
+              <div><dt>600g <small>a dozen</small></dt><dd>For baking and breakfasts on a free range menu.</dd></div>
+              <div><dt>700g <small>a dozen</small></dt><dd>The big free range egg for the plate.</dd></div>
+            </dl>
           </li>
         </ul>
         <div class="cafe-area">
@@ -701,11 +689,10 @@
       }
       var state = { key: items[0].key, qty: 1, often: 1 };
       var sizes = $("cb-sizes");
-      // The café's prices are its egg picker: one card for each, with the photo of its kind.
+      // The café's prices are its egg picker: one card for each, with the drawn tray of 30 a box comes on.
       sizes.innerHTML = '<legend class="sr-only">Eggs</legend>' + items.map(function (it, i) {
-        var pic = "/assets/pictures/" + (it.kind === "Free range" ? "cafe-free-range" : "cafe-cage") + "-sq-320.";
         return '<label class="cb-card"><input type="radio" name="cbSize" value="' + it.key + '"' + (i ? "" : " checked") + '>'
-          + '<picture><source type="image/webp" srcset="' + pic + 'webp?v=3"><img src="' + pic + 'jpg?v=3" width="320" height="320" alt="" decoding="async"></picture>'
+          + '<img src="/assets/pictures/cafe-tray.svg?v=1" width="1120" height="760" alt="" decoding="async">'
           + '<span class="cb-card-name">' + esc(it.name) + "<small>" + it.dozens + " dozen a box</small></span>"
           + '<span class="cb-card-price">' + money(it.price) + "<small>" + money(it.price / it.dozens) + " a dozen</small></span></label>";
       }).join("");
@@ -786,6 +773,7 @@
   })();
   </script>
 
+  <script src="cafe.js?v=1" defer></script>
   <script>
   (function () {
     var bar = document.querySelector(".topbar");

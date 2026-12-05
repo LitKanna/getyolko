@@ -32,7 +32,7 @@ const SITE = "https://getyolko.com";
 const TODAY = new Date().toISOString().slice(0, 10);
 
 // Bump when the files change so browsers fetch fresh copies.
-const CSS_V = "178";
+const CSS_V = "179";
 const FONTS_V = "77";
 const MAP_V = "1";
 
@@ -1033,55 +1033,38 @@ ${ctaBand("Free range eggs this Saturday", `Order by Thursday night. Delivery is
 // /api/buy-now at those prices. Delivery is the shop's: $5 once, free on weekly orders.
 const CAFE_PATH = "/cafes";
 const CAFE_MAX = 10;
-// What a café can order, as the page describes it: one card and one photo for each kind, its two
-// sizes under it. The prices exist only behind each café's link. Every photo is a real
-// photograph of brown eggs on 30-egg cardboard trays, what a café box holds (Kanna: "dozen eggs /
-// cardboard tray eggs"; she turned down a bowl, a tight side view and trays seen flat from
-// above). They are not photos of YOLKO's own eggs, so nothing may caption them as such.
-// - cafe-box (the first screen): six trays of 30 stacked on a carton, "UP" arrows on the boxes.
-//   Pexels 11750605 by Yuen Tou Zan; the carton was blue and is recoloured to plain cardboard.
-// - cafe-cage, cafe-free-range: two crops of one market stall in Melbourne, kraft trays for cage
-//   and grey trays for free range. Pexels 38912506 by Joolsmagools.
-// Pexels licence: free for a shop to use and change, no credit needed. Sources and masters:
-// /mnt/project-files/site/cafes-redesign/photos/SOURCES.txt. Bump CAFE_PIC_V when one changes.
-const CAFE_PIC_V = "3";
-const CAFE_PIC_SIZES = "(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)";
-const cafePicSrcset = (name, ext, widths = [640, 1120]) => widths.map((w) => `assets/pictures/${name}-${w}.${ext}?v=${CAFE_PIC_V} ${w}w`).join(", ");
-const CAFE_BOX_WIDTHS = [640, 1120, 1600];
-const CAFE_BOX_SIZES = "(min-width: 1600px) 36vw, (min-width: 900px) 46vw, calc(100vw - 3rem)";
-const CAFE_BOX_ALT = "Six cardboard trays of brown eggs stacked on a carton";
+// What a café can order, as the page describes it: two drawings of how eggs come (a dozen in
+// its carton, and a cardboard tray of 30, six to a box), then one card for each kind with its two
+// sizes. The prices exist only behind each café's link. Kanna sent two shop pictures of a dozen
+// and a tray of 30 and asked for them "with highest vector and SVG quality": these are drawn new
+// in code (vector, no photo, nothing traced), sources and generators in
+// /mnt/project-files/site/cafes-redesign/art/svg/. Bump CAFE_SVG_V when one changes.
+// (The earlier market-stall photos were taken off: Kanna wants the dozen and the tray.)
+const CAFE_SVG_V = "1";
+// The first screen is drawn, not a photo: the café scene (cafe.js, assets/cafe/), like the home
+// page's farm. Bump CAFE_JS_V when cafe.js or its pictures change (the pictures' own V is in cafe.js).
+const CAFE_JS_V = "1";
 const CAFE_EGGS = [
   {
-    pic: "cafe-cage",
     title: "Cage eggs",
-    alt: "Brown eggs on kraft cardboard trays of 30",
     sizes: [["600g", "For breakfasts, baking and batters."], ["700g", "Bigger eggs for poached, fried and eggs on the plate."]],
   },
   {
-    pic: "cafe-free-range",
     title: "Free range eggs",
-    alt: "Brown eggs on grey cardboard trays of 30",
     sizes: [["600g", "For baking and breakfasts on a free range menu."], ["700g", "The big free range egg for the plate."]],
   },
 ];
 const cafeEggCard = (k) => `          <li class="cafe-kind">
-            <picture>
-              <source type="image/webp" srcset="${cafePicSrcset(k.pic, "webp")}" sizes="${CAFE_PIC_SIZES}">
-              <img src="assets/pictures/${k.pic}-1120.jpg?v=${CAFE_PIC_V}" srcset="${cafePicSrcset(k.pic, "jpg")}" sizes="${CAFE_PIC_SIZES}" width="1120" height="840" loading="lazy" decoding="async" alt="${k.alt}">
-            </picture>
-            <div class="cafe-kind-body">
-              <h3>${k.title}</h3>
-              <dl class="cafe-sizes">
-${k.sizes.map(([g, d]) => `                <div><dt>${g} <small>a dozen</small></dt><dd>${d}</dd></div>`).join("\n")}
-              </dl>
-            </div>
+            <h3>${k.title}</h3>
+            <dl class="cafe-sizes">
+${k.sizes.map(([g, d]) => `              <div><dt>${g} <small>a dozen</small></dt><dd>${d}</dd></div>`).join("\n")}
+            </dl>
           </li>`;
 const CAFE_ASK_EGGS = [["cage600", "Cage 600g"], ["cage700", "Cage 700g"], ["fr600", "Free range 600g"], ["fr700", "Free range 700g"], ["other", "Other sizes"]];
 const CAFE_ASK_BOXES = ["1", "2", "3", "4", "5+"];
 
 // Before anything else in <head>: a café's link token comes out of the address bar at once, so the
-// Meta pixel and the visit log never see it. The page script reads it back from here. The first
-// screen's photo is preloaded here too, since it is not one of the PICTURES heroes.
+// Meta pixel and the visit log never see it. The page script reads it back from here.
 const CAFE_EARLY = `  <script>
   (function () {
     var m = /[?&]c=([a-f0-9]{32})(?:&|$)/.exec(location.search);
@@ -1090,8 +1073,7 @@ const CAFE_EARLY = `  <script>
     try { sessionStorage.setItem("yolko-cafe", m[1]); } catch (e) {}
     try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
   })();
-  </script>
-  <link rel="preload" as="image" type="image/webp" imagesrcset="${cafePicSrcset("cafe-box", "webp", CAFE_BOX_WIDTHS)}" imagesizes="${CAFE_BOX_SIZES}" fetchpriority="high">`;
+  </script>`;
 
 function cafesPage() {
   const path = CAFE_PATH;
@@ -1131,24 +1113,20 @@ function cafesPage() {
                   <input id="${id}" name="${name}" type="text" ${attrs}>
                 </div>`;
   const body = `  <main>
-    <section class="cafe-hero" aria-labelledby="cafe-title">
-      <div class="wrap">
-        <div class="ch-panel">
-          <div class="ch-copy">
-            <h1 id="cafe-title">Eggs for cafés and restaurants</h1>
-            <p class="ch-sub">Boxes of 15 dozen, cage or free range, at a price set for your café. Order once, or every week.</p>
-            <div class="hero-cta">
-              <a class="btn btn-solid btn-lg" href="#price">Get your price</a>
-              <a class="btn btn-light btn-lg" href="#manage">How weekly works</a>
-            </div>
-${HERO_FACTS.replace(/^ {10}/gm, "            ")}
+    <section class="hero hero-farm hero-cafe" aria-labelledby="cafe-title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <!-- The café (5 Dec 2026): decoration only, built and moved by cafe.js from the flat drawings
+               in assets/cafe/. It is a drawing, never a real café or a customer's, and no words and no
+               price mark ever go on the art. It comes before the words so they always paint in front. -->
+          <div class="farm cafe-art" data-cafe aria-hidden="true"></div>
+          <h1 id="cafe-title">Eggs for cafés and restaurants</h1>
+          <p class="hero-sub">Boxes of 15 dozen, cage or free range, at a price set for your café. Order once, or every week.</p>
+          <div class="hero-cta">
+            <a class="btn btn-ink btn-lg" href="#price">Get your price</a>
+            <a class="btn btn-ghost btn-lg" href="#manage">How weekly works</a>
           </div>
-          <figure class="ch-photo">
-            <picture>
-              <source type="image/webp" srcset="${cafePicSrcset("cafe-box", "webp", CAFE_BOX_WIDTHS)}" sizes="${CAFE_BOX_SIZES}">
-              <img src="assets/pictures/cafe-box-1120.jpg?v=${CAFE_PIC_V}" srcset="${cafePicSrcset("cafe-box", "jpg", CAFE_BOX_WIDTHS)}" sizes="${CAFE_BOX_SIZES}" width="1120" height="1184" fetchpriority="high" decoding="async" alt="${CAFE_BOX_ALT}">
-            </picture>
-          </figure>
+${HERO_FACTS}
         </div>
       </div>
     </section>
@@ -1224,12 +1202,17 @@ ${field("cb-street", "deliveryStreet", "Street address", 'autocomplete="address-
     <section class="band cafe-eggs" id="eggs" aria-labelledby="eggs-title" data-public>
       <div class="wrap">
         <div class="cafe-intro">
-${sectionHead("What we deliver", "Cage or free range, 600g or 700g a dozen. Every box is packed the same way.", "eggs-title")}
-          <dl class="cafe-stats">
-            <div><dt>In a box</dt><dd>15 dozen</dd></div>
-            <div><dt>Trays of 30 eggs</dt><dd>6 trays</dd></div>
-            <div><dt>Boxes an order</dt><dd>1 to ${CAFE_MAX}</dd></div>
-          </dl>
+${sectionHead("What we deliver", `Cage or free range, 600g or 700g a dozen. Order 1 to ${CAFE_MAX} boxes at a time.`, "eggs-title")}
+        </div>
+        <div class="cafe-packs">
+          <figure class="cafe-pack">
+            <img src="assets/pictures/cafe-dozen.svg?v=${CAFE_SVG_V}" width="1080" height="720" loading="lazy" decoding="async" alt="A dozen brown eggs in an open cardboard carton">
+            <figcaption><b>A dozen</b><span>12 eggs. A size is what a dozen weighs.</span></figcaption>
+          </figure>
+          <figure class="cafe-pack">
+            <img src="assets/pictures/cafe-tray.svg?v=${CAFE_SVG_V}" width="1120" height="760" loading="lazy" decoding="async" alt="Thirty brown eggs on a cardboard tray">
+            <figcaption><b>6 trays of 30</b><span>15 dozen in every box</span></figcaption>
+          </figure>
         </div>
         <ul class="cafe-cards">
 ${CAFE_EGGS.map(cafeEggCard).join("\n")}
@@ -1330,7 +1313,7 @@ ${faqSection("Café and restaurant questions", faqs)}
 
 ${ctaBand("Eggs this Saturday", "Order by Thursday night for Saturday morning.", null, ["Get your price", "#price"])}
   </main>`;
-  return page({ path, title, description, graph, hero: false, body, early: CAFE_EARLY, scripts: cafesScript() });
+  return page({ path, title, description, graph, hero: false, body, early: CAFE_EARLY, scripts: cafesScript() + `  <script src="cafe.js?v=${CAFE_JS_V}" defer></script>\n` });
 }
 
 /**
@@ -1465,11 +1448,10 @@ function cafesScript() {
       }
       var state = { key: items[0].key, qty: 1, often: 1 };
       var sizes = $("cb-sizes");
-      // The café's prices are its egg picker: one card for each, with the photo of its kind.
+      // The café's prices are its egg picker: one card for each, with the drawn tray of 30 a box comes on.
       sizes.innerHTML = '<legend class="sr-only">Eggs</legend>' + items.map(function (it, i) {
-        var pic = "/assets/pictures/" + (it.kind === "Free range" ? "cafe-free-range" : "cafe-cage") + "-sq-320.";
         return '<label class="cb-card"><input type="radio" name="cbSize" value="' + it.key + '"' + (i ? "" : " checked") + '>'
-          + '<picture><source type="image/webp" srcset="' + pic + 'webp?v=${CAFE_PIC_V}"><img src="' + pic + 'jpg?v=${CAFE_PIC_V}" width="320" height="320" alt="" decoding="async"></picture>'
+          + '<img src="/assets/pictures/cafe-tray.svg?v=${CAFE_SVG_V}" width="1120" height="760" alt="" decoding="async">'
           + '<span class="cb-card-name">' + esc(it.name) + "<small>" + it.dozens + " dozen a box</small></span>"
           + '<span class="cb-card-price">' + money(it.price) + "<small>" + money(it.price / it.dozens) + " a dozen</small></span></label>";
       }).join("");

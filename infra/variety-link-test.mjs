@@ -285,7 +285,7 @@ try {
     phone: document.getElementById("cb-phone").value,
     street: document.getElementById("cb-street").value,
     askHidden: getComputedStyle(document.getElementById("price")).display === "none",
-    cta: document.querySelector(".hero-cta .btn-solid").getAttribute("href"),
+    cta: document.querySelector(".hero-cta .btn").getAttribute("href"),
   }));
   ok(cafe.search === "" && cafe.name === "Bean There Café" && cafe.rows.length === 2 && /Cage 700g.*\$47.*\$3\.13/.test(cafe.rows[1]) && cafe.askHidden && cafe.cta === "#yours",
     "a café's link: its own prices as cards to pick from, the token gone from the address bar, the request form hidden: " + JSON.stringify(cafe));
