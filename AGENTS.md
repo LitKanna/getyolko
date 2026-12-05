@@ -23,7 +23,7 @@ python3 -m http.server 8080
 Then open http://localhost:8080. No install is required just to view/use the site.
 
 ### Generated pages (non-obvious)
-The suburb pages (`egg-delivery-*.html`), `egg-delivery-sydney.html`, `bulk-eggs-sydney.html`,
+The suburb pages (`egg-delivery-*.html`), `egg-delivery-sydney.html`, `cafes.html`,
 `egg-prices-sydney.html`, `egg-delivery-areas.html`, `404.html`, `sitemap.xml`, `assets/coverage-map.svg`, and the
 JSON-LD, FAQ, delivery map and next-delivery-date blocks inside `index.html` (between
 `<!-- name:start -->` / `<!-- name:end -->` markers) are generated. Edit `infra/build-pages.mjs`
@@ -49,7 +49,7 @@ through every state of the order form and checkout: see "Messages in the form" b
 Round 3 (build 253): the referral landing (below), the paired cards on suburb pages
 (`.local-near` gives the suburb chips the wider column so the two cards end level), a menu on
 phones and tablets (`.menu`, a `<details>` in the header written by `menu()` in
-`infra/build-pages.mjs`: Delivery, Suburbs, Bulk eggs, Questions; the header still carries no
+`infra/build-pages.mjs`: Delivery, Suburbs, Cafés, Questions; the header still carries no
 phone number), short ledes that wrap into even lines (`text-wrap: balance` on `.hero-sub`,
 `.section-head p`, `.cta-panel p`, so "$5 flat." is never left alone on a line), the two shop
 tables on `/egg-prices-sydney` sharing one set of columns (those tables are gone since the
@@ -65,13 +65,11 @@ Bulk eggs pages, so each of them says a thing once. Keep them this lean.
   the left, the map on the right, the A to Z fold under it. From 901px the words start a set
   distance from the top of the card, so the box does not move as matches arrive. No Questions
   section: the search answers them.
-- `/bulk-eggs-sydney`: hero, the per egg table (three rows), one wholesale card
-  (`.panel-split`: heading left, words and one button right), six questions, the yellow panel.
-  The wholesale heading and "Do you sell eggs wholesale?" are there for search: keep them.
+- The bulk eggs page is gone since 5 Dec 2026: `/bulk-eggs-sydney` answers 301 to `/cafes`
+  (`MOVED_PAGES` in the worker). See "Cafés page" below.
 - A page without its own Questions section goes in `NO_FAQ`, so its Questions links (header,
   phone menu and footer) open the homepage's; on every other page all three open that page's
-  own questions. The yellow panel has one button; `ctaBand` takes it as `primary` (the bulk
-  page's opens the form with a box picked).
+  own questions. The yellow panel has one button; `ctaBand` takes it as `primary`.
 - The hero line never repeats the three facts under it (Saturday, $5 flat, card).
 - The line under a Questions heading is "Can't find your answer? Message us." Kanna did not
   want "a real person will reply". No phone number there: the buttons open WhatsApp and email.
@@ -80,17 +78,81 @@ Bulk eggs pages, so each of them says a thing once. Keep them this lean.
 
 Round 5 (build 257), three things Kanna asked for on 15 Nov 2026:
 - No trail of links above a page's heading ("Home / Egg delivery Sydney / Delivery areas").
-  Kanna did not understand it beside the menu's own names (Delivery, Suburbs, Bulk eggs). Do
+  Kanna did not understand it beside the menu's own names (Delivery, Suburbs, Bulk eggs, now Cafés). Do
   not bring it back. Each page still carries its `BreadcrumbList` data for search.
-- The bulk page says "boxes", never "a box": bulk means several boxes, up to 10 in one order.
-  The hero line says so and the buttons read "Order boxes".
-- The bulk page offers the weekly and fortnightly order to cafés, restaurants and grocers: the
-  wholesale card's button, "Order weekly", links to `/?b=box&repeat=1#order`. `repeat=1` picks
-  Weekly and `repeat=2` Fortnightly on the form's switch (`preselectRepeat` in `app.js`), as
-  `b=` picks the pack. The card no longer asks people to message for a standing order.
+- `repeat=1` picks Weekly and `repeat=2` Fortnightly on the order form's switch
+  (`preselectRepeat` in `app.js`), as `b=` picks the pack.
+
+### Cafés page (/cafes; Kanna, 5 Dec 2026)
+Kanna replaced the bulk eggs page with a page for cafés and restaurants. Rules:
+- NO PRICE ON THE PUBLIC PAGE, not in the words, not in the JSON-LD, not in hidden text (rule
+  14 in `shop-rules-test.mjs`). Only "$5" for one-off delivery may appear. The homepage's retail
+  prices stay as they are.
+- Each café has its own prices, set by Kanna in Admin > Cafés (`tradeAdmin`, `saveTrade` in the
+  worker; KV `trade:index`, `trade:<id>`, `trade:tok:<token>`, `trade:leads`). A café sees them
+  only through its private link, `/cafes?c=<32 hex token>`. `CAFE_EARLY` (in the head, before
+  the Meta pixel) reads the token, keeps it in sessionStorage and strips it from the address,
+  so it never reaches analytics. `GET /api/trade?t=` returns that café's view (no-store).
+- Products are the catalogue's dozen cases (`<variety>case`: 15 dozen, 180 eggs, on cardboard
+  trays). The page shows four: cage 600g and 700g, free range 600g and 700g (`TRADE_FIRST`);
+  other sizes sit under "More sizes" in Admin. `TRADE_START` holds Kanna's prices, used as the
+  starting prices for a new café: cage 600g $42, 700g $47, free range 600g $78, 700g $84.
+- The look (redesigned 5 Dec 2026, after Kanna called the first one "so bad"; first screen
+  drawn the same day: "just like main page i want an art work on the page of cafes"). The first
+  screen is a drawn café, like the homepage's farm (see "Cafés page first screen" below), with
+  the usual three hero facts under it. Then "What we deliver": the heading, two pictures side by
+  side on white cards (a dozen in its carton, "A dozen"; a cardboard tray of 30, "6 trays of
+  30, 15 dozen in every box"), one white card per kind (Cage, Free range) with its 600g and 700g as
+  tiles, and the delivery check as one white bar. "Get your price" is an ink panel with three
+  numbered steps (yolk circles) beside the form on a white card; once sent, the card says thanks
+  with a yolk tick. Yellow only on buttons, the step numbers and the total.
+- The dozen and the tray (`assets/pictures/cafe-dozen-*`, `cafe-tray-*`, `CAFE_PACK_V`): Kanna
+  sent two shop pictures (an open dozen carton and a tray of 30, studio shots on white) and asked
+  for them made again "with highest vector and SVG quality". A first try drawn in code (SVG) she
+  called "so bad" the same day: do not draw them again. These are new studio-style pictures made
+  with an image tool, on white, shown on white cards; never that shop's files. They are not photos
+  of YOLKO's own eggs: never caption them as such. Masters and how they were made:
+  `/mnt/project-files/site/cafes-redesign/art/eggs/`. A tray must count 30 (5 by 6), a dozen 12.
+  To Kanna a café box is "dozen eggs / cardboard tray eggs". The earlier photos (a box of trays,
+  a market stall) were taken off.
+- A café's link shows its prices as cards it picks from (`#cb-sizes .cb-card`: the tray
+  picture on white, name, box price, price a dozen), then the order on two cards: how many, how often and the
+  address on white, the total and Pay on yolk.
+- Through its link a café orders once (+$5 delivery) or weekly or fortnightly (free delivery),
+  1 to 10 boxes, and pays on Stripe. `/api/buy-now` with `trade: <token>` prices the order from
+  the café's record on the server, never from the page. Weekly café orders are ordinary
+  subscriptions carrying `trade` (pause, skip, change, cancel, emails all work); a price change
+  in Admin reaches the café's live subscriptions. Café boxes never move shop stock.
+- The public page asks for prices instead ("Get your price", `POST /api/trade/request`,
+  rate-limited, honeypot): the request lands in Admin > Cafés under "Asked for prices" and is
+  emailed to orders@. Kanna sets prices from it and sends the link by WhatsApp (copy button).
+
+### Cafés page first screen (the café; 5 Dec 2026)
+`cafe.js` draws it into `<div class="farm cafe-art" data-cafe>` in the hero (`.hero-farm
+.hero-cafe`); pictures in `assets/cafe/` (sources in `assets/cafe/SOURCES.txt`). Like the farm:
+- Egg Crew hand only, no words, no price, no brand on the art. The café is a drawing, never a
+  real café. Pieces: café front with a yolk awning (`facade`, `door`), the frying chef in the
+  window tossing an egg, a table with two chairs in front (desktop only), the cool waiter on wide
+  screens with room, and the delivery egg pushing a trolley of two boxes.
+- The loop: he walks in from the right, stops with his boxes at the door, the door swings open,
+  the boxes hop in one after the other, the door shuts, he hops round and walks out with the
+  empty trolley, and comes back after a pause. The chef tosses every few seconds.
+- His legs are drawn in code (ink rubber-hose paths) with sneaker pictures; the step is short and
+  his feet never cross or pass each other; a planted foot never slides (the step follows the
+  distance walked); walks start and end on a resting pose.
+- The opening (pieces pop up) plays once per page load, never again on a resize or while a
+  tablet's bars slide; it is built again only when the words or the box really move.
+  Hidden or off screen, it sleeps. Reduced motion: a still picture with him at the door.
+- Layout: desktop, words left and the café standing on the pavement at the right; an upright
+  tablet over 900px, the café under the buttons across the screen; phones and tablets under
+  901px, the café between the line and the buttons, never letting him go off the right edge
+  where he stops (`STOP_R`), the window's left end may run off a narrow phone.
+- Film it offline: `/mnt/project-files/site/cafes-redesign/art/film/cafe-film.mjs` (stepped
+  clock, no network). Bump `CAFE_JS_V` (build-pages) when cafe.js changes and `V` in cafe.js when
+  a picture changes.
 
 Page pictures (Kanna, 15 Nov 2026). Kanna did not want the chalk tray photo on every screen, so
-the Delivery page, the Suburbs page with its suburb pages, and the Bulk eggs page each show
+the Delivery page, the Suburbs page with its suburb pages, and the Bulk eggs page (now the Cafés page, which has its own first screen since 5 Dec 2026, see "Cafés page") each show
 their own photograph in the hero. Since 30 Nov 2026 any page without its own picture shows the
 free range photo (see "Free range only" below); the egg prices page keeps its tray photo. The
 homepage has no photo on its first screen (see "Home page first screen").
@@ -1074,7 +1136,7 @@ shown, no Sydney Markets address or 2129, no pop-ups on the shop, no "cheapest" 
 words (no "a real person", never "homes only"), no em dashes, Saturday 6am to 12pm delivery,
 mail only from orders@getyolko.com, no price mark or words on the front page art, and no cage
 tray price ($13, $25, $72) left in any page's HTML while the shop is free range only, hidden words
-included (search engines read them). If it goes red, fix the change, not the rule. When Kanna
+included (search engines read them), and no price at all on the cafés page (rule 14). If it goes red, fix the change, not the rule. When Kanna
 corrects something new about the shop that a script could catch, add a rule there in the same PR.
 Code comments are skipped, so notes about a rule do not trip it.
 

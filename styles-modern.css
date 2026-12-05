@@ -3175,6 +3175,974 @@ input[type="checkbox"] {
   vertical-align: 2px;
 }
 
+/* ---------- Cafés page (/cafes) ----------
+   For café and restaurant owners (Kanna, 5 Dec 2026; redesigned the same day). The page names no
+   egg price. A drawn first screen (the café, below the farm's styles), what we deliver (one card
+   for each kind with its two sizes), the delivery check, "Get your price" on an ink panel with its
+   three steps, and how skip, pause, cancel and the emails work beside a picture of the order
+   page. A café's own link adds its prices as cards it picks from and an order form (#yours), and
+   hides the public parts ([data-public]). */
+.is-cafe [data-public] {
+  display: none;
+}
+
+/* What we deliver: the heading, the two pictures (a dozen, and a tray of 30) side by side on white,
+   one card for each kind with its two sizes as tiles, a line on other sizes and the delivery check. */
+.cafe-intro {
+  margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.cafe-intro .section-head {
+  margin: 0;
+}
+
+.cafe-packs {
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.5rem);
+  margin-bottom: clamp(1rem, 2vw, 1.5rem);
+}
+
+@media (min-width: 640px) {
+  .cafe-packs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cafe-pack {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(0.75rem, 2vw, 1.25rem) clamp(0.75rem, 2vw, 1.25rem) clamp(1.25rem, 2.4vw, 1.75rem);
+  border-radius: var(--r-xl);
+  background: #fff;               /* the pictures' own white, so each reads as one studio shot */
+  box-shadow: var(--shadow-card);
+}
+
+.cafe-pack picture,
+.cafe-pack img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+}
+
+.cafe-pack figcaption {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0 clamp(0.25rem, 1vw, 0.75rem);
+}
+
+.cafe-pack b {
+  font-size: clamp(1.625rem, 1.4vw + 1.125rem, 2.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.cafe-pack span {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.cafe-cards {
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 760px) {
+  .cafe-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cafe-kind {
+  display: grid;
+  align-content: start;
+  gap: 1.125rem;
+  min-width: 0;
+  padding: clamp(1.25rem, 2.4vw, 1.75rem);
+  border-radius: var(--r-xl);
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+}
+
+.cafe-kind h3 {
+  margin: 0;
+  font-size: clamp(1.625rem, 1.2vw + 1.125rem, 2.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.cafe-sizes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  margin: 0;
+}
+
+.cafe-sizes div {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 1rem 1.125rem 1.125rem;
+  border-radius: var(--r-md);
+  background: var(--sand);
+}
+
+.cafe-sizes dt {
+  font-size: clamp(1.875rem, 1.4vw + 1.25rem, 2.625rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.cafe-sizes dt small {
+  margin-left: 0.125rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.cafe-sizes dd {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+/* Do we deliver to you? One white bar: the question, the search, and the next Saturday. */
+.cafe-area {
+  display: grid;
+  gap: 1rem 2rem;
+  margin-top: clamp(1rem, 2vw, 1.5rem);
+  padding: clamp(1.25rem, 2.4vw, 1.75rem) clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: var(--r-xl);
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+}
+
+.cafe-area h3 {
+  margin: 0;
+  font-size: clamp(1.375rem, 0.6vw + 1.125rem, 1.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.cafe-area-check {
+  display: grid;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.cafe-area .suburb-check {
+  max-width: none;
+}
+
+.cafe-area .area-status {
+  padding-left: 1.375rem;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.cafe-area .area-status.is-yes::before,
+.cafe-area .area-status.is-no::before {
+  content: "";
+  display: inline-block;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--green);
+  vertical-align: 0.08em;
+}
+
+.cafe-area .area-status.is-no::before {
+  background: var(--red);
+}
+
+.cafe-when {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 0;
+}
+
+.cafe-when dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.cafe-when dd {
+  margin: 0.125rem 0 0;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+@media (min-width: 700px) {
+  .cafe-area {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .cafe-area h3 {
+    grid-column: 1 / -1;
+  }
+
+  .cafe-when {
+    align-self: start;
+    min-height: 4rem;
+    align-content: center;
+    padding-left: 2rem;
+    border-left: 1px solid var(--line);
+  }
+}
+
+@media (min-width: 1200px) {
+  .cafe-area {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .cafe-area h3 {
+    grid-column: auto;
+    max-width: 8.5em;
+  }
+}
+
+/* Get your price: an ink panel, the three steps on the left with yolk numbers, the form on a
+   white card on the right. */
+.ask-panel {
+  display: grid;
+  gap: clamp(2rem, 4vw, 3rem);
+  padding: clamp(0.625rem, 1vw, 0.875rem);
+  border-radius: var(--r-xl);
+  color: var(--cream);
+  background: var(--ink);
+}
+
+.ask-copy {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+  padding: clamp(1.25rem, 3.6vw, 3rem) clamp(0.875rem, 3vw, 2.5rem) 0;
+}
+
+.ask-copy h2 {
+  margin: 0;
+  color: var(--white);
+  font-size: clamp(2.25rem, 3.4vw + 0.5rem, 4rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.ask-copy > p {
+  max-width: 32ch;
+  margin: 0;
+  color: rgba(250, 247, 240, 0.74);
+  font-size: clamp(1rem, 0.3vw + 0.90625rem, 1.1875rem);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.ask-steps {
+  display: grid;
+  margin: clamp(0.75rem, 2vw, 1.5rem) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.ask-steps li {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  column-gap: 1rem;
+  padding: 1.125rem 0;
+  border-top: 1px solid rgba(250, 247, 240, 0.14);
+  counter-increment: step;
+}
+
+.ask-steps li::before {
+  content: counter(step);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--yolk);
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.ask-steps b {
+  align-self: end;
+  color: var(--white);
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.ask-steps span {
+  color: rgba(250, 247, 240, 0.68);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.ask-card {
+  min-width: 0;
+  padding: clamp(1.25rem, 2.6vw, 2.25rem);
+  border-radius: calc(var(--r-xl) - 0.625rem);
+  color: var(--ink);
+  background: var(--paper);
+}
+
+@media (min-width: 1000px) {
+  .ask-panel {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: clamp(2rem, 4vw, 4rem);
+  }
+
+  .ask-copy {
+    padding-bottom: clamp(1.25rem, 3vw, 2.5rem);
+  }
+}
+
+.cafe-ask-form {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.cafe-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.cafe-pick legend {
+  margin: 0 0 0.625rem 0.25rem;
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.cafe-pick .bundle-opt {
+  min-height: 3rem;
+  padding: 0 1.125rem;
+  border: 1.5px solid var(--line);
+  background: var(--cream);
+}
+
+.cafe-pick .bundle-opt:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.cafe-pick-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  max-width: 22rem;
+}
+
+.field textarea {
+  display: block;
+  width: 100%;
+  min-height: 7rem;
+  padding: 1.6875rem 1.125rem 0.75rem;
+  border: 1.5px solid transparent;
+  border-radius: 1rem;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.field textarea::placeholder {
+  color: #8f8a7f;
+  font-weight: 500;
+  opacity: 1;
+}
+
+.field textarea:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 0.25rem rgba(20, 18, 14, 0.08);
+}
+
+:is(.ask-card, .co-pick) .field input,
+.ask-card .field textarea {
+  border-color: var(--line);
+  background: var(--cream);
+  box-shadow: none;
+}
+
+:is(.ask-card, .co-pick) .field input:focus,
+.ask-card .field textarea:focus {
+  border-color: var(--ink);
+}
+
+.cafe-ask-go {
+  justify-self: start;
+  min-width: 14rem;
+}
+
+/* Once sent, the white card says thanks: a yolk tick, the heading and who we will text. */
+.cafe-thanks {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.625rem;
+  min-height: 100%;
+  padding: clamp(0.5rem, 2vw, 1.5rem);
+}
+
+.cafe-thanks::before {
+  content: "";
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: 0.75rem;
+  border-radius: 50%;
+  background: var(--yolk) center / 1.5rem 1.5rem no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4.5 12.5l5 5 10-11' stroke='%2314120e' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.cafe-thanks[hidden] {
+  display: none;
+}
+
+.cafe-thanks h3 {
+  margin: 0;
+  font-size: clamp(1.75rem, 1.4vw + 1.25rem, 2.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.cafe-thanks p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+@media (max-width: 599px) {
+  .cafe-ask-go {
+    justify-self: stretch;
+  }
+}
+
+/* A café's own link: a closed link says so; an open one shows its prices as cards to pick from,
+   then the order on two cards, the switches and address on white, the total on yolk. */
+.cafe-off {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  padding: clamp(1.5rem, 4.4vw, 3.5rem);
+  border-radius: var(--r-xl);
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+}
+
+.cafe-off h2 {
+  margin: 0;
+  font-size: clamp(2rem, 2.6vw + 0.5rem, 3.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.cafe-off p {
+  max-width: 40ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(1rem, 0.3vw + 0.90625rem, 1.125rem);
+}
+
+.yours-head h2 {
+  max-width: 22ch;
+  text-wrap: balance;
+}
+
+.cb-cards {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0 0 clamp(1rem, 2vw, 1.5rem);
+  padding: 0;
+  border: 0;
+}
+
+@media (min-width: 760px) {
+  .cb-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cb-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(4.5rem, 7vw, 6rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0.625rem clamp(1rem, 2vw, 1.5rem) 0.625rem 0.625rem;
+  border: 2px solid transparent;
+  border-radius: var(--r-lg);
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.cb-card input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.cb-card picture,
+.cb-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: calc(var(--r-lg) - 0.625rem);
+  background: #fff;
+  object-fit: contain;
+}
+
+.cb-card-name {
+  min-width: 0;
+  font-size: clamp(1.0625rem, 0.5vw + 0.9375rem, 1.375rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.cb-card small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.cb-card-price {
+  font-size: clamp(1.75rem, 1.4vw + 1.125rem, 2.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cb-card:hover {
+  border-color: var(--line-strong);
+}
+
+.cb-card:has(input:checked) {
+  border-color: var(--ink);
+}
+
+.cb-card:has(input:focus-visible) {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.co-grid {
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+
+@media (min-width: 1000px) {
+  .co-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+}
+
+.co-pick {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  min-width: 0;
+  padding: clamp(1.25rem, 2.6vw, 2.25rem);
+  border-radius: var(--r-xl);
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+}
+
+.co-row {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+@media (min-width: 560px) {
+  .co-row {
+    grid-template-columns: 10rem minmax(0, 1fr);
+  }
+}
+
+.co-q {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.co-h {
+  margin: 0 0 0 0.25rem;
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.co-q legend.co-h {
+  margin-bottom: 0.625rem;
+}
+
+.co-qty {
+  height: 3.75rem;
+  background: var(--sand);
+  box-shadow: none;
+}
+
+.co-qty .step-btn:hover {
+  background: var(--paper);
+}
+
+.co-qty .step-value {
+  font-size: 1.375rem;
+}
+
+.co-often {
+  background: var(--sand);
+}
+
+.co-often .bundle-opt {
+  min-height: 3.125rem;
+}
+
+.cb-details {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.co-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-width: 0;
+  padding: clamp(1.5rem, 2.8vw, 2.5rem);
+  border-radius: var(--r-xl);
+  background: var(--yolk);
+  container-type: inline-size;
+}
+
+.co-what {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.co-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.25rem 0.875rem;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.bb-num {
+  display: flex;
+  align-items: flex-start;
+  font-size: clamp(4.5rem, 26cqw, 8rem);
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+}
+
+.bb-num.is-long {
+  font-size: clamp(3.75rem, 20cqw, 6.25rem);
+}
+
+.bb-cur {
+  margin: 0.02em 0.06em 0 0;
+  font-size: 0.44em;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.co-per {
+  padding-bottom: 0.05em;
+  font-size: clamp(1.125rem, 5cqw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.co-eggs {
+  margin: 0;
+  color: rgba(20, 18, 14, 0.7);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.co-when {
+  margin: auto 0 0;
+  padding-top: 0.875rem;
+  border-top: 1px solid rgba(20, 18, 14, 0.16);
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.co-go {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.cb-error {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--r-sm);
+  background: #fff6f5;
+  color: var(--red);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.cb-secure {
+  margin: 0;
+  color: rgba(20, 18, 14, 0.7);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.ask-card .cb-error {
+  justify-self: stretch;
+}
+
+/* Skip, pause or cancel: four short notes beside a picture of the order page itself. */
+.manage-grid {
+  display: grid;
+  gap: clamp(2.5rem, 5vw, 5rem);
+}
+
+@media (min-width: 1000px) {
+  .manage-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+    align-items: center;
+  }
+}
+
+.manage-copy .section-head {
+  margin-bottom: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+.manage-list {
+  display: grid;
+  gap: 1.5rem 2.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .manage-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.manage-list li {
+  padding-top: 1rem;
+  border-top: 2px solid var(--ink);
+}
+
+.manage-list h3 {
+  margin: 0 0 0.375rem;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.manage-list p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.peek {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  margin: 0;
+}
+
+.peek-card {
+  width: min(100%, 23.5rem);
+  padding: 1.375rem 1rem 1.25rem;
+  border-radius: 2rem;
+  background: var(--sand);
+  box-shadow: var(--shadow-float);
+}
+
+.peek-logo {
+  display: block;
+  width: auto;
+  height: 1.875rem;
+  margin: 0 0 0.875rem 0.5rem;
+  overflow: visible;
+}
+
+.peek-sheet {
+  display: grid;
+  padding: 1.375rem 1.25rem 1.25rem;
+  border-radius: 1.25rem;
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+}
+
+.peek-kicker {
+  margin: 0 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.peek-h {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.peek-facts {
+  margin: 1rem 0 0;
+}
+
+.peek-facts div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.6875rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.peek-facts div:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.peek-facts dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.peek-facts dd {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: right;
+}
+
+.peek-facts dd > span {
+  display: block;
+}
+
+.peek-facts dd > span + span {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.peek-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.875rem;
+  margin-top: 1rem;
+  border-radius: 62.4375rem;
+  background: var(--yolk);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.peek-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.peek-pair .peek-btn {
+  margin-top: 0.5rem;
+}
+
+.peek-btn.is-soft {
+  background: var(--sand);
+}
+
+.peek-quiet {
+  margin-top: 0.875rem;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.peek figcaption {
+  max-width: 23.5rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+}
+
 /* ---------- Egg prices page (/egg-prices-sydney) ----------
    A guide, not a table of other shops (Kanna, 15 Nov 2026). The first rebuild was an ink board
    with an egg drawn for every pack; Kanna called it "ai slop", turned down a second board with
@@ -4237,6 +5205,16 @@ body:has(> main > .notfound) > main {
     display: none;
   }
 
+  /* The bulk page's sheet has no eggs column: its second column is the price. */
+  .sheet-table th:nth-child(2),
+  .sheet-table td:nth-child(2) {
+    display: table-cell;
+  }
+
+  .sheet-table:not(.all-cols) th:first-child {
+    width: 36%;
+  }
+
   .price-table:not(.all-cols) th:first-child {
     width: 40%;
   }
@@ -4588,5 +5566,141 @@ body:has(> main > .notfound) > main {
 
   .hero-farm .hero-cta .btn {
     padding: 0 0.5rem;
+  }
+}
+
+/* ---------- Cafés page first screen: the café (5 Dec 2026) ----------
+   Kanna: "just like main page i want an art work on the page of cafes the beginning". The home page's
+   first screen (.hero-farm: words on the left, the facts on a strip under the ground line) with a café
+   in place of the farm. cafe.js builds and moves it from the flat drawings in assets/cafe/: a café
+   front with a yolk and cream awning, the chef tossing an egg in the window, a table outside, and a
+   delivery egg wheeling boxes to the door. Same rules as the farm: decoration only, no words and no
+   price mark on the art. */
+.cf-pave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-top: 2px solid var(--ink);
+  background: var(--sand);
+}
+
+.cf-house,
+.cf-set,
+.cf-waiter,
+.cf-house > *,
+.cf-set > *,
+.cf-chef,
+.cf-egg,
+.cf-box,
+.cf-stage,
+.cf-fly {
+  position: absolute;
+}
+
+.cf-stage,
+.cf-fly {
+  inset: 0;
+}
+
+/* the rooms you see through the window and the open door: warm and dark, so the chef stands out */
+.cf-room {
+  overflow: hidden;
+  background: #3b2d20;
+}
+
+.cf-chef img {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.cf-egg {
+  transform-origin: 50% 50%;
+}
+
+.cf-door {
+  transform-origin: 0 50%;
+}
+
+.cf-waiter img {
+  transform-origin: 50% 98%;
+}
+
+.cf-box {
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+}
+
+/* The delivery egg: his body and trolley on two drawn legs that end in sneaker pictures. cafe.js sets
+   every transform; inside .cf-in a length is one pixel of the drawing. */
+.cf-walker,
+.cf-in {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.cf-walker {
+  will-change: transform;
+}
+
+.cf-legs {
+  position: absolute;
+  left: -800px;
+  top: -900px;
+  width: 1600px;
+  max-width: none;
+  height: 1000px;
+  overflow: visible;
+}
+
+.cf-shoe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+}
+
+.cf-body {
+  position: absolute;
+  max-width: none;
+}
+
+.cf-shadow {
+  position: absolute;
+  left: -420px;
+  top: -40px;
+  width: 1560px;
+  height: 150px;
+  border-radius: 50%;
+  background: rgba(20, 18, 14, 0.12);
+}
+
+/* The opening, once in a page's life: the café, then the table, then the waiter fold up off the
+   pavement like the pages of a pop-up book */
+.cafe-art.is-in .cf-piece {
+  transform-origin: 50% 100%;
+  animation: cafe-pop 0.85s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+  animation-delay: var(--d, 0.2s);
+}
+
+@keyframes cafe-pop {
+  from { transform: perspective(60em) rotateX(84deg); }
+  to { transform: none; }
+}
+
+@media (max-width: 900px) {
+  /* A phone: heading and line, the café, then the two buttons on the pavement */
+  .hero-cafe .hero-sub {
+    margin-bottom: clamp(9.5rem, 54 * var(--vvh) - 9.5rem, 22rem);   /* the least room the café gets; a tall phone gives it more */
+  }
+
+  .hero-cafe .hero-cta {
+    margin-bottom: 1.25rem;
   }
 }

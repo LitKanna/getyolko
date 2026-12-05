@@ -1,0 +1,34 @@
+The café: the drawings behind the cafés page's first screen (5 Dec 2026)
+
+What these are
+  Flat cartoon drawings of a café front, a table with two chairs, and four Egg Crew characters:
+  the frying chef, the cool waiter and the delivery egg with his trolley of two boxes. Same hand
+  as YOLKO's Egg Crew: bold even ink outline, flat colour, one darker tone for shading.
+  cafe.js builds the moving scene from them.
+
+Where they came from
+  The café front and the table set were drawn for YOLKO with an image tool in Figma (two
+  drawings, 5 Dec 2026, file "YOLKO café page art"), then sharpened (4x), cut out of their plain
+  background and split into pieces (the door apart from the wall so it can swing). The chef, the
+  waiter and the delivery egg are YOLKO's own Egg Crew poses (52 frying chef, cool 52 waiter,
+  50 trolley) from /mnt/project-files/brand/designs/egg-crew/; the delivery egg's drawn legs were
+  taken off so cafe.js can draw legs that walk, and his two boxes were cut out so they can hop
+  through the door. Nothing here is copied from another artist's work, a photo or a stock library.
+
+What they are not
+  Not a real café, and not YOLKO's own shop or staff. Decoration only: never caption them as
+  real, and never put a price, a sticker, a name or any words on them.
+
+Files
+  facade.webp               the café front, door taken out (its room behind is drawn by the page)
+  door.webp                 the door, swings open on its left edge
+  chef.webp, fried-egg.webp the chef with his pan, and the egg he tosses
+  waiter.webp               the cool waiter with a plate (wide screens only)
+  table.webp, chair-*.webp  the table with coffee and a croissant, and its two chairs
+  walker-full.webp          the delivery egg and trolley with both boxes, no legs
+  walker-empty.webp         the same, boxes gone
+  box-top.webp, box-bottom.webp   the two boxes on their own
+  shoe.webp                 one sneaker, used for both feet
+
+Masters, cut-outs and the scripts that made them
+  /mnt/project-files/site/cafes-redesign/art/ (gen, up, parts, tools, film)

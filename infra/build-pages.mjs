@@ -4,7 +4,7 @@
  * the same header, footer, meta tags and structured data.
  *
  *   egg-delivery-<suburb>.html  (one per entry in SUBURB_PAGES)
- *   egg-delivery-sydney.html, bulk-eggs-sydney.html, egg-delivery-areas.html, 404.html
+ *   egg-delivery-sydney.html, cafes.html, egg-delivery-areas.html, 404.html
  *   egg-prices-sydney.html (tables left empty between markers; the Worker fills them, see prices-page.mjs)
  *   assets/coverage-map.svg (the delivery map, from the same zone data checkout uses)
  *   sitemap.xml
@@ -32,7 +32,7 @@ const SITE = "https://getyolko.com";
 const TODAY = new Date().toISOString().slice(0, 10);
 
 // Bump when the files change so browsers fetch fresh copies.
-const CSS_V = "176";
+const CSS_V = "179";
 const FONTS_V = "77";
 const MAP_V = "1";
 
@@ -268,7 +268,7 @@ const PRODUCT_PACK3 = product({
   price: PRICE.pack3,
 });
 const PRODUCT_BOX = product({
-  id: `${SITE}/bulk-eggs-sydney#product-${PACKS.box.key}`, sku: "YOLKO-FR-BOX-162", name: `Full Box of Free Range Eggs (${PACKS.box.eggs} eggs)`,
+  id: `${SITE}/#product-${PACKS.box.key}`, sku: "YOLKO-FR-BOX-162", name: `Full Box of Free Range Eggs (${PACKS.box.eggs} eggs)`,
   description: `${BOX_PACKS} packs of 18 free range eggs, ${PACKS.box.eggs} eggs, for $${PRICE.box}. Saturday delivery across Sydney.`,
   price: PRICE.box, maxQty: 10,
 });
@@ -430,7 +430,7 @@ const META_PIXEL = `  <script>
   src="https://www.facebook.com/tr?id=2008953469766472&ev=PageView&noscript=1"
   alt="" /></noscript>`;
 
-function head({ path, title, description, graph, index = true, hero = true }) {
+function head({ path, title, description, graph, index = true, hero = true, early = "" }) {
   const url = pageUrl(path);
   const robots = index
     ? "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
@@ -440,7 +440,7 @@ function head({ path, title, description, graph, index = true, hero = true }) {
   return `<!doctype html>
 <html lang="en-AU">
 <head>
-  <meta charset="utf-8">
+  <meta charset="utf-8">${early ? `\n${early}` : ""}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="format-detection" content="telephone=no">
   <title>${esc(title)}</title>
@@ -511,7 +511,7 @@ ${NEXT_RUN_SCRIPT}`;
 const NAV = [
   ["Delivery", "/egg-delivery-sydney"],
   ["Suburbs", "/egg-delivery-areas"],
-  ["Bulk eggs", "/bulk-eggs-sydney"],
+  ["Cafés", "/cafes"],
   ["Questions", "#faq"],
 ];
 
@@ -815,7 +815,7 @@ ${BRAND_FOOTER("/", "YOLKO home")}
           <p class="foot-h">Shop</p>
           <a href="/#order">Order eggs</a>
 ${WEEKLY ? `          <a href="${WEEKLY_ORDER_HREF}">Weekly orders</a>
-` : ""}          <a href="/bulk-eggs-sydney"${cur("/bulk-eggs-sydney")}>Bulk eggs</a>
+` : ""}          <a href="/cafes"${cur("/cafes")}>Cafés and restaurants</a>
           <a href="${PRICES_PATH}"${cur(PRICES_PATH)}>Egg prices</a>
         </nav>
         <nav class="foot-col" aria-label="Delivery">
@@ -882,8 +882,8 @@ const TOPBAR_SCRIPT = `  <script>
 const TRACK_SCRIPT = `
   <script src="track.js?v=4" defer></script>`;
 
-function page({ path, title, description, graph, index, hero, body, mobile, pack, scripts = "" }) {
-  return `${head({ path, title, description, graph, index, hero })}
+function page({ path, title, description, graph, index, hero, body, mobile, pack, scripts = "", early = "" }) {
+  return `${head({ path, title, description, graph, index, hero, early })}
 <body class="local">
 ${header(path)}
 ${body}
@@ -1024,75 +1024,521 @@ ${ctaBand("Free range eggs this Saturday", `Order by Thursday night. Delivery is
   return page({ path, title, description, graph, hero: "delivery", body, mobile: `Saturday delivery · $${PRICE.delivery}` });
 }
 
-function bulkPage() {
-  const path = "/bulk-eggs-sydney";
-  // "Wholesale" is what cafés and restaurants type; a box is the trade's 15 dozen carton.
-  const title = `Bulk Free Range Eggs Sydney | ${PACKS.box.eggs}-Egg Box $${PRICE.box} | YOLKO`;
-  const description = `Bulk free range eggs in Sydney with no trade account. A box of ${BOX_PACKS} packs, ${PACKS.box.eggs} eggs, is $${PRICE.box} (${perEgg(PRICE.box, PACKS.box.eggs)}¢ an egg), up to 10 boxes. Saturday delivery for cafés and bakers.`;
-  const trail = [["Home", "/"], ["Bulk eggs Sydney", path]];
-  // Five questions the page does not already answer. The price of a box is in the heading and
-  // the table, and the wholesale card covers cafés and restaurants.
-  const faqs = [
-    ["Do you sell eggs wholesale?", `We sell by the box at one price for everyone. A box is ${BOX_PACKS} packs of 18 free range eggs, ${PACKS.box.eggs} eggs, for <strong>$${PRICE.box}</strong>. You do not need an ABN or a trade account.`],
-    ["How many eggs are in a box?", `${PACKS.box.eggs}. That is ${BOX_PACKS} packs of 18, and ${BOX_PACKS}&nbsp;kg of eggs.`],
-    ["How many boxes can I order?", `Up to 10 boxes (1,800 eggs) in one order. For more, ${contactLink("message us on WhatsApp", "email us")}.`],
-    ...(WEEKLY ? [["Can I get boxes every week?", "Yes. Pick Weekly or Fortnightly when you order. The price is the same and delivery is free. We charge your card the Thursday night before each delivery, and email you that Thursday with a link to skip it. You can pause or cancel any time."]] : []),
-    ["Which eggs are in the box?", `We source our free range eggs from a family farm in the NSW Central West. Each pack holds 18 eggs and weighs 1&nbsp;kg, and a box holds ${BOX_PACKS} packs.`],
-    ["When is bulk delivery?", "Saturday, between 6am and 12pm, with the other orders. Order by Thursday night. Stock is limited each week, so order early for big amounts."],
-  ];
-  const graph = [webPage(path, "Bulk eggs in Sydney", description), breadcrumbs(path, trail), PRODUCT_BOX, RETURNS, faqPage(path, faqs), BUSINESS_REF];
-  const rows = [
-    ["2 packs", PACKS.pack2.eggs, PRICE.pack2],
-    ["3 packs", PACKS.pack3.eggs, PRICE.pack3],
-    ["Full box", PACKS.box.eggs, PRICE.box, true],
-  ];
-  const body = `  <main>
-${heroSection({
-    h1: "Bulk eggs in Sydney",
-    // Say "boxes": the page is for orders of several boxes, and 10 is the most in one order.
-    sub: `Boxes of ${PACKS.box.eggs} free range eggs for <strong>$${PRICE.box}</strong> each, about ${perEgg(PRICE.box, PACKS.box.eggs)}¢ an&nbsp;egg. Order up to 10 at a time.`,
-    cta: "Order boxes",
-    ctaHref: `/?b=${PACKS.box.key}#order`,
-    secondary: CONTACT_BUTTON,
-    picture: "bulk",
-  })}
+// The cafés page replaced the bulk eggs page on 5 Dec 2026 (Kanna: "redesign this page for cafe's
+// and restaurants seperate page instead of this bulk egg page ... dont reveal any prices to
+// anybody ... put the prices for each customer seperately"). The page itself names no egg price:
+// it says what we deliver, how weekly orders work and asks each café for its details ("Get your
+// price"). A café's own link, /cafes?c=<token>, made in Admin > Cafés, opens the same page with
+// that café's prices and an order form fetched from /api/trade, and its orders go through
+// /api/buy-now at those prices. Delivery is the shop's: $5 once, free on weekly orders.
+const CAFE_PATH = "/cafes";
+const CAFE_MAX = 10;
+// What a café can order, as the page describes it: two pictures of how eggs come (a dozen in its
+// carton, and a cardboard tray of 30, six to a box), then one card for each kind with its two
+// sizes. The prices exist only behind each café's link. Kanna sent two shop pictures (a dozen, a
+// tray of 30, studio shots on white) and asked for them made again "with highest vector and SVG
+// quality". The first try, drawn in code, she called "so bad"; these are new studio-style
+// pictures made with an image tool (5 Dec 2026), not that shop's files and not photos of YOLKO's
+// own eggs, so nothing may caption them as such. Masters and how they were made:
+// /mnt/project-files/site/cafes-redesign/art/eggs/. Bump CAFE_PACK_V when one changes.
+const CAFE_PACK_V = "1";
+const CAFE_PACK_SIZES = "(min-width: 1240px) 560px, (min-width: 640px) calc(50vw - 60px), calc(100vw - 40px)";
+const cafePack = (name, alt, sizes = CAFE_PACK_SIZES, lazy = true) => `<picture>
+              <source type="image/webp" srcset="assets/pictures/${name}-768.webp?v=${CAFE_PACK_V} 768w, assets/pictures/${name}-1536.webp?v=${CAFE_PACK_V} 1536w" sizes="${sizes}">
+              <img src="assets/pictures/${name}-1536.jpg?v=${CAFE_PACK_V}" srcset="assets/pictures/${name}-768.jpg?v=${CAFE_PACK_V} 768w, assets/pictures/${name}-1536.jpg?v=${CAFE_PACK_V} 1536w" sizes="${sizes}" width="1536" height="1024"${lazy ? ' loading="lazy"' : ""} decoding="async" alt="${alt}">
+            </picture>`;
+// The first screen is drawn, not a photo: the café scene (cafe.js, assets/cafe/), like the home
+// page's farm. Bump CAFE_JS_V when cafe.js or its pictures change (the pictures' own V is in cafe.js).
+const CAFE_JS_V = "2";
+const CAFE_EGGS = [
+  {
+    title: "Cage eggs",
+    sizes: [["600g", "For breakfasts, baking and batters."], ["700g", "Bigger eggs for poached, fried and eggs on the plate."]],
+  },
+  {
+    title: "Free range eggs",
+    sizes: [["600g", "For baking and breakfasts on a free range menu."], ["700g", "The big free range egg for the plate."]],
+  },
+];
+const cafeEggCard = (k) => `          <li class="cafe-kind">
+            <h3>${k.title}</h3>
+            <dl class="cafe-sizes">
+${k.sizes.map(([g, d]) => `              <div><dt>${g} <small>a dozen</small></dt><dd>${d}</dd></div>`).join("\n")}
+            </dl>
+          </li>`;
+const CAFE_ASK_EGGS = [["cage600", "Cage 600g"], ["cage700", "Cage 700g"], ["fr600", "Free range 600g"], ["fr700", "Free range 700g"], ["other", "Other sizes"]];
+const CAFE_ASK_BOXES = ["1", "2", "3", "4", "5+"];
 
-    <section class="band" aria-labelledby="per-egg-title">
-      <div class="wrap">
-${sectionHead("Price per egg", `18 free range eggs in every pack, and one $${PRICE.delivery} delivery fee.`, "per-egg-title")}
-        <table class="price-table">
-          <thead><tr><th scope="col">Pack</th><th scope="col">Eggs</th><th scope="col">Price</th><th scope="col">Per egg</th></tr></thead>
-          <tbody>
-${rows.map(([name, eggs, price, best]) => `            <tr${best ? ' class="best"' : ""}><th scope="row">${name}</th><td>${eggs.toLocaleString("en-AU")}</td><td>$${price.toLocaleString("en-AU")}</td><td>${perEgg(price, eggs)}¢</td></tr>`).join("\n")}
-          </tbody>
-        </table>
+// Before anything else in <head>: a café's link token comes out of the address bar at once, so the
+// Meta pixel and the visit log never see it. The page script reads it back from here.
+const CAFE_EARLY = `  <script>
+  (function () {
+    var m = /[?&]c=([a-f0-9]{32})(?:&|$)/.exec(location.search);
+    if (!m) return;
+    window.YOLKO_CAFE = m[1];
+    try { sessionStorage.setItem("yolko-cafe", m[1]); } catch (e) {}
+    try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+  })();
+  </script>`;
+
+function cafesPage() {
+  const path = CAFE_PATH;
+  const title = "Wholesale Eggs for Cafés & Restaurants Sydney | YOLKO";
+  const description = "Cage and free range eggs by the box of 15 dozen for Sydney cafés and restaurants. Your own price, delivery on Saturday morning, and weekly orders you can skip, pause or cancel.";
+  const trail = [["Home", "/"], ["Eggs for cafés", path]];
+  // Questions the page does not already answer: the hero, the eggs, the steps and the form say
+  // when, what, how weekly orders work and how to get a price.
+  const faqs = [
+    ["Why is there no price on this page?", "Every café gets its own price. Ask with Get your price above and we text you your prices and a link to order at them."],
+    ["Can I get other sizes?", "Yes. Ask us on WhatsApp or by email for 500g or 800g eggs, or cage free."],
+    ["How many boxes can I order?", `Up to ${CAFE_MAX} boxes an order, once or every week. For more, ${contactLink("message us on WhatsApp", "email us")}.`],
+    ["Do I need a trade account?", "No account and no contract. You pay by card when you order."],
+  ];
+  // No price anywhere on this page, the shop's own price range included.
+  const { priceRange: _retail, ...business } = BUSINESS_REF;
+  const graph = [webPage(path, "Eggs for cafés and restaurants in Sydney", description), breadcrumbs(path, trail), faqPage(path, faqs), business];
+  const manage = [
+    ["Order confirmation", "An email as soon as you order, and another for every delivery after that."],
+    ["Thursday heads up", "Each Thursday we email what is coming on Saturday and what we will charge, with a button to skip that week."],
+    ["Pause or change", "Closed for a week or busier than usual? Pause the order, or change the eggs, how many and how often."],
+    ["Cancel", "Cancel from your order page whenever you like. There is no contract and no fee."],
+  ];
+  const steps = [
+    ["Tell us what you use", "The eggs, and about how many boxes a week."],
+    ["We text you your prices", "With a link to your own order page. Nobody else sees them."],
+    ["Order when it suits you", "Once, weekly or fortnightly. Pay by card, no contract."],
+  ];
+  const often = [[1, "Weekly"], [2, "Fortnightly"], [0, "Once"]]
+    .map(([n, name], i) => `                  <label class="bundle-opt"><input type="radio" name="cbOften" value="${n}"${i ? "" : " checked"}><span class="bo-name">${name}</span></label>`).join("\n");
+  const askEggs = CAFE_ASK_EGGS
+    .map(([v, name]) => `                <label class="bundle-opt"><input type="checkbox" name="eggs" value="${v}"><span class="bo-name">${name}</span></label>`).join("\n");
+  const askBoxes = CAFE_ASK_BOXES
+    .map((v) => `                <label class="bundle-opt"><input type="radio" name="boxes" value="${v}"><span class="bo-name">${v}</span></label>`).join("\n");
+  const field = (id, name, label, attrs = "") => `                <div class="field">
+                  <label for="${id}">${label}</label>
+                  <input id="${id}" name="${name}" type="text" ${attrs}>
+                </div>`;
+  const body = `  <main>
+    <section class="hero hero-farm hero-cafe" aria-labelledby="cafe-title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <!-- The café (5 Dec 2026): decoration only, built and moved by cafe.js from the flat drawings
+               in assets/cafe/. It is a drawing, never a real café or a customer's, and no words and no
+               price mark ever go on the art. It comes before the words so they always paint in front. -->
+          <div class="farm cafe-art" data-cafe aria-hidden="true"></div>
+          <h1 id="cafe-title">Eggs for cafés and restaurants</h1>
+          <p class="hero-sub">Boxes of 15 dozen, cage or free range, at a price set for your café. Order once, or every week.</p>
+          <div class="hero-cta">
+            <a class="btn btn-ink btn-lg" href="#price">Get your price</a>
+            <a class="btn btn-ghost btn-lg" href="#manage">How weekly works</a>
+          </div>
+${HERO_FACTS}
+        </div>
       </div>
     </section>
 
-    <section class="band" aria-labelledby="wholesale-title">
+    <section class="band cafe-yours" id="yours" aria-labelledby="yours-title" hidden>
       <div class="wrap">
-        <div class="panel panel-split">
-          <h2 id="wholesale-title">Wholesale eggs for cafés, restaurants and grocers</h2>
-          <div class="panel-body">
-            <p>A box of ${BOX_PACKS} packs at one price for everyone. No trade account and no contract.</p>${WEEKLY ? `
-            <p>Order weekly or fortnightly, up to 10 boxes, and delivery is free. Skip a week or cancel any time.</p>
-            <div class="hero-cta">
-              <a class="btn btn-ink" href="/?b=${PACKS.box.key}&amp;repeat=1#order">Order weekly</a>
-            </div>` : `
-            <p>Order up to 10 boxes at a time for Saturday morning. Need more? ${contactLink("Message us on WhatsApp", "Email us")}.</p>
-            <div class="hero-cta">
-              <a class="btn btn-ink" href="/?b=${PACKS.box.key}#order">Order boxes</a>
-            </div>`}
+        <div class="cafe-off" id="yours-off" hidden>
+          <h2 id="yours-off-title">This price link has changed</h2>
+          <p id="yours-off-text">Message us and we will send you a new one.</p>
+          <a class="btn btn-ink" href="${WHATSAPP}" target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>
+        </div>
+        <header class="section-head yours-head" id="yours-on" hidden>
+          <h2 id="yours-title">Prices for <span id="yours-name">your café</span></h2>
+          <p>Only you see these prices, through this link. Delivery is free on weekly and fortnightly orders, and $${PRICE.delivery} on a one-off order.</p>
+        </header>
+        <form class="cafe-order" id="cb" hidden novalidate>
+          <fieldset class="cb-cards" id="cb-sizes">
+            <legend class="sr-only">Eggs</legend>
+          </fieldset>
+          <div class="co-grid">
+            <div class="co-pick">
+              <div class="co-row">
+                <div class="co-q">
+                  <p class="co-h" id="cb-qty-h">Boxes</p>
+                  <div class="stepper co-qty" role="group" aria-labelledby="cb-qty-h">
+                    <button type="button" class="step-btn" id="cb-minus" aria-label="One box fewer" disabled>−</button>
+                    <output class="step-value" id="cb-qty">1</output>
+                    <button type="button" class="step-btn" id="cb-plus" aria-label="One box more">+</button>
+                  </div>
+                </div>
+                <fieldset class="co-q">
+                  <legend class="co-h">How often</legend>
+                  <div class="picker co-often" id="cb-often">
+${often}
+                  </div>
+                </fieldset>
+              </div>
+              <div class="cb-details">
+                <p class="co-h">Deliver to</p>
+                <div class="order-fields">
+${field("cb-name", "name", "Your name", 'autocomplete="name" placeholder="Full name" required').replace(/^ {16}/gm, "                  ")}
+${field("cb-phone", "phone", "Mobile number", 'inputmode="numeric" autocomplete="tel" placeholder="0412 345 678" required').replace('type="text"', 'type="tel"').replace(/^ {16}/gm, "                  ")}
+${field("cb-street", "deliveryStreet", "Street address", 'autocomplete="address-line1" placeholder="Shop 2, 10 Crown Street" required').replace(/^ {16}/gm, "                  ")}
+                  <div class="field field-city">
+                    <label for="cb-suburb">Suburb</label>
+                    <input id="cb-suburb" name="deliverySuburb" type="text" autocomplete="address-level2" placeholder="Surry Hills" required>
+                  </div>
+                  <div class="field field-postcode">
+                    <label for="cb-postcode">Postcode</label>
+                    <input id="cb-postcode" name="deliveryPostcode" type="text" inputmode="numeric" maxlength="4" autocomplete="postal-code" placeholder="2010" required>
+                  </div>
+                  <div class="hp-field" aria-hidden="true">
+                    <label for="cb-hp">Leave blank</label>
+                    <input id="cb-hp" name="yolko_hp" type="text" tabindex="-1" autocomplete="off" inputmode="none">
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="co-sum">
+              <p class="co-what" id="cb-what">1 box, every Saturday</p>
+              <p class="co-price"><span class="bb-num"><span class="bb-cur">$</span><span id="cb-total">0</span></span><span class="co-per" id="cb-per">a week</span></p>
+              <p class="co-eggs" id="cb-eggs">180 eggs · 15 dozen</p>
+              <p class="co-when" id="cb-when">Free delivery. You pay for the first Saturday now, then we charge your card the Thursday night before each delivery.</p>
+              <p class="cb-error" id="cb-error" role="alert" hidden></p>
+              <button class="btn btn-ink btn-lg co-go" id="cb-go" type="submit">Pay and start weekly</button>
+              <p class="cb-secure">You pay on Stripe's secure page.</p>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="band cafe-eggs" id="eggs" aria-labelledby="eggs-title" data-public>
+      <div class="wrap">
+        <div class="cafe-intro">
+${sectionHead("What we deliver", `Cage or free range, 600g or 700g a dozen. Order 1 to ${CAFE_MAX} boxes at a time.`, "eggs-title")}
+        </div>
+        <div class="cafe-packs">
+          <figure class="cafe-pack">
+            ${cafePack("cafe-dozen", "A dozen brown eggs in an open cardboard carton")}
+            <figcaption><b>A dozen</b><span>12 eggs. A size is what a dozen weighs.</span></figcaption>
+          </figure>
+          <figure class="cafe-pack">
+            ${cafePack("cafe-tray", "Thirty brown eggs on a cardboard tray")}
+            <figcaption><b>6 trays of 30</b><span>15 dozen in every box</span></figcaption>
+          </figure>
+        </div>
+        <ul class="cafe-cards">
+${CAFE_EGGS.map(cafeEggCard).join("\n")}
+        </ul>
+        <div class="cafe-area">
+          <h3>Do we deliver to you?</h3>
+          <div class="cafe-area-check">
+            <form class="suburb-check" id="area-check" action="/egg-delivery-areas" method="get" role="search">
+              <label class="sr-only" for="area-q">Suburb or postcode</label>
+              <input id="area-q" name="q" type="search" inputmode="search" autocomplete="off" placeholder="Suburb or postcode">
+              <button class="btn btn-ink" type="submit">Check</button>
+            </form>
+            <p class="area-status" id="area-status" role="status" aria-live="polite"></p>
+          </div>
+          <dl class="cafe-when">
+            <div><dt>Next delivery</dt><dd data-next-sat>Saturday</dd></div>
+            <div><dt>Orders close</dt><dd>Thursday night</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="band cafe-ask" id="price" aria-labelledby="price-title" data-public>
+      <div class="wrap">
+        <div class="ask-panel">
+          <div class="ask-copy">
+            <h2 id="price-title">Get your price</h2>
+            <p>Every café pays its own price. Tell us what you use and we text it to you.</p>
+            <ol class="ask-steps">
+${steps.map(([t, d]) => `              <li><b>${t}</b><span>${d}</span></li>`).join("\n")}
+            </ol>
+          </div>
+          <div class="ask-card">
+            <form class="cafe-ask-form" id="ask" novalidate>
+              <div class="order-fields">
+${field("ask-business", "business", "Café or restaurant", 'autocomplete="organization" placeholder="Name of your business" required')}
+${field("ask-name", "name", "Your name", 'autocomplete="name" placeholder="Full name" required')}
+${field("ask-phone", "phone", "Mobile number", 'inputmode="numeric" autocomplete="tel" placeholder="0412 345 678" required').replace('type="text"', 'type="tel"')}
+${field("ask-suburb", "suburb", "Suburb", 'autocomplete="address-level2" placeholder="Darlinghurst" required')}
+                <div class="hp-field" aria-hidden="true">
+                  <label for="ask-hp">Leave blank</label>
+                  <input id="ask-hp" name="website" type="text" tabindex="-1" autocomplete="off" inputmode="none">
+                </div>
+              </div>
+              <fieldset class="cafe-pick">
+                <legend>Eggs you use</legend>
+${askEggs}
+              </fieldset>
+              <fieldset class="cafe-pick cafe-pick-5">
+                <legend>Boxes a week</legend>
+${askBoxes}
+              </fieldset>
+              <div class="field field-area">
+                <label for="ask-message">Anything else (optional)</label>
+                <textarea id="ask-message" name="message" rows="3" maxlength="600" placeholder="Delivery times, other sizes"></textarea>
+              </div>
+              <p class="cb-error" id="ask-error" role="alert" hidden></p>
+              <button class="btn btn-ink btn-lg cafe-ask-go" type="submit">Get my price</button>
+            </form>
+            <div class="cafe-thanks" id="ask-thanks" role="status" hidden>
+              <h3>Thanks, we have it</h3>
+              <p id="ask-thanks-text">We will text you your prices and your order link.</p>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-${faqSection("Bulk order questions", faqs)}
+    <section class="band" id="manage" aria-labelledby="manage-title">
+      <div class="wrap manage-grid">
+        <div class="manage-copy">
+${sectionHead("Skip, pause or cancel any time", "Every weekly order has its own page. The link is in each email we send you.", "manage-title")}
+          <ol class="manage-list">
+${manage.map(([t, d]) => `            <li><h3>${t}</h3><p>${d}</p></li>`).join("\n")}
+          </ol>
+        </div>
+        <figure class="peek">
+          <div class="peek-card" aria-hidden="true">
+            ${logoReuse("peek-logo")}
+            <div class="peek-sheet">
+              <p class="peek-kicker" id="peek-kicker">Weekly order</p>
+              <p class="peek-h">Next eggs <span data-next-sat>Saturday</span></p>
+              <dl class="peek-facts">
+                <div><dt>Your order</dt><dd><span id="peek-order">3 boxes of cage eggs, 700g</span><span id="peek-every">Every Saturday</span></dd></div>
+                <div><dt>Card</dt><dd><span>Charged Thursday night<span data-next-thu></span></span><span>Free delivery</span></dd></div>
+              </dl>
+              <span class="peek-btn"><span>Skip <span data-next-sat>Saturday</span></span></span>
+              <span class="peek-pair"><span class="peek-btn is-soft">Pause</span><span class="peek-btn is-soft">Change</span></span>
+              <span class="peek-quiet">Cancel this order</span>
+            </div>
+          </div>
+          <figcaption>Your order page: skip, pause, change or cancel in one tap.</figcaption>
+        </figure>
+      </div>
+    </section>
 
-${ctaBand("Boxes this Saturday", `$${PRICE.box} a box of ${PACKS.box.eggs} free range eggs. Order by Thursday night.`, null, ["Order boxes", `/?b=${PACKS.box.key}#order`])}
+${faqSection("Café and restaurant questions", faqs)}
+
+${ctaBand("Eggs this Saturday", "Order by Thursday night for Saturday morning.", null, ["Get your price", "#price"])}
   </main>`;
-  return page({ path, title, description, graph, hero: "bulk", body, mobile: `Saturday delivery · $${PRICE.delivery}`, pack: "box" });
+  return page({ path, title, description, graph, hero: false, body, early: CAFE_EARLY, scripts: cafesScript() + `  <script src="cafe.js?v=${CAFE_JS_V}" defer></script>\n` });
+}
+
+/**
+ * The cafés page's own script: the next Saturday in its dates and the delivery check (the order
+ * form's /api/delivery-check, which never gives a distance), the "Get your price" form
+ * (/api/trade/request), and, behind a café's own link, its prices and its order form, which pays
+ * through /api/buy-now with the link's token. Without the script the page still reads in full.
+ */
+function cafesScript() {
+  return `  <script>
+  (function () {
+    var WA = ${JSON.stringify(WHATSAPP)};
+    var MAX = ${CAFE_MAX};
+    var $ = function (id) { return document.getElementById(id); };
+    var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var day = function (d) { return d.getUTCDate() + " " + MON[d.getUTCMonth()]; };
+    // The Saturday a new order goes to, Sydney time: orders close Thursday night.
+    var sat = null;
+    try {
+      var parts = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", year: "numeric", month: "numeric", day: "numeric", weekday: "short" }).formatToParts(new Date());
+      var get = function (t) { for (var i = 0; i < parts.length; i++) if (parts[i].type === t) return parts[i].value; };
+      var dow = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
+      sat = new Date(Date.UTC(+get("year"), +get("month") - 1, +get("day")) + (6 - dow + (dow >= 5 ? 7 : 0)) * 864e5);
+    } catch (e) {}
+    var SAT = sat ? "Saturday " + day(sat) : "Saturday";
+    document.querySelectorAll("[data-next-sat]").forEach(function (el) { el.textContent = SAT; });
+    if (sat) document.querySelectorAll("[data-next-thu]").forEach(function (el) { el.textContent = ", " + day(new Date(sat.getTime() - 2 * 864e5)); });
+    var money = function (n) { return "$" + (Math.round(n * 100) % 100 ? n.toFixed(2) : String(Math.round(n))).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ","); };
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    var phoneOf = function (v) { return String(v || "").replace(/\\D/g, "").replace(/^61(?=4)/, "0"); };
+    var spaced = function (p) { return p.length === 10 ? p.slice(0, 4) + " " + p.slice(4, 7) + " " + p.slice(7) : p; };
+    function shout(el, text) {
+      el.textContent = text || "";
+      el.hidden = !text;
+    }
+
+    /* ---------- Do we deliver to you? ---------- */
+    var check = $("area-check"), status = $("area-status"), q = $("area-q");
+    function say(text, cls) {
+      status.textContent = text;
+      status.className = "area-status" + (cls ? " " + cls : "");
+    }
+    check.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var v = q.value.trim();
+      if (!v) { say("Type a suburb or postcode.", "is-no"); q.focus(); return; }
+      var pc = /^\\d{4}$/.test(v);
+      say("Checking…", "");
+      fetch("/api/delivery-check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ street: "Address check", suburb: pc ? "" : v, postcode: pc ? v : "", city: "Sydney" }),
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d && d.ok && d.deliver) say("Yes, we deliver to " + (d.matchedSuburb || v) + ".", "is-yes");
+          else say(d && d.code === "out_of_range"
+            ? (d.matchedSuburb || v) + " is outside our delivery area for now."
+            : "We couldn't find that suburb. Try its postcode.", "is-no");
+        })
+        .catch(function () { say("We couldn't check just now. Try again in a moment.", "is-no"); });
+    });
+
+    /* ---------- Get your price ---------- */
+    var ask = $("ask"), askErr = $("ask-error");
+    ask.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = ask.elements;
+      var data = {
+        business: f.business.value.trim(),
+        name: f.name.value.trim(),
+        phone: phoneOf(f.phone.value),
+        suburb: f.suburb.value.trim(),
+        eggs: [].slice.call(ask.querySelectorAll('input[name="eggs"]:checked')).map(function (x) { return x.value; }),
+        boxes: (ask.querySelector('input[name="boxes"]:checked') || {}).value || "",
+        message: f.message.value.trim(),
+        website: f.website.value,
+      };
+      var miss = data.business.length < 2 ? [f.business, "Add your café or restaurant's name."]
+        : data.name.length < 2 ? [f.name, "Add your name."]
+        : !/^0\\d{9}$/.test(data.phone) ? [f.phone, "Add a phone number we can text, like 0412 345 678."]
+        : data.suburb.length < 2 ? [f.suburb, "Add your suburb."] : null;
+      if (miss) { shout(askErr, miss[1]); miss[0].focus(); return; }
+      shout(askErr, "");
+      var go = ask.querySelector(".cafe-ask-go");
+      go.disabled = true;
+      fetch("/api/trade/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          go.disabled = false;
+          if (!res.ok) { shout(askErr, (res.d && res.d.error) || "That didn't go through. Try again, or message us on WhatsApp."); return; }
+          $("ask-thanks-text").textContent = "We will text " + spaced(data.phone) + " your prices and your order link.";
+          ask.hidden = true;
+          $("ask-thanks").hidden = false;
+        })
+        .catch(function () { go.disabled = false; shout(askErr, "That didn't go through. Try again, or message us on WhatsApp."); });
+    });
+
+    /* ---------- A café's own link: its prices and its order ---------- */
+    var tok = window.YOLKO_CAFE || null;
+    if (!tok) { try { tok = sessionStorage.getItem("yolko-cafe"); } catch (e) {} }
+    if (!tok || !/^[a-f0-9]{32}$/.test(tok)) return;
+    var yours = $("yours");
+    fetch("/api/trade?t=" + tok, { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        yours.hidden = false;
+        if (!d || !d.ok || !d.items || !d.items.length) {
+          if (d && d.ok) {
+            $("yours-off-title").textContent = "Ordering is paused for " + d.business;
+            $("yours-off-text").textContent = "Message us and we will sort it out.";
+          }
+          $("yours-off").hidden = false;
+          return;
+        }
+        show(d);
+      })
+      .catch(function () {});
+
+    function show(d) {
+      document.body.classList.add("is-cafe");
+      $("yours-on").hidden = false;
+      $("cb").hidden = false;
+      $("yours-name").textContent = d.business;
+      var items = d.items;
+      // The page's buttons now lead to the order form, and the question about prices has its answer.
+      document.querySelectorAll('a[href="#price"]').forEach(function (a) { a.href = "#yours"; a.textContent = "Order now"; });
+      var why = document.querySelector("#faq details");
+      if (why && /no price/.test(why.textContent)) {
+        why.hidden = true;
+        if (why.nextElementSibling) why.nextElementSibling.open = true;
+      }
+      var state = { key: items[0].key, qty: 1, often: 1 };
+      var sizes = $("cb-sizes");
+      // The café's prices are its egg picker: one card for each, with the tray of 30 a box comes on.
+      sizes.innerHTML = '<legend class="sr-only">Eggs</legend>' + items.map(function (it, i) {
+        return '<label class="cb-card"><input type="radio" name="cbSize" value="' + it.key + '"' + (i ? "" : " checked") + '>'
+          + '<picture><source type="image/webp" srcset="/assets/pictures/cafe-tray-768.webp?v=${CAFE_PACK_V}"><img src="/assets/pictures/cafe-tray-768.jpg?v=${CAFE_PACK_V}" width="768" height="512" alt="" decoding="async"></picture>'
+          + '<span class="cb-card-name">' + esc(it.name) + "<small>" + it.dozens + " dozen a box</small></span>"
+          + '<span class="cb-card-price">' + money(it.price) + "<small>" + money(it.price / it.dozens) + " a dozen</small></span></label>";
+      }).join("");
+      var f = $("cb").elements, c = d.contact || {};
+      if (c.name) f.name.value = c.name;
+      if (c.phone && /^04/.test(c.phone)) f.phone.value = spaced(c.phone);
+      if (c.street) f.deliveryStreet.value = c.street;
+      if (c.suburb) f.deliverySuburb.value = c.suburb;
+      if (c.postcode) f.deliveryPostcode.value = c.postcode;
+      var item = function () { return items.filter(function (it) { return it.key === state.key; })[0] || items[0]; };
+      function render() {
+        var it = item(), n = state.qty, often = state.often;
+        var words = n + " box" + (n === 1 ? "" : "es") + " of " + it.kind.toLowerCase() + " eggs, " + it.grams + "g";
+        var total = it.price * n;
+        $("cb-qty").textContent = n;
+        $("cb-minus").disabled = n <= 1;
+        $("cb-plus").disabled = n >= MAX;
+        $("cb-what").textContent = words + ", " + (often === 1 ? "every Saturday" : often === 2 ? "every second Saturday" : SAT);
+        $("cb-total").textContent = money(total).slice(1);
+        $("cb-total").parentNode.classList.toggle("is-long", total >= 1000);
+        $("cb-per").textContent = often === 1 ? "a week" : often === 2 ? "a fortnight" : "+ $" + d.delivery + " delivery";
+        $("cb-eggs").textContent = (it.eggs * n).toLocaleString("en-AU") + " eggs · " + it.dozens * n + " dozen";
+        $("cb-when").textContent = often
+          ? "Free delivery. You pay for " + SAT + " now, then we charge your card the Thursday night before each delivery."
+          : "One delivery, " + SAT + ".";
+        $("cb-go").textContent = often ? "Pay " + money(total) + " and start " + (often === 2 ? "fortnightly" : "weekly") : "Pay " + money(total + d.delivery);
+        $("peek-kicker").textContent = often === 2 ? "Fortnightly order" : "Weekly order";
+        $("peek-order").textContent = words.charAt(0).toUpperCase() + words.slice(1);
+        $("peek-every").textContent = often === 2 ? "Every second Saturday" : "Every Saturday";
+      }
+      sizes.addEventListener("change", function (e) { if (e.target.name === "cbSize") { state.key = e.target.value; render(); } });
+      $("cb-often").addEventListener("change", function (e) { if (e.target.name === "cbOften") { state.often = Number(e.target.value) || 0; render(); } });
+      $("cb-minus").addEventListener("click", function () { state.qty = Math.max(1, state.qty - 1); render(); });
+      $("cb-plus").addEventListener("click", function () { state.qty = Math.min(MAX, state.qty + 1); render(); });
+      render();
+
+      var err = $("cb-error"), go = $("cb-go");
+      $("cb").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var body = {
+          name: f.name.value.trim(),
+          phone: phoneOf(f.phone.value),
+          bundle: state.key,
+          quantity: state.qty,
+          repeat: state.often,
+          fulfillment: "delivery",
+          deliveryStreet: f.deliveryStreet.value.trim(),
+          deliverySuburb: f.deliverySuburb.value.trim(),
+          deliveryCity: "Sydney",
+          deliveryPostcode: f.deliveryPostcode.value.replace(/\\D/g, ""),
+          trade: tok,
+          yolko_hp: f.yolko_hp.value,
+        };
+        var miss = body.name.length < 2 ? [f.name, "Add your name."]
+          : !/^04\\d{8}$/.test(body.phone) ? [f.phone, "Add a mobile number, like 0412 345 678."]
+          : body.deliveryStreet.length < 3 ? [f.deliveryStreet, "Add the street address."]
+          : body.deliverySuburb.length < 2 ? [f.deliverySuburb, "Add the suburb."]
+          : !/^\\d{4}$/.test(body.deliveryPostcode) ? [f.deliveryPostcode, "Add the postcode."] : null;
+        if (miss) { shout(err, miss[1]); miss[0].focus(); return; }
+        shout(err, "");
+        go.disabled = true;
+        fetch("/api/buy-now", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res && res.url) { location.href = res.url; return; }
+            go.disabled = false;
+            var code = res && res.code;
+            shout(err, code === "delivery_range" ? "That address is outside our delivery area."
+              : code === "delivery_address" ? "Check the street, suburb and postcode."
+              : code === "trade" ? res.error
+              : "That didn't go through. Try again, or message us on WhatsApp.");
+          })
+          .catch(function () { go.disabled = false; shout(err, "That didn't go through. Try again, or message us on WhatsApp."); });
+      });
+      // Back from Stripe without paying: the button works again.
+      window.addEventListener("pageshow", function () { go.disabled = false; });
+    }
+  })();
+  </script>
+
+`;
 }
 
 /**
@@ -1282,7 +1728,7 @@ function notFoundPage() {
         </div>
         <p class="local-nearby-label">Delivery pages</p>
         <ul class="local-siblings">
-${chips([["Sydney", "/egg-delivery-sydney"], ...DELIVERY_PAGES, ["Bulk eggs", "/bulk-eggs-sydney"]])}
+${chips([["Sydney", "/egg-delivery-sydney"], ...DELIVERY_PAGES, ["Cafés", "/cafes"]])}
         </ul>
       </div>
     </section>
@@ -1310,7 +1756,7 @@ const HOME_FAQ = [
     ? "Yes. Weekly and fortnightly orders always deliver free. For a single order, you get a share link after you pay. A friend's first delivery through it is free, and so is your next one. When neighbours in the same building order for the same Saturday, every order after the first ships free."
     : "Yes. After you pay you get a share link. A friend's first delivery through it is free, and so is your next one. When neighbours in the same building order for the same Saturday, every order after the first ships free."],
   ["What eggs are they?", EGGS_FAQ],
-  ["Can I order in bulk?", `Yes. Order up to 10 full boxes of ${PACKS.box.eggs} eggs. More on <a href="/bulk-eggs-sydney">bulk and wholesale eggs</a>.`],
+  ["Can I order in bulk?", `Yes. Order up to 10 full boxes of ${PACKS.box.eggs} eggs. Cafés and restaurants can get their own price on boxes of 15 dozen: see <a href="/cafes">eggs for cafés</a>.`],
 ];
 
 function fillMarker(html, name, content) {
@@ -1399,7 +1845,7 @@ function sitemap() {
   const entries = [
     ["/", "1.0"],
     ["/egg-delivery-sydney", "0.9"],
-    ["/bulk-eggs-sydney", "0.9"],
+    ["/cafes", "0.9"],
     ["/egg-delivery-areas", "0.8"],
     // Its prices are re-read every 6 hours: the Worker swaps this date for the time of the
     // last price check whenever it serves the sitemap.
@@ -1427,7 +1873,7 @@ ${urls.join("\n")}
 
 for (const s of SUBURB_PAGES) writeFileSync(join(ROOT, `egg-delivery-${s.slug}.html`), suburbPage(s));
 writeFileSync(join(ROOT, "egg-delivery-sydney.html"), sydneyPage());
-writeFileSync(join(ROOT, "bulk-eggs-sydney.html"), bulkPage());
+writeFileSync(join(ROOT, "cafes.html"), cafesPage());
 writeFileSync(join(ROOT, `${PRICES_PATH.slice(1)}.html`), pricesPage());
 const areasFile = join(ROOT, "egg-delivery-areas.html");
 writeFileSync(areasFile, areasPage(readFileSync(areasFile, "utf8")));
@@ -1437,4 +1883,4 @@ updateHome();
 updatePlainPages();
 // Last, so it can see which pages this run changed.
 writeFileSync(join(ROOT, "sitemap.xml"), sitemap());
-console.log(`Built ${SUBURB_PAGES.length} suburb pages, Sydney, bulk, areas, 404, sitemap, map (${MAP.count} suburbs) and homepage data`);
+console.log(`Built ${SUBURB_PAGES.length} suburb pages, Sydney, cafés, areas, 404, sitemap, map (${MAP.count} suburbs) and homepage data`);

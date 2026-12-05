@@ -219,6 +219,98 @@ try {
   r = await read(page);
   ok(r.bundle === "fr1000x18-2" && r.stock === "18 packs left this week", "an unknown b= is ignored: " + r.bundle + " / " + r.stock);
   await ctx.close();
+
+  // 8. The cafés page (Kanna, 5 Dec 2026): no egg price on it, and a café's own link shows only its
+  //    prices, takes the token out of the address bar, and orders through /api/buy-now with it.
+  const TOK = "ab".repeat(16);
+  const TRADE = {
+    ok: true, business: "Bean There Café", active: true,
+    contact: { name: "Ana Ruiz", phone: "0423456781", street: "Shop 2, 10 Crown Street", suburb: "Surry Hills", postcode: "2010" },
+    items: [
+      { key: "cage600case", name: "Cage 600g", kind: "Cage", grams: 600, eggs: 180, dozens: 15, price: 39 },
+      { key: "cage700case", name: "Cage 700g", kind: "Cage", grams: 700, eggs: 180, dozens: 15, price: 47 },
+    ],
+    delivery: 5, max: 10, next: "12 Dec",
+  };
+  const sent = [];
+  const seen = [];
+  async function openCafe(url, device = devices["iPhone 13"]) {
+    const c = await browser.newContext({ ...device });
+    const pg = await c.newPage();
+    pg.on("request", (req) => seen.push(req.url()));
+    await pg.route("**/*", async (route) => {
+      const u = new URL(route.request().url());
+      if (u.hostname !== "getyolko.com") return route.abort();
+      if (u.pathname === "/api/trade") return route.fulfill(u.searchParams.get("t") === TOK ? { contentType: "application/json", body: JSON.stringify(TRADE) } : { status: 404, contentType: "application/json", body: '{"ok":false}' });
+      if (u.pathname.startsWith("/api/")) {
+        sent.push({ path: u.pathname, body: route.request().postDataJSON?.() || null });
+        return route.fulfill({ contentType: "application/json", body: u.pathname === "/api/buy-now" ? '{"ok":true,"url":"https://pay.test/cs_1"}' : '{"ok":true,"deliver":true,"matchedSuburb":"Surry Hills"}' });
+      }
+      let path = u.pathname === "/" ? "index.html" : decodeURIComponent(u.pathname.slice(1));
+      if (!path.includes(".")) path += ".html";
+      const file = new URL(path, ROOT);
+      if (!path.includes("..") && existsSync(file)) return route.fulfill({ contentType: TYPES[extname(path)] || "application/octet-stream", body: readFileSync(file) });
+      return route.fulfill({ status: 404, body: "" });
+    });
+    await pg.goto(url);
+    await pg.waitForTimeout(500);
+    return { ctx: c, page: pg };
+  }
+  ({ ctx, page } = await openCafe("https://getyolko.com/cafes"));
+  let cafe = await page.evaluate(() => ({ yours: !document.getElementById("yours").hidden, text: document.body.innerText, ask: !document.getElementById("price").hidden && getComputedStyle(document.getElementById("price")).display !== "none" }));
+  const dollars = (cafe.text.match(/\$\s?\d[\d,.]*/g) || []).filter((d) => d !== "$5");
+  ok(!cafe.yours && cafe.ask && dollars.length === 0, "the cafés page shows no egg price and asks for details: " + JSON.stringify(dollars));
+  await page.fill("#ask-business", "Crown Street Deli");
+  await page.fill("#ask-name", "Jo Park");
+  await page.fill("#ask-phone", "0412 999 888");
+  await page.fill("#ask-suburb", "Darlinghurst");
+  await page.click('#ask input[name="eggs"][value="cage700"]', { force: true });
+  await page.click('#ask input[name="boxes"][value="3"]', { force: true });
+  await page.click(".cafe-ask-go");
+  await page.waitForTimeout(400);
+  const asked = sent.filter((x) => x.path === "/api/trade/request").at(-1)?.body;
+  const thanks = await page.evaluate(() => !document.getElementById("ask-thanks").hidden && document.getElementById("ask-thanks-text").textContent);
+  ok(asked && asked.business === "Crown Street Deli" && asked.phone === "0412999888" && asked.eggs.join() === "cage700" && asked.boxes === "3" && /0412 999 888/.test(thanks || ""), "Get your price sends the request and says thanks: " + JSON.stringify(asked) + " " + thanks);
+  if (shots) await page.screenshot({ path: `${shots}/cafes-phone.png`, fullPage: true });
+  await ctx.close();
+
+  ({ ctx, page } = await openCafe(`https://getyolko.com/cafes?c=${TOK}`));
+  await page.waitForSelector("#cb:not([hidden])");
+  cafe = await page.evaluate(() => ({
+    search: location.search,
+    name: document.getElementById("yours-name").textContent,
+    rows: [...document.querySelectorAll("#cb-sizes .cb-card")].map((r) => r.innerText.replace(/\s+/g, " ").trim()),
+    total: document.getElementById("cb-total").textContent,
+    go: document.getElementById("cb-go").textContent,
+    phone: document.getElementById("cb-phone").value,
+    street: document.getElementById("cb-street").value,
+    askHidden: getComputedStyle(document.getElementById("price")).display === "none",
+    cta: document.querySelector(".hero-cta .btn").getAttribute("href"),
+  }));
+  ok(cafe.search === "" && cafe.name === "Bean There Café" && cafe.rows.length === 2 && /Cage 700g.*\$47.*\$3\.13/.test(cafe.rows[1]) && cafe.askHidden && cafe.cta === "#yours",
+    "a café's link: its own prices as cards to pick from, the token gone from the address bar, the request form hidden: " + JSON.stringify(cafe));
+  ok(cafe.total === "39" && cafe.go === "Pay $39 and start weekly" && cafe.phone === "0423 456 781" && cafe.street === "Shop 2, 10 Crown Street", "its order form starts on one box weekly, with its details in: " + JSON.stringify(cafe));
+  await page.click('#cb-sizes input[value="cage700case"]', { force: true });
+  await page.click("#cb-plus");
+  await page.waitForTimeout(200);
+  ok(await page.textContent("#cb-total") === "94" && await page.textContent("#cb-per") === "a week", "two boxes of 700g: $94 a week");
+  await page.click('#cb-often input[value="0"]', { force: true });
+  await page.waitForTimeout(200);
+  ok(await page.textContent("#cb-go") === "Pay $99" && await page.textContent("#cb-per") === "+ $5 delivery", "once: $94 and $5 delivery");
+  await page.click('#cb-often input[value="1"]', { force: true });
+  if (shots) await page.screenshot({ path: `${shots}/cafes-link-phone.png`, fullPage: true });
+  await page.click("#cb-go");
+  await page.waitForTimeout(400);
+  const bought = sent.filter((x) => x.path === "/api/buy-now").at(-1)?.body;
+  ok(bought && bought.trade === TOK && bought.bundle === "cage700case" && bought.quantity === 2 && bought.repeat === 1 && bought.phone === "0423456781" && bought.deliveryPostcode === "2010", "Pay sends the order with the café's link: " + JSON.stringify(bought));
+  ok(!seen.some((u) => u.includes(TOK) && !/\/api\/trade\?t=/.test(u) && !/\/cafes\?c=/.test(u)), "the token goes nowhere but the café's own price request");
+  await ctx.close();
+
+  ({ ctx, page } = await openCafe(`https://getyolko.com/cafes?c=${"cd".repeat(16)}`));
+  await page.waitForTimeout(300);
+  cafe = await page.evaluate(() => ({ off: !document.getElementById("yours-off").hidden, form: !document.getElementById("cb").hidden, ask: getComputedStyle(document.getElementById("price")).display !== "none" }));
+  ok(cafe.off && !cafe.form && cafe.ask, "a link that no longer works says so, and the page still asks for details: " + JSON.stringify(cafe));
+  await ctx.close();
 } finally {
   await browser.close();
 }

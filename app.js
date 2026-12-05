@@ -1334,7 +1334,7 @@ function applySeoMeta(settings) {
   const business = graph.find((n) => n && n["@id"] === "https://getyolko.com/#business");
   const product = graph.find((n) => n && n["@id"] === "https://getyolko.com/#product-tray");
   const product2 = graph.find((n) => n && n["@id"] === "https://getyolko.com/#product-tray2");
-  const productBox = graph.find((n) => n && n["@id"] === "https://getyolko.com/bulk-eggs-sydney#product-box");
+  const productBox = graph.find((n) => n && n["@id"] === "https://getyolko.com/#product-box");
 
   if (business) {
     business.image = [image];

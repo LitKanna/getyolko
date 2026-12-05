@@ -7,6 +7,7 @@ import { growersView, runGrowersCheck, runScheduledGrowers } from "./growers.mjs
 import {
   MAIN, DOZENS_PER_CASE, VARIETIES, VARIETY, KINDS, BUNDLES, BUNDLE_KEYS, isBundle, bundleLabel, mainOff,
   stockOf, addStock, holdFor, heldBy, traysIn, stockProblem, catalogueView, shopView, repeats, sellableOf,
+  weightText,
 } from "./catalogue.mjs";
 import { qrcode } from "qrcode-generator";
 // The admin page lives in its own file; wrangler bundles .html as a text module.
@@ -666,14 +667,16 @@ async function maybeEnsureStripeBranding(env, ctx) {
 async function createCheckoutForOrder(env, order, settings, ctx) {
   const quantity = Math.min(20, Math.max(1, Math.floor(Number(order.quantity)) || 1));
   const bundle = isBundle(order.bundle) ? order.bundle : null;
-  if (!bundle || !(Number(settings.prices[bundle]) > 0)) {
+  // A café's own price, for an order made through its link.
+  const tradePrice = tradeUnit(order);
+  if (!bundle || !(tradePrice > 0 || Number(settings.prices[bundle]) > 0)) {
     return { error: "invalid order bundle", status: 400 };
   }
-  // A variety can sell out between making the order and paying for it.
-  const problem = stockProblemFor(settings, bundle, quantity, order.cageRegular === true);
+  // A variety can sell out between making the order and paying for it. A café's boxes are bought for it.
+  const problem = tradePrice > 0 ? null : stockProblemFor(settings, bundle, quantity, order.cageRegular === true);
   if (problem) return { error: problem.error, code: problem.code, status: 400 };
 
-  const unitPrice = Number(settings.prices[bundle]);
+  const unitPrice = tradePrice > 0 ? tradePrice : Number(settings.prices[bundle]);
   const subtotal = unitPrice * quantity;
   const isDelivery = order.fulfillment === "delivery";
   // Weekly or fortnightly: for a size that repeats (isSubBundle), and it always ships free.
@@ -715,9 +718,10 @@ async function createCheckoutForOrder(env, order, settings, ctx) {
     "metadata[deliveryFee]": String(deliveryFee),
     ...(order.deliveryPerk ? { "metadata[deliveryPerk]": order.deliveryPerk } : {}),
     success_url: "https://getyolko.com/?paid={CHECKOUT_SESSION_ID}",
-    cancel_url: "https://getyolko.com/#order",
+    cancel_url: tradePrice > 0 && TRADE_TOKEN_RE.test(String(order.trade.token || "")) ? `${TRADE_PAGE}?c=${order.trade.token}` : "https://getyolko.com/#order",
     ...STRIPE_LOOK,
   });
+  if (tradePrice > 0) params.set("metadata[trade]", order.trade.id || "");
   if (deliveryFee > 0) {
     params.set("line_items[1][price_data][currency]", "aud");
     params.set("line_items[1][price_data][product_data][name]", "Saturday delivery");
@@ -2992,11 +2996,12 @@ const subOnSale = (settings, key) =>
 const subOnSaleFor = (settings, key, cageOk = false) =>
   subOnSale(cageOk && BUNDLES[key]?.variety === MAIN ? { ...settings, mainOff: false } : settings, key);
 /** "tray" or "pack": what the customer and the admin count a repeat order in. */
-const subUnit = (key) => (VARIETY[BUNDLES[key]?.variety]?.eggs === 30 ? "tray" : "pack");
+const subUnit = (key) => (BUNDLES[key]?.option === "case" ? "box" : VARIETY[BUNDLES[key]?.variety]?.eggs === 30 ? "tray" : "pack");
 /** "1 pack", "2 packs", "Full box": a size on the Change screens. */
 function subSizeName(key) {
   const b = BUNDLES[key];
   if (!b) return "";
+  if (b.option === "case") return tradeName(key);
   return b.option === "box" ? "Full box" : `${b.packs} ${subUnit(key)}${b.packs === 1 ? "" : "s"}`;
 }
 /** Every size a repeat order can be changed to today, in shop order. */
@@ -3004,16 +3009,63 @@ const subSizes = (settings, cageOk = false) => BUNDLE_KEYS.filter((k) => subOnSa
 const subWord = (sub) => REPEAT_WORD[sub?.every === 2 ? 2 : 1].toLowerCase();
 const subStep = (sub) => 7 * (sub?.every === 2 ? 2 : 1);
 
+const MOVED_PAGES = { "/bulk-eggs-sydney": "/cafes" };
+
+/* ---------- Cafés and restaurants: each café its own prices (Kanna, 5 Dec 2026) ----------
+ * "dont reveal any prices to anybody ... put the prices for each customer seperately". A café's
+ * prices live only in its own record and reach only its own link (/cafes?c=<token>), never a
+ * public page. It orders the catalogue's boxes of 15 dozen (the `<variety>case` keys), bought at
+ * the market for each order, so the shop's stock is neither checked nor moved for them. An order
+ * or repeat order made through the link carries `trade`: { id, business, prices } (and `unit`,
+ * `token` on an order), and is charged at those prices; delivery follows the shop's rule ($5 once,
+ * free on weekly and fortnightly orders). Saving a café's prices in the admin updates its repeat
+ * orders for their next charge.
+ */
+const TRADE_INDEX = "trade:index";
+const TRADE_LEADS = "trade:leads";
+const TRADE_MAX = 300;
+const TRADE_LEADS_MAX = 200;
+const TRADE_ID_RE = /^[a-f0-9]{16}$/;
+const TRADE_TOKEN_RE = /^[a-f0-9]{32}$/;
+const tradeKey = (id) => `trade:${id}`;
+const tradeTokKey = (token) => `trade:tok:${token}`;
+const TRADE_PAGE = "https://getyolko.com/cafes";
+/** What a café can be priced for: every box of 15 dozen, the four Kanna prices first. */
+const TRADE_FIRST = ["cage600case", "cage700case", "fr600case", "fr700case"];
+const TRADE_KEYS = [...TRADE_FIRST, ...BUNDLE_KEYS.filter((k) => BUNDLES[k].option === "case" && !TRADE_FIRST.includes(k))];
+/** A new café's prices: Kanna's, 5 Dec 2026 ("We charge $42 on 600g cage ... $47 on 700g cage ... $84 on free range 700g ... $78 on free range 600g"). */
+const TRADE_START = { cage600case: 42, cage700case: 47, fr600case: 78, fr700case: 84 };
+const TRADE_QTY_MAX = 10;
+/** An order or repeat order made through a café's own link, for a box the café has a price for. */
+const isTrade = (x) => !!(x?.trade && typeof x.trade === "object" && TRADE_KEYS.includes(x.bundle));
+/** The café's price for that box, or 0 once it no longer has one. */
+const tradeUnit = (x) => (isTrade(x) ? Number(x.trade.prices?.[x.bundle]) || 0 : 0);
+/** "Cage 700g": a box's short name for a café. */
+function tradeName(key) {
+  const v = VARIETY[BUNDLES[key]?.variety];
+  return v ? `${KINDS[v.kind]} ${weightText(v.grams)}` : bundleLabel(key);
+}
+/** Prices as the admin typed them: dollars and cents, more than 0, for boxes a café can have. */
+function cleanTradePrices(raw) {
+  const out = {};
+  for (const k of TRADE_KEYS) {
+    const n = Math.round(Number(raw?.[k]) * 100) / 100;
+    if (Number.isFinite(n) && n > 0 && n <= 2000) out[k] = n;
+  }
+  return out;
+}
+const tradeSizes = (prices) => TRADE_KEYS.filter((k) => Number(prices?.[k]) > 0);
+
 /** 1 (weekly) or 2 (fortnightly) when an order starts or belongs to a repeat order, else 0. */
 function repeatOf(order) {
   const n = Number(order?.repeat);
-  return (n === 1 || n === 2) && order.fulfillment === "delivery" && isSubBundle(order.bundle) ? n : 0;
+  return (n === 1 || n === 2) && order.fulfillment === "delivery" && (isSubBundle(order.bundle) || tradeUnit(order) > 0) ? n : 0;
 }
 
 /** The line beside the Pay button on Stripe's page, so nobody is surprised by the next charge. */
 function repeatPayNote(order, repeat) {
   const when = order.pickupDate ? `Saturday ${order.pickupDate}` : "this Saturday";
-  return `You pay today for ${when}. After that we charge this card every ${repeat === 2 ? "second " : ""}Thursday night for the next delivery, at the shop's price that week. Skip a delivery, pause or cancel any time from our emails.`;
+  return `You pay today for ${when}. After that we charge this card every ${repeat === 2 ? "second " : ""}Thursday night for the next delivery, ${isTrade(order) ? "at your price" : "at the shop's price that week"}. Skip a delivery, pause or cancel any time from our emails.`;
 }
 
 function isoAddDays(iso, days) {
@@ -3068,11 +3120,13 @@ function subNext(sub, clock) {
 
 /** What a repeat order holds, at the shop's price today. Delivery is always free. */
 function subItem(sub, settings) {
-  const bundle = isSubBundle(sub?.bundle) ? sub.bundle : "tray1";
+  // A café's repeat order keeps its box and its own price (0, so not charged, once it has none).
+  const trade = isTrade(sub);
+  const bundle = trade || isSubBundle(sub?.bundle) ? sub.bundle : "tray1";
   const quantity = Math.min(SUB_QTY_SHOP_MAX, Math.max(1, Math.floor(Number(sub?.quantity)) || 1));
-  const unit = Number(settings?.prices?.[bundle]) || 0;
-  // `trays` counts trays or packs, whichever the size is made of (`word` says which).
-  return { bundle, quantity, unit, subtotal: unit * quantity, total: unit * quantity, trays: BUNDLES[bundle].packs * quantity, word: subUnit(bundle), label: emailItem(quantity, bundleLabel(bundle)) };
+  const unit = trade ? tradeUnit(sub) : Number(settings?.prices?.[bundle]) || 0;
+  // `trays` counts trays, packs or a café's boxes, whichever the size is made of (`word` says which).
+  return { bundle, quantity, unit, subtotal: unit * quantity, total: unit * quantity, trays: trade ? quantity : BUNDLES[bundle].packs * quantity, word: subUnit(bundle), label: emailItem(quantity, bundleLabel(bundle)) };
 }
 
 /** Everything a page or the admin shows about one repeat order right now. */
@@ -3124,7 +3178,7 @@ async function keepForSubs(env, now = new Date()) {
   if (!(await env.DATA.get(SUB_OFF))) {
     const clock = subClock(now);
     for (const sub of await allSubs(env)) {
-      if (sub.status !== "active" || subNext(sub, clock) > clock.open.iso) continue;
+      if (sub.status !== "active" || isTrade(sub) || subNext(sub, clock) > clock.open.iso) continue;
       const item = subItem(sub);
       const v = BUNDLES[item.bundle].variety;
       kept[v] = (kept[v] || 0) + item.trays;
@@ -3230,6 +3284,8 @@ async function startSubscription(env, order, session) {
     failures: 0,
     // Started through a cage regular's own link: charged for cage trays while they are off the shop.
     ...(order.cageRegular === true ? { cageRegular: true } : {}),
+    // Started through a café's own link: charged at the café's prices.
+    ...(isTrade(order) ? { trade: { id: order.trade.id, business: order.trade.business || "", prices: { ...order.trade.prices } } } : {}),
   };
   if (!customer || !paymentMethod) {
     // Checkout did not hand back a card to keep. Nothing can be charged, so say so in the admin.
@@ -3263,7 +3319,7 @@ async function chargeSubscription(env, sub, iso, settings, now = new Date()) {
   if (!run || run.attempt !== attempt) {
     const priced = subItem(sub, settings);
     if (!(priced.unit > 0)) return { ok: false, off: true, error: `${bundleLabel(priced.bundle)} has no price, so it was not charged` };
-    if (!subOnSaleFor(settings, priced.bundle, sub.cageRegular === true)) return { ok: false, off: true, error: `${bundleLabel(priced.bundle)} is off the shop, so it was not charged` };
+    if (!isTrade(sub) && !subOnSaleFor(settings, priced.bundle, sub.cageRegular === true)) return { ok: false, off: true, error: `${bundleLabel(priced.bundle)} is off the shop, so it was not charged` };
     // Fixed here: the order id and what is charged. A retry asks Stripe for exactly the same.
     run = { orderId: `order:${now.toISOString()}:${randomHex(3)}`, attempt, at: now.toISOString(), item: priced };
     await env.DATA.put(runKey, JSON.stringify(run), { expirationTtl: 60 * 86400 });
@@ -3327,6 +3383,7 @@ async function chargeSubscription(env, sub, iso, settings, now = new Date()) {
       createdAt: now.toISOString(),
       repeat: sub.every === 2 ? 2 : 1,
       subId: sub.id,
+      ...(isTrade(sub) ? { trade: { id: sub.trade.id, business: sub.trade.business || "", prices: { ...sub.trade.prices }, unit: item.unit } } : {}),
     };
     // Counts toward the building's shared trip like any order (the perk itself stays "subscriber").
     applyDeliveryPerk(order, await deliveryPerk(env, perkInput(order, {})).catch(() => ({ perk: null })));
@@ -3576,7 +3633,7 @@ async function runSubNotices(env, subs, clock, sat, now) {
   const out = { notices: 0, failed: 0 };
   for (const sub of due.slice(0, SUB_BATCH)) {
     // A paused order whose size is off the shop has nothing to start again.
-    if (sub.status === "paused" && !subOnSaleFor(settings, subItem(sub, settings).bundle, sub.cageRegular === true)) {
+    if (sub.status === "paused" && (isTrade(sub) ? !(tradeUnit(sub) > 0) : !subOnSaleFor(settings, subItem(sub, settings).bundle, sub.cageRegular === true))) {
       await putSub(env, { ...((await getSub(env, sub.id)) || sub), noticeFor: sat.iso });
       continue;
     }
@@ -3678,7 +3735,10 @@ async function subAct(env, sub, action, { now = new Date(), by = "customer", bun
     out = { ...sub, status: "cancelled", cancelledAt: at, cancelledBy: by };
     code = "cancelled";
   } else if (action === "change") {
-    const b = bundle && bundle !== sub.bundle && subOnSaleFor(await getSettings(env), bundle, sub.cageRegular === true) ? bundle : sub.bundle;
+    // A café changes between the boxes it has a price for; everyone else between the shop's sizes.
+    const sizeOk = bundle && bundle !== sub.bundle &&
+      (isTrade(sub) ? Number(sub.trade.prices?.[bundle]) > 0 : subOnSaleFor(await getSettings(env), bundle, sub.cageRegular === true));
+    const b = sizeOk ? bundle : sub.bundle;
     const e = Number(every) === 2 ? 2 : Number(every) === 1 ? 1 : sub.every;
     // A number that is missing or out of range leaves how many as it was.
     const n = Number(quantity);
@@ -3762,6 +3822,156 @@ async function subRunFixed(env, iso) {
 }
 
 /** What the admin lists for one repeat order. Never the customer's link token. */
+async function tradeIndex(env) {
+  const list = await env.DATA.get(TRADE_INDEX, "json").catch(() => null);
+  return Array.isArray(list) ? list : [];
+}
+
+async function getTrade(env, id) {
+  return TRADE_ID_RE.test(String(id || "")) ? env.DATA.get(tradeKey(id), "json") : null;
+}
+
+async function tradeByToken(env, token) {
+  if (!TRADE_TOKEN_RE.test(String(token || ""))) return null;
+  const rec = await getTrade(env, await env.DATA.get(tradeTokKey(token)));
+  return rec && rec.token === token ? rec : null;
+}
+
+const tradeLink = (rec) => `${TRADE_PAGE}?c=${rec.token}`;
+
+/** What a café's own link shows: its name, its details for the order form and its prices. */
+function tradeView(rec) {
+  const active = rec.status === "active";
+  return {
+    business: rec.business || "",
+    active,
+    contact: { name: rec.contact || "", phone: rec.phone || "", street: rec.street || "", suburb: rec.suburb || "", postcode: rec.postcode || "" },
+    items: active
+      ? tradeSizes(rec.prices).map((k) => {
+        const v = VARIETY[BUNDLES[k].variety];
+        return { key: k, name: tradeName(k), kind: KINDS[v.kind], grams: v.grams, eggs: BUNDLES[k].eggs, dozens: BUNDLES[k].packs, price: Number(rec.prices[k]) };
+      })
+      : [],
+    delivery: SITE_DELIVERY_FEE,
+    max: TRADE_QTY_MAX,
+    next: deliverySaturday().label,
+  };
+}
+
+/** Add a café, or change one. Its repeat orders take the new prices from their next charge. */
+async function saveTrade(env, input) {
+  const now = new Date().toISOString();
+  const have = input?.id ? await getTrade(env, input.id) : null;
+  if (input?.id && !have) return { error: "Not found", status: 404 };
+  const text = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
+  const business = text(input?.business, 80);
+  if (business.length < 2) return { error: "Add the café's name" };
+  const phone = String(input?.phone || "").replace(/\D/g, "").slice(0, 12);
+  if (phone && !/^0\d{9}$/.test(phone)) return { error: "The phone number should be 10 digits, like 0412 345 678" };
+  const email = text(input?.email, 120).toLowerCase();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "That email doesn't look right" };
+  const prices = cleanTradePrices(input?.prices);
+  if (!Object.keys(prices).length) return { error: "Give it at least one price" };
+  const rec = {
+    ...(have || { id: randomHex(8), token: randomHex(16), createdAt: now }),
+    business,
+    contact: text(input?.contact, 80),
+    phone,
+    email,
+    street: text(input?.street, 120),
+    suburb: text(input?.suburb, 60),
+    postcode: String(input?.postcode || "").replace(/\D/g, "").slice(0, 4),
+    note: text(input?.note, 300),
+    prices,
+    status: input?.status === "paused" ? "paused" : "active",
+    updatedAt: now,
+  };
+  await env.DATA.put(tradeKey(rec.id), JSON.stringify(rec));
+  if (!have) {
+    await env.DATA.put(tradeTokKey(rec.token), rec.id);
+    const index = await tradeIndex(env);
+    await env.DATA.put(TRADE_INDEX, JSON.stringify([rec.id, ...index.filter((x) => x !== rec.id)].slice(0, TRADE_MAX)));
+  }
+  for (const sub of await allSubs(env)) {
+    if (sub.trade?.id !== rec.id || sub.status === "cancelled") continue;
+    if (sub.trade.business === business && JSON.stringify(sub.trade.prices || {}) === JSON.stringify(prices)) continue;
+    await putSub(env, { ...((await getSub(env, sub.id)) || sub), trade: { ...sub.trade, business, prices } });
+  }
+  return { ok: true, rec };
+}
+
+async function tradeLeads(env) {
+  const list = await env.DATA.get(TRADE_LEADS, "json").catch(() => null);
+  return Array.isArray(list) ? list : [];
+}
+
+/** Ticked off once the café has its link. Kept, never deleted. */
+async function markTradeLead(env, id, done) {
+  const leads = await tradeLeads(env);
+  const at = leads.findIndex((l) => l.id === id);
+  if (at < 0) return;
+  leads[at] = { ...leads[at], done: !!done, doneAt: done ? new Date().toISOString() : null };
+  await env.DATA.put(TRADE_LEADS, JSON.stringify(leads));
+}
+
+const TRADE_ASK_EGGS = { cage600: "Cage 600g", cage700: "Cage 700g", fr600: "Free range 600g", fr700: "Free range 700g", other: "Other sizes" };
+const TRADE_ASK_BOXES = ["1", "2", "3", "4", "5+"];
+
+/** The "Get your price" form, checked and trimmed. */
+function cleanTradeLead(body) {
+  const text = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
+  const business = text(body?.business, 80);
+  const name = text(body?.name, 80);
+  const phone = String(body?.phone || "").replace(/\D/g, "").replace(/^61(?=4)/, "0").slice(0, 12);
+  const suburb = text(body?.suburb, 60);
+  if (business.length < 2) return { error: "Add your café or restaurant's name." };
+  if (name.length < 2 || /https?:|www\./i.test(name + business)) return { error: "Add your name." };
+  if (!/^0\d{9}$/.test(phone)) return { error: "Add a phone number we can text, like 0412 345 678." };
+  if (suburb.length < 2) return { error: "Add your suburb." };
+  const eggs = (Array.isArray(body?.eggs) ? body.eggs : []).filter((e) => TRADE_ASK_EGGS[e]).slice(0, 4);
+  const boxes = TRADE_ASK_BOXES.includes(String(body?.boxes)) ? String(body.boxes) : "";
+  return { business, name, phone, suburb, eggs: [...new Set(eggs)], boxes, message: String(body?.message || "").trim().slice(0, 600) };
+}
+
+function tradeLeadEmail(lead) {
+  const eggs = lead.eggs.map((e) => TRADE_ASK_EGGS[e]).join(", ") || "Not said";
+  return {
+    subject: `Café price request: ${lead.business}, ${lead.suburb}`,
+    text: [
+      `${lead.business} in ${lead.suburb} asked for their prices on the cafés page.`,
+      "",
+      `Name: ${lead.name}`,
+      `Phone: ${lead.phone}`,
+      `Eggs: ${eggs}`,
+      `Boxes a week: ${lead.boxes || "Not said"}`,
+      lead.message ? `Message: ${lead.message}` : "",
+      "",
+      "Set their prices in Admin > Cafés, then send them their link.",
+    ].filter((l, i, a) => l || a[i - 1]).join("\n"),
+  };
+}
+
+/** Admin > Cafés. */
+async function tradeAdmin(env) {
+  const [ids, leads, subs] = await Promise.all([tradeIndex(env), tradeLeads(env), allSubs(env)]);
+  const recs = (await Promise.all(ids.map((id) => getTrade(env, id).catch(() => null)))).filter(Boolean);
+  return {
+    ok: true,
+    cafes: recs.map((r) => {
+      const own = subs.filter((s) => s.trade?.id === r.id && s.status !== "cancelled");
+      return {
+        ...r,
+        token: undefined,
+        link: tradeLink(r),
+        weekly: own.map((s) => ({ id: s.id, status: s.status, every: s.every === 2 ? 2 : 1, item: emailItem(subItem(s).quantity, tradeName(s.bundle)) })),
+      };
+    }),
+    leads: leads.slice(0, 60),
+    products: TRADE_KEYS.map((k) => ({ key: k, name: tradeName(k), start: TRADE_START[k] || null, first: TRADE_FIRST.includes(k) })),
+    delivery: SITE_DELIVERY_FEE,
+  };
+}
+
 function subAdminView(sub, settings, clock) {
   const st = subState(sub, settings, clock);
   return {
@@ -3794,6 +4004,10 @@ function subAdminView(sub, settings, clock) {
     lastOrderId: sub.lastOrderId || null,
     skipped: Array.isArray(sub.skipped) ? sub.skipped.slice(0, 3) : [],
     cancelledAt: sub.cancelledAt || null,
+    // A café's order: its name, and the boxes it can change to at its own prices.
+    trade: isTrade(sub)
+      ? { business: sub.trade.business || "", sizes: tradeSizes(sub.trade.prices).map((k) => ({ key: k, price: Number(sub.trade.prices[k]), trays: 1, unit: "box", name: tradeName(k) })) }
+      : null,
   };
 }
 
@@ -3956,17 +4170,20 @@ function subManagePage(sub, settings, { now = new Date(), ok = "", ask = "", tar
   }
   if (ask === "change") {
     // What the shop sells today, and theirs if it no longer does. Two kinds on sale say which is which.
-    const keys = [...new Set([...subSizes(settings, sub.cageRegular === true), st.item.bundle])];
+    // A café: the boxes it has a price for ("Cage 700g" already says the kind).
+    const keys = isTrade(sub)
+      ? [...new Set([...tradeSizes(sub.trade.prices), st.item.bundle])]
+      : [...new Set([...subSizes(settings, sub.cageRegular === true), st.item.bundle])];
     const kinds = new Set(keys.map((k) => BUNDLES[k].variety));
     const sizes = keys
       .map((key) => {
         const name = subSizeName(key);
-        const kind = kinds.size > 1 ? `${KINDS[VARIETY[BUNDLES[key].variety].kind]} ` : "";
+        const kind = kinds.size > 1 && !isTrade(sub) ? `${KINDS[VARIETY[BUNDLES[key].variety].kind]} ` : "";
         return `<label><input type="radio" name="bundle" value="${key}"${key === st.item.bundle ? " checked" : ""}>${htmlEscape(kind ? kind + name.toLowerCase() : name)}</label>`;
       })
       .join("");
-    // One to five, and whatever they have now if it is more.
-    const many = [...new Set([1, 2, 3, 4, 5, st.item.quantity])]
+    // One to ten, the most the order form takes, and whatever they have now if it is more.
+    const many = [...new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, st.item.quantity])]
       .sort((a, b) => a - b)
       .map((n) => `<label><input type="radio" name="quantity" value="${n}"${n === st.item.quantity ? " checked" : ""}>${n}</label>`)
       .join("");
@@ -4465,7 +4682,8 @@ async function putStock(env, settings) {
 // Paid customers always hold their eggs (unless cancelled). Confirmed/done also hold.
 async function syncStock(env, order, newStatus) {
   const paid = order.paymentStatus === "paid";
-  const holds = newStatus !== "cancelled" && (paid || ["confirmed", "done"].includes(newStatus));
+  // A café's boxes are bought at the market for its order: they never come out of the shop's stock.
+  const holds = !isTrade(order) && newStatus !== "cancelled" && (paid || ["confirmed", "done"].includes(newStatus));
   let move = null;
 
   if (holds && !order.stockTaken) {
@@ -5236,6 +5454,33 @@ async function handleApi(request, env, url, ctx) {
   }
 
   // Public: ONE-SHOT Buy now. create/reuse order + Stripe session in a single request.
+  // A café's own prices, for its link only (/cafes?c=<token>). Never cached, never indexed.
+  if (url.pathname === "/api/trade" && request.method === "GET") {
+    const rec = await tradeByToken(env, url.searchParams.get("t"));
+    const head = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
+    if (!rec) return json({ ok: false, error: "not found" }, 404, head);
+    return json({ ok: true, ...tradeView(rec) }, 200, head);
+  }
+
+  // "Get your price" on the cafés page: a note to the shop mailbox and a row in Admin > Cafés.
+  if (url.pathname === "/api/trade/request" && request.method === "POST") {
+    if (!isAllowedOrigin(request)) return json({ error: "forbidden", code: "origin" }, 403);
+    const body = await request.json().catch(() => null);
+    if (String(body?.website || body?.yolko_hp || "").trim()) return json({ ok: true });
+    const lead = cleanTradeLead(body);
+    if (lead.error) return json({ error: lead.error }, 400);
+    if (!(await allowRate(env, `trade-ask:${clientIp(request) || "x"}`, 5, 3600))) {
+      return json({ error: "That's a few requests already. Message us on WhatsApp instead.", code: "rate" }, 429);
+    }
+    const leads = await tradeLeads(env);
+    const row = { id: randomHex(6), at: new Date().toISOString(), ...lead };
+    await env.DATA.put(TRADE_LEADS, JSON.stringify([row, ...leads].slice(0, TRADE_LEADS_MAX)));
+    const job = emailLineNote(env, tradeLeadEmail(row)).catch((err) => console.log("café request email failed", String(err?.message || err)));
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(job);
+    else await job;
+    return json({ ok: true });
+  }
+
   if (url.pathname === "/api/buy-now" && request.method === "POST") {
     if (!env.STRIPE_KEY) return json({ error: "payments not configured" }, 503);
     if (!isAllowedOrigin(request)) {
@@ -5327,7 +5572,17 @@ async function handleApi(request, env, url, ctx) {
     if (BUNDLES[bundle]?.variety === MAIN && mainOff(settings) && body?.reorder) {
       cageRegular = isCageRegular((await reminderByToken(env, String(body.reorder)))?.rec);
     }
-    const problem = stockProblemFor(settings, bundle, quantity, cageRegular);
+    // Through a café's own link (/cafes?c=<token>): its price for that box, and no stock check.
+    let trade = null;
+    if (body?.trade) {
+      const rec = await tradeByToken(env, String(body.trade));
+      const prices = rec?.status === "active" ? rec.prices || {} : {};
+      if (!rec || !TRADE_KEYS.includes(bundle) || !(Number(prices[bundle]) > 0)) {
+        return json({ error: "This price link has changed. Message us on WhatsApp and we will sort it out.", code: "trade" }, 400);
+      }
+      trade = { id: rec.id, business: rec.business, token: rec.token, prices: { ...prices }, unit: Number(prices[bundle]) };
+    }
+    const problem = trade ? null : stockProblemFor(settings, bundle, quantity, cageRegular);
     if (problem) return json({ error: problem.error, code: problem.code }, 400);
 
     const meta = clientMeta(request);
@@ -5336,7 +5591,7 @@ async function handleApi(request, env, url, ctx) {
 
     maybeEnsureStripeBranding(env, ctx);
 
-    const subtotal = settings.prices[bundle] * quantity;
+    const subtotal = (trade ? trade.unit : settings.prices[bundle]) * quantity;
     const deliveryFee = fulfillment === "delivery" ? SITE_DELIVERY_FEE : 0;
     let order = await getOpenUnpaidOrder(env, phone);
     if (order) {
@@ -5405,6 +5660,8 @@ async function handleApi(request, env, url, ctx) {
     else delete order.repeat;
     if (cageRegular) order.cageRegular = true;
     else delete order.cageRegular;
+    if (trade) order.trade = trade;
+    else delete order.trade;
     applyDeliveryPerk(order, await deliveryPerk(env, perkInput(order, body)));
 
     let result = await createCheckoutForOrder(env, order, settings, ctx);
@@ -5599,6 +5856,29 @@ async function handleApi(request, env, url, ctx) {
       return json({ ok: false, code: res.code, error: why }, 409);
     }
     return json({ ...(await subsAdmin(env)), did: res.code });
+  }
+
+  // Admin > Cafés: every café with its prices and link, and the price requests from the cafés page
+  if (url.pathname === "/api/admin/trade" && request.method === "GET") {
+    if (!isAdmin(request, env)) return json({ error: "unauthorised" }, 401);
+    return json(await tradeAdmin(env), 200, { "Cache-Control": "no-store" });
+  }
+
+  // Admin: add or change a café ({ action: "save", cafe }), or tick a price request off ({ action: "lead", id, done })
+  if (url.pathname === "/api/admin/trade" && request.method === "POST") {
+    if (!isAdmin(request, env)) return json({ error: "unauthorised" }, 401);
+    const body = await request.json().catch(() => null);
+    if (body?.action === "save") {
+      const res = await saveTrade(env, body.cafe || {});
+      if (res.error) return json({ ok: false, error: res.error }, res.status || 400);
+      if (body.lead) await markTradeLead(env, String(body.lead), true);
+      return json({ ...(await tradeAdmin(env)), saved: res.rec.id });
+    }
+    if (body?.action === "lead") {
+      await markTradeLead(env, String(body.id || ""), body.done !== false);
+      return json(await tradeAdmin(env));
+    }
+    return json({ error: "bad request" }, 400);
   }
 
   // Admin: can this shop's Stripe key save a card and charge it later? Makes one Checkout
@@ -6987,6 +7267,8 @@ export default {
       let clean = url.pathname.replace(/\/+$/, "") || "/";
       if (clean.endsWith(".html")) clean = clean.slice(0, -5);
       if (clean === "/index") clean = "/";
+      // Pages that moved: the bulk eggs page became the cafés page (Kanna, 5 Dec 2026).
+      clean = MOVED_PAGES[clean] || clean;
       if (clean !== url.pathname) {
         url.pathname = clean;
         return Response.redirect(url.toString(), 301);
