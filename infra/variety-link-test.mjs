@@ -279,7 +279,7 @@ try {
   cafe = await page.evaluate(() => ({
     search: location.search,
     name: document.getElementById("yours-name").textContent,
-    rows: [...document.querySelectorAll("#yours-rows tr")].map((r) => r.innerText.replace(/\s+/g, " ").trim()),
+    rows: [...document.querySelectorAll("#cb-sizes .cb-card")].map((r) => r.innerText.replace(/\s+/g, " ").trim()),
     total: document.getElementById("cb-total").textContent,
     go: document.getElementById("cb-go").textContent,
     phone: document.getElementById("cb-phone").value,
@@ -288,7 +288,7 @@ try {
     cta: document.querySelector(".hero-cta .btn-solid").getAttribute("href"),
   }));
   ok(cafe.search === "" && cafe.name === "Bean There Café" && cafe.rows.length === 2 && /Cage 700g.*\$47.*\$3\.13/.test(cafe.rows[1]) && cafe.askHidden && cafe.cta === "#yours",
-    "a café's link: its own prices, the token gone from the address bar, the request form hidden: " + JSON.stringify(cafe));
+    "a café's link: its own prices as cards to pick from, the token gone from the address bar, the request form hidden: " + JSON.stringify(cafe));
   ok(cafe.total === "39" && cafe.go === "Pay $39 and start weekly" && cafe.phone === "0423 456 781" && cafe.street === "Shop 2, 10 Crown Street", "its order form starts on one box weekly, with its details in: " + JSON.stringify(cafe));
   await page.click('#cb-sizes input[value="cage700case"]', { force: true });
   await page.click("#cb-plus");

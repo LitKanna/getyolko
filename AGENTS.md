@@ -97,13 +97,28 @@ Kanna replaced the bulk eggs page with a page for cafés and restaurants. Rules:
   trays). The page shows four: cage 600g and 700g, free range 600g and 700g (`TRADE_FIRST`);
   other sizes sit under "More sizes" in Admin. `TRADE_START` holds Kanna's prices, used as the
   starting prices for a new café: cage 600g $42, 700g $47, free range 600g $78, 700g $84.
-- "What we deliver" has one card per kind with a real CC0 photo of whole cardboard trays of brown
-  eggs. Kanna turned down a close side view of stacked trays and a bowl of eggs: "the images dont
-  look anywhere close to dozen eggs and tray eggs". Cage shows a full tray of 30, free range two
-  trays from above (`CAFE_EGGS`, `assets/pictures/cafe-<cage|free-range>-<640|1120>`,
-  `CAFE_PIC_V`; sources in `/mnt/project-files/site/cafes/photos/SOURCES.txt`). They are not
-  photos of YOLKO's own eggs. A café's price list shows the same photo beside each row; on a
-  phone the price a dozen sits under the box price.
+- The look (redesigned 5 Dec 2026, after Kanna called the first one "so bad"): its own first
+  screen, not `heroSection`. An ink panel (`.cafe-hero`, `.ch-panel`) with the words on the left
+  and a real photo of a box's six cardboard trays of 30 on the right (on top on phones), the
+  usual three hero facts under the buttons. Then "What we deliver": three figures (15 dozen, 6
+  trays, 1 to 10 boxes), one card per kind (Cage, Free range) with its photo and its 600g and
+  700g as tiles, and the delivery check as one white bar. "Get your price" is an ink panel with
+  three numbered steps (yolk circles) beside the form on a white card; once sent, the card says
+  thanks with a yolk tick. The heading is sized by its own column (`13cqi`), so "Eggs for cafés"
+  stays on one line on every desktop. Yellow only on buttons, the step numbers and the total.
+- Photos: real photographs of brown eggs on 30-egg cardboard trays, what a café box holds. To
+  Kanna a café box is "dozen eggs / cardboard tray eggs". Turned down: a bowl of eggs, a tight
+  side view of stacked trays, a single full tray of 30 and trays seen flat from above. The first
+  screen is `cafe-box` (Pexels 11750605; its carton was blue and is recoloured to plain
+  cardboard; the cartons carry generic "UP" arrows), the cards are two crops of one Melbourne
+  market stall (Pexels 38912506: kraft trays for cage, grey for free range), and a café's price
+  cards use square cuts of the same (`cafe-<cage|free-range>-sq-320`). Pexels licence: free for
+  a shop to use and change, no credit needed. `CAFE_EGGS`, `CAFE_PIC_V` (bump on any change);
+  sources in `/mnt/project-files/site/cafes-redesign/photos/SOURCES.txt`. They are not photos
+  of YOLKO's own eggs: never caption them as such. The old `bulk` café table photo is unused.
+- A café's link shows its prices as cards it picks from (`#cb-sizes .cb-card`: square photo,
+  name, box price, price a dozen), then the order on two cards: how many, how often and the
+  address on white, the total and Pay on yolk.
 - Through its link a café orders once (+$5 delivery) or weekly or fortnightly (free delivery),
   1 to 10 boxes, and pays on Stripe. `/api/buy-now` with `trade: <token>` prices the order from
   the café's record on the server, never from the page. Weekly café orders are ordinary
@@ -114,7 +129,7 @@ Kanna replaced the bulk eggs page with a page for cafés and restaurants. Rules:
   emailed to orders@. Kanna sets prices from it and sends the link by WhatsApp (copy button).
 
 Page pictures (Kanna, 15 Nov 2026). Kanna did not want the chalk tray photo on every screen, so
-the Delivery page, the Suburbs page with its suburb pages, and the Bulk eggs page (now the Cafés page) each show
+the Delivery page, the Suburbs page with its suburb pages, and the Bulk eggs page (now the Cafés page, which has its own first screen since 5 Dec 2026, see "Cafés page") each show
 their own photograph in the hero. Since 30 Nov 2026 any page without its own picture shows the
 free range photo (see "Free range only" below); the egg prices page keeps its tray photo. The
 homepage has no photo on its first screen (see "Home page first screen").

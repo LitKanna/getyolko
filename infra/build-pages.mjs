@@ -32,7 +32,7 @@ const SITE = "https://getyolko.com";
 const TODAY = new Date().toISOString().slice(0, 10);
 
 // Bump when the files change so browsers fetch fresh copies.
-const CSS_V = "177";
+const CSS_V = "178";
 const FONTS_V = "77";
 const MAP_V = "1";
 
@@ -1034,39 +1034,45 @@ ${ctaBand("Free range eggs this Saturday", `Order by Thursday night. Delivery is
 const CAFE_PATH = "/cafes";
 const CAFE_MAX = 10;
 // What a café can order, as the page describes it: one card and one photo for each kind, its two
-// sizes under it. The prices exist only behind each café's link. The photos are real CC0
-// photographs, not photos of YOLKO's own eggs (Kanna asked for "dozen eggs photos and free range
-// eggs photos", then "the images dont look anywhere close to dozen eggs and tray eggs"): both show
-// whole cardboard trays of brown eggs, what a café box holds. Cage, a full tray of 30 ("Eggs
-// Chicken" by safaritravelplus, the egg prices page's photo); free range, two trays from above
-// ("Crate of eggs 2" by Jakub Kapusnak). Sources and masters: /mnt/project-files/site/cafes/photos/.
-// Bump CAFE_PIC_V when one changes.
-const CAFE_PIC_V = "2";
+// sizes under it. The prices exist only behind each café's link. Every photo is a real
+// photograph of brown eggs on 30-egg cardboard trays, what a café box holds (Kanna: "dozen eggs /
+// cardboard tray eggs"; she turned down a bowl, a tight side view and trays seen flat from
+// above). They are not photos of YOLKO's own eggs, so nothing may caption them as such.
+// - cafe-box (the first screen): six trays of 30 stacked on a carton, "UP" arrows on the boxes.
+//   Pexels 11750605 by Yuen Tou Zan; the carton was blue and is recoloured to plain cardboard.
+// - cafe-cage, cafe-free-range: two crops of one market stall in Melbourne, kraft trays for cage
+//   and grey trays for free range. Pexels 38912506 by Joolsmagools.
+// Pexels licence: free for a shop to use and change, no credit needed. Sources and masters:
+// /mnt/project-files/site/cafes-redesign/photos/SOURCES.txt. Bump CAFE_PIC_V when one changes.
+const CAFE_PIC_V = "3";
 const CAFE_PIC_SIZES = "(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)";
-const cafePicSrcset = (name, ext) => [640, 1120].map((w) => `assets/pictures/${name}-${w}.${ext}?v=${CAFE_PIC_V} ${w}w`).join(", ");
+const cafePicSrcset = (name, ext, widths = [640, 1120]) => widths.map((w) => `assets/pictures/${name}-${w}.${ext}?v=${CAFE_PIC_V} ${w}w`).join(", ");
+const CAFE_BOX_WIDTHS = [640, 1120, 1600];
+const CAFE_BOX_SIZES = "(min-width: 1600px) 36vw, (min-width: 900px) 46vw, calc(100vw - 3rem)";
+const CAFE_BOX_ALT = "Six cardboard trays of brown eggs stacked on a carton";
 const CAFE_EGGS = [
   {
     pic: "cafe-cage",
     title: "Cage eggs",
-    alt: "A full cardboard tray of brown eggs",
-    sizes: [["600g a dozen", "The everyday egg for breakfasts, baking and batters."], ["700g a dozen", "Bigger eggs for poached, fried and eggs on the plate."]],
+    alt: "Brown eggs on kraft cardboard trays of 30",
+    sizes: [["600g", "For breakfasts, baking and batters."], ["700g", "Bigger eggs for poached, fried and eggs on the plate."]],
   },
   {
     pic: "cafe-free-range",
     title: "Free range eggs",
-    alt: "Brown eggs on cardboard trays, seen from above",
-    sizes: [["600g a dozen", "For baking and breakfasts on a free range menu."], ["700g a dozen", "The big free range egg for the plate."]],
+    alt: "Brown eggs on grey cardboard trays of 30",
+    sizes: [["600g", "For baking and breakfasts on a free range menu."], ["700g", "The big free range egg for the plate."]],
   },
 ];
 const cafeEggCard = (k) => `          <li class="cafe-kind">
             <picture>
               <source type="image/webp" srcset="${cafePicSrcset(k.pic, "webp")}" sizes="${CAFE_PIC_SIZES}">
-              <img src="assets/pictures/${k.pic}-1120.jpg?v=${CAFE_PIC_V}" srcset="${cafePicSrcset(k.pic, "jpg")}" sizes="${CAFE_PIC_SIZES}" width="1120" height="747" loading="lazy" decoding="async" alt="${k.alt}">
+              <img src="assets/pictures/${k.pic}-1120.jpg?v=${CAFE_PIC_V}" srcset="${cafePicSrcset(k.pic, "jpg")}" sizes="${CAFE_PIC_SIZES}" width="1120" height="840" loading="lazy" decoding="async" alt="${k.alt}">
             </picture>
             <div class="cafe-kind-body">
               <h3>${k.title}</h3>
-              <dl class="cafe-kind-sizes">
-${k.sizes.map(([t, d]) => `                <div><dt>${t}</dt><dd>${d}</dd></div>`).join("\n")}
+              <dl class="cafe-sizes">
+${k.sizes.map(([g, d]) => `                <div><dt>${g} <small>a dozen</small></dt><dd>${d}</dd></div>`).join("\n")}
               </dl>
             </div>
           </li>`;
@@ -1074,7 +1080,8 @@ const CAFE_ASK_EGGS = [["cage600", "Cage 600g"], ["cage700", "Cage 700g"], ["fr6
 const CAFE_ASK_BOXES = ["1", "2", "3", "4", "5+"];
 
 // Before anything else in <head>: a café's link token comes out of the address bar at once, so the
-// Meta pixel and the visit log never see it. The page script reads it back from here.
+// Meta pixel and the visit log never see it. The page script reads it back from here. The first
+// screen's photo is preloaded here too, since it is not one of the PICTURES heroes.
 const CAFE_EARLY = `  <script>
   (function () {
     var m = /[?&]c=([a-f0-9]{32})(?:&|$)/.exec(location.search);
@@ -1083,7 +1090,8 @@ const CAFE_EARLY = `  <script>
     try { sessionStorage.setItem("yolko-cafe", m[1]); } catch (e) {}
     try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
   })();
-  </script>`;
+  </script>
+  <link rel="preload" as="image" type="image/webp" imagesrcset="${cafePicSrcset("cafe-box", "webp", CAFE_BOX_WIDTHS)}" imagesizes="${CAFE_BOX_SIZES}" fetchpriority="high">`;
 
 function cafesPage() {
   const path = CAFE_PATH;
@@ -1107,8 +1115,13 @@ function cafesPage() {
     ["Pause or change", "Closed for a week or busier than usual? Pause the order, or change the eggs, how many and how often."],
     ["Cancel", "Cancel from your order page whenever you like. There is no contract and no fee."],
   ];
+  const steps = [
+    ["Tell us what you use", "The eggs, and about how many boxes a week."],
+    ["We text you your prices", "With a link to your own order page. Nobody else sees them."],
+    ["Order when it suits you", "Once, weekly or fortnightly. Pay by card, no contract."],
+  ];
   const often = [[1, "Weekly"], [2, "Fortnightly"], [0, "Once"]]
-    .map(([n, name], i) => `                <label class="bundle-opt"><input type="radio" name="cbOften" value="${n}"${i ? "" : " checked"}><span class="bo-name">${name}</span></label>`).join("\n");
+    .map(([n, name], i) => `                  <label class="bundle-opt"><input type="radio" name="cbOften" value="${n}"${i ? "" : " checked"}><span class="bo-name">${name}</span></label>`).join("\n");
   const askEggs = CAFE_ASK_EGGS
     .map(([v, name]) => `                <label class="bundle-opt"><input type="checkbox" name="eggs" value="${v}"><span class="bo-name">${name}</span></label>`).join("\n");
   const askBoxes = CAFE_ASK_BOXES
@@ -1118,14 +1131,27 @@ function cafesPage() {
                   <input id="${id}" name="${name}" type="text" ${attrs}>
                 </div>`;
   const body = `  <main>
-${heroSection({
-    h1: "Eggs for cafés and restaurants",
-    sub: "Boxes of 15 dozen, cage or free range, at a price set for your café. Order once, or every week.",
-    cta: "Get your price",
-    ctaHref: "#price",
-    secondary: ["How weekly works", "#manage"],
-    picture: "bulk",
-  })}
+    <section class="cafe-hero" aria-labelledby="cafe-title">
+      <div class="wrap">
+        <div class="ch-panel">
+          <div class="ch-copy">
+            <h1 id="cafe-title">Eggs for cafés and restaurants</h1>
+            <p class="ch-sub">Boxes of 15 dozen, cage or free range, at a price set for your café. Order once, or every week.</p>
+            <div class="hero-cta">
+              <a class="btn btn-solid btn-lg" href="#price">Get your price</a>
+              <a class="btn btn-light btn-lg" href="#manage">How weekly works</a>
+            </div>
+${HERO_FACTS.replace(/^ {10}/gm, "            ")}
+          </div>
+          <figure class="ch-photo">
+            <picture>
+              <source type="image/webp" srcset="${cafePicSrcset("cafe-box", "webp", CAFE_BOX_WIDTHS)}" sizes="${CAFE_BOX_SIZES}">
+              <img src="assets/pictures/cafe-box-1120.jpg?v=${CAFE_PIC_V}" srcset="${cafePicSrcset("cafe-box", "jpg", CAFE_BOX_WIDTHS)}" sizes="${CAFE_BOX_SIZES}" width="1120" height="1184" fetchpriority="high" decoding="async" alt="${CAFE_BOX_ALT}">
+            </picture>
+          </figure>
+        </div>
+      </div>
+    </section>
 
     <section class="band cafe-yours" id="yours" aria-labelledby="yours-title" hidden>
       <div class="wrap">
@@ -1134,66 +1160,62 @@ ${heroSection({
           <p id="yours-off-text">Message us and we will send you a new one.</p>
           <a class="btn btn-ink" href="${WHATSAPP}" target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>
         </div>
-        <div class="cafe-sheet" id="yours-on" hidden>
-          <header class="cafe-sheet-head">
-            <p class="cafe-kicker">Your prices</p>
-            <h2 id="yours-title">Prices for <span id="yours-name">your café</span></h2>
-            <p>These prices are for you only, through this link. Delivery is free on weekly and fortnightly orders, and $${PRICE.delivery} on a one-off order.</p>
-          </header>
-          <table class="price-table sheet-table cafe-table">
-            <thead><tr><th scope="col">Eggs</th><th scope="col">Per box</th><th scope="col">Per dozen</th></tr></thead>
-            <tbody id="yours-rows"></tbody>
-          </table>
-        </div>
-        <form class="bulk-builder cafe-builder" id="cb" hidden novalidate>
-          <div class="bb-pick">
-            <header class="bb-head">
-              <h2>Your order</h2>
-              <p>Pick the eggs, how many boxes and how often.</p>
-            </header>
-            <fieldset class="picker cb-sizes" id="cb-sizes">
-              <legend class="sr-only">Eggs</legend>
-            </fieldset>
-            <div class="bb-row">
-              <div class="stepper bb-qty" role="group" aria-label="How many boxes">
-                <button type="button" class="step-btn" id="cb-minus" aria-label="One box fewer" disabled>−</button>
-                <output class="step-value" id="cb-qty">1</output>
-                <button type="button" class="step-btn" id="cb-plus" aria-label="One box more">+</button>
-              </div>
-              <fieldset class="picker bb-often" id="cb-often">
-                <legend class="sr-only">How often</legend>
+        <header class="section-head yours-head" id="yours-on" hidden>
+          <h2 id="yours-title">Prices for <span id="yours-name">your café</span></h2>
+          <p>Only you see these prices, through this link. Delivery is free on weekly and fortnightly orders, and $${PRICE.delivery} on a one-off order.</p>
+        </header>
+        <form class="cafe-order" id="cb" hidden novalidate>
+          <fieldset class="cb-cards" id="cb-sizes">
+            <legend class="sr-only">Eggs</legend>
+          </fieldset>
+          <div class="co-grid">
+            <div class="co-pick">
+              <div class="co-row">
+                <div class="co-q">
+                  <p class="co-h" id="cb-qty-h">Boxes</p>
+                  <div class="stepper co-qty" role="group" aria-labelledby="cb-qty-h">
+                    <button type="button" class="step-btn" id="cb-minus" aria-label="One box fewer" disabled>−</button>
+                    <output class="step-value" id="cb-qty">1</output>
+                    <button type="button" class="step-btn" id="cb-plus" aria-label="One box more">+</button>
+                  </div>
+                </div>
+                <fieldset class="co-q">
+                  <legend class="co-h">How often</legend>
+                  <div class="picker co-often" id="cb-often">
 ${often}
-              </fieldset>
-            </div>
-            <div class="cb-details">
-              <p class="cb-h">Deliver to</p>
-              <div class="order-fields">
-${field("cb-name", "name", "Your name", 'autocomplete="name" placeholder="Full name" required')}
-${field("cb-phone", "phone", "Mobile number", 'inputmode="numeric" autocomplete="tel" placeholder="0412 345 678" required').replace('type="text"', 'type="tel"')}
-${field("cb-street", "deliveryStreet", "Street address", 'autocomplete="address-line1" placeholder="Shop 2, 10 Crown Street" required')}
-                <div class="field field-city">
-                  <label for="cb-suburb">Suburb</label>
-                  <input id="cb-suburb" name="deliverySuburb" type="text" autocomplete="address-level2" placeholder="Surry Hills" required>
-                </div>
-                <div class="field field-postcode">
-                  <label for="cb-postcode">Postcode</label>
-                  <input id="cb-postcode" name="deliveryPostcode" type="text" inputmode="numeric" maxlength="4" autocomplete="postal-code" placeholder="2010" required>
-                </div>
-                <div class="hp-field" aria-hidden="true">
-                  <label for="cb-hp">Leave blank</label>
-                  <input id="cb-hp" name="yolko_hp" type="text" tabindex="-1" autocomplete="off" inputmode="none">
+                  </div>
+                </fieldset>
+              </div>
+              <div class="cb-details">
+                <p class="co-h">Deliver to</p>
+                <div class="order-fields">
+${field("cb-name", "name", "Your name", 'autocomplete="name" placeholder="Full name" required').replace(/^ {16}/gm, "                  ")}
+${field("cb-phone", "phone", "Mobile number", 'inputmode="numeric" autocomplete="tel" placeholder="0412 345 678" required').replace('type="text"', 'type="tel"').replace(/^ {16}/gm, "                  ")}
+${field("cb-street", "deliveryStreet", "Street address", 'autocomplete="address-line1" placeholder="Shop 2, 10 Crown Street" required').replace(/^ {16}/gm, "                  ")}
+                  <div class="field field-city">
+                    <label for="cb-suburb">Suburb</label>
+                    <input id="cb-suburb" name="deliverySuburb" type="text" autocomplete="address-level2" placeholder="Surry Hills" required>
+                  </div>
+                  <div class="field field-postcode">
+                    <label for="cb-postcode">Postcode</label>
+                    <input id="cb-postcode" name="deliveryPostcode" type="text" inputmode="numeric" maxlength="4" autocomplete="postal-code" placeholder="2010" required>
+                  </div>
+                  <div class="hp-field" aria-hidden="true">
+                    <label for="cb-hp">Leave blank</label>
+                    <input id="cb-hp" name="yolko_hp" type="text" tabindex="-1" autocomplete="off" inputmode="none">
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-          <div class="bb-sum">
-            <p class="bb-what" id="cb-what">1 box, every Saturday</p>
-            <p class="bb-price"><span class="bb-num"><span class="bb-cur">$</span><span id="cb-total">0</span></span><span class="bb-per" id="cb-per">a week</span></p>
-            <p class="bb-eggs" id="cb-eggs">180 eggs · 15 dozen</p>
-            <p class="bb-when" id="cb-when">Free delivery. You pay for the first Saturday now, then we charge your card the Thursday night before each delivery.</p>
-            <p class="cb-error" id="cb-error" role="alert" hidden></p>
-            <button class="btn btn-ink btn-lg bb-go" id="cb-go" type="submit">Pay and start weekly</button>
-            <p class="cb-secure">You pay on Stripe's secure page.</p>
+            <div class="co-sum">
+              <p class="co-what" id="cb-what">1 box, every Saturday</p>
+              <p class="co-price"><span class="bb-num"><span class="bb-cur">$</span><span id="cb-total">0</span></span><span class="co-per" id="cb-per">a week</span></p>
+              <p class="co-eggs" id="cb-eggs">180 eggs · 15 dozen</p>
+              <p class="co-when" id="cb-when">Free delivery. You pay for the first Saturday now, then we charge your card the Thursday night before each delivery.</p>
+              <p class="cb-error" id="cb-error" role="alert" hidden></p>
+              <button class="btn btn-ink btn-lg co-go" id="cb-go" type="submit">Pay and start weekly</button>
+              <p class="cb-secure">You pay on Stripe's secure page.</p>
+            </div>
           </div>
         </form>
       </div>
@@ -1201,13 +1223,20 @@ ${field("cb-street", "deliveryStreet", "Street address", 'autocomplete="address-
 
     <section class="band cafe-eggs" id="eggs" aria-labelledby="eggs-title" data-public>
       <div class="wrap">
-${sectionHead("What we deliver", "Every box holds 15 dozen eggs, 180 in all, on cardboard trays.", "eggs-title")}
+        <div class="cafe-intro">
+${sectionHead("What we deliver", "Cage or free range, 600g or 700g a dozen. Every box is packed the same way.", "eggs-title")}
+          <dl class="cafe-stats">
+            <div><dt>In a box</dt><dd>15 dozen</dd></div>
+            <div><dt>Trays of 30 eggs</dt><dd>6 trays</dd></div>
+            <div><dt>Boxes an order</dt><dd>1 to ${CAFE_MAX}</dd></div>
+          </dl>
+        </div>
         <ul class="cafe-cards">
 ${CAFE_EGGS.map(cafeEggCard).join("\n")}
         </ul>
         <div class="cafe-area">
-          <div>
-            <h3>Do we deliver to you?</h3>
+          <h3>Do we deliver to you?</h3>
+          <div class="cafe-area-check">
             <form class="suburb-check" id="area-check" action="/egg-delivery-areas" method="get" role="search">
               <label class="sr-only" for="area-q">Suburb or postcode</label>
               <input id="area-q" name="q" type="search" inputmode="search" autocomplete="off" placeholder="Suburb or postcode">
@@ -1215,7 +1244,7 @@ ${CAFE_EGGS.map(cafeEggCard).join("\n")}
             </form>
             <p class="area-status" id="area-status" role="status" aria-live="polite"></p>
           </div>
-          <dl class="area-facts">
+          <dl class="cafe-when">
             <div><dt>Next delivery</dt><dd data-next-sat>Saturday</dd></div>
             <div><dt>Orders close</dt><dd>Thursday night</dd></div>
           </dl>
@@ -1225,40 +1254,45 @@ ${CAFE_EGGS.map(cafeEggCard).join("\n")}
 
     <section class="band cafe-ask" id="price" aria-labelledby="price-title" data-public>
       <div class="wrap">
-        <div class="area-sheet cafe-ask-sheet">
-          <div class="area-ask">
+        <div class="ask-panel">
+          <div class="ask-copy">
             <h2 id="price-title">Get your price</h2>
-            <p>Tell us what you use. We text you your prices and a link to your own order page, where you order at those prices.</p>
+            <p>Every café pays its own price. Tell us what you use and we text it to you.</p>
+            <ol class="ask-steps">
+${steps.map(([t, d]) => `              <li><b>${t}</b><span>${d}</span></li>`).join("\n")}
+            </ol>
           </div>
-          <form class="cafe-ask-form" id="ask" novalidate>
-            <div class="order-fields">
+          <div class="ask-card">
+            <form class="cafe-ask-form" id="ask" novalidate>
+              <div class="order-fields">
 ${field("ask-business", "business", "Café or restaurant", 'autocomplete="organization" placeholder="Name of your business" required')}
 ${field("ask-name", "name", "Your name", 'autocomplete="name" placeholder="Full name" required')}
 ${field("ask-phone", "phone", "Mobile number", 'inputmode="numeric" autocomplete="tel" placeholder="0412 345 678" required').replace('type="text"', 'type="tel"')}
 ${field("ask-suburb", "suburb", "Suburb", 'autocomplete="address-level2" placeholder="Darlinghurst" required')}
-              <div class="hp-field" aria-hidden="true">
-                <label for="ask-hp">Leave blank</label>
-                <input id="ask-hp" name="website" type="text" tabindex="-1" autocomplete="off" inputmode="none">
+                <div class="hp-field" aria-hidden="true">
+                  <label for="ask-hp">Leave blank</label>
+                  <input id="ask-hp" name="website" type="text" tabindex="-1" autocomplete="off" inputmode="none">
+                </div>
               </div>
-            </div>
-            <fieldset class="picker cafe-pick">
-              <legend>Eggs you use</legend>
+              <fieldset class="cafe-pick">
+                <legend>Eggs you use</legend>
 ${askEggs}
-            </fieldset>
-            <fieldset class="picker cafe-pick cafe-pick-5">
-              <legend>Boxes a week</legend>
+              </fieldset>
+              <fieldset class="cafe-pick cafe-pick-5">
+                <legend>Boxes a week</legend>
 ${askBoxes}
-            </fieldset>
-            <div class="field field-area">
-              <label for="ask-message">Anything else (optional)</label>
-              <textarea id="ask-message" name="message" rows="3" maxlength="600" placeholder="Delivery times, other sizes"></textarea>
+              </fieldset>
+              <div class="field field-area">
+                <label for="ask-message">Anything else (optional)</label>
+                <textarea id="ask-message" name="message" rows="3" maxlength="600" placeholder="Delivery times, other sizes"></textarea>
+              </div>
+              <p class="cb-error" id="ask-error" role="alert" hidden></p>
+              <button class="btn btn-ink btn-lg cafe-ask-go" type="submit">Get my price</button>
+            </form>
+            <div class="cafe-thanks" id="ask-thanks" role="status" hidden>
+              <h3>Thanks, we have it</h3>
+              <p id="ask-thanks-text">We will text you your prices and your order link.</p>
             </div>
-            <p class="cb-error" id="ask-error" role="alert" hidden></p>
-            <button class="btn btn-ink btn-lg cafe-ask-go" type="submit">Get my price</button>
-          </form>
-          <div class="cafe-thanks" id="ask-thanks" role="status" hidden>
-            <h3>Thanks, we have it</h3>
-            <p id="ask-thanks-text">We will text you your prices and your order link.</p>
           </div>
         </div>
       </div>
@@ -1296,7 +1330,7 @@ ${faqSection("Café and restaurant questions", faqs)}
 
 ${ctaBand("Eggs this Saturday", "Order by Thursday night for Saturday morning.", null, ["Get your price", "#price"])}
   </main>`;
-  return page({ path, title, description, graph, hero: "bulk", body, early: CAFE_EARLY, scripts: cafesScript() });
+  return page({ path, title, description, graph, hero: false, body, early: CAFE_EARLY, scripts: cafesScript() });
 }
 
 /**
@@ -1422,10 +1456,6 @@ function cafesScript() {
       $("cb").hidden = false;
       $("yours-name").textContent = d.business;
       var items = d.items;
-      $("yours-rows").innerHTML = items.map(function (it) {
-        var pic = "/assets/pictures/" + (it.kind === "Free range" ? "cafe-free-range" : "cafe-cage") + "-640.jpg?v=${CAFE_PIC_V}";
-        return '<tr><th scope="row"><div class="cafe-row"><img class="cafe-thumb" src="' + pic + '" width="96" height="96" alt="" decoding="async"><div>' + esc(it.name) + "<span>" + it.dozens + " dozen</span></div></div></th><td>" + money(it.price) + '<span class="cafe-dz">' + money(it.price / it.dozens) + " a dozen</span></td><td>" + money(it.price / it.dozens) + "</td></tr>";
-      }).join("");
       // The page's buttons now lead to the order form, and the question about prices has its answer.
       document.querySelectorAll('a[href="#price"]').forEach(function (a) { a.href = "#yours"; a.textContent = "Order now"; });
       var why = document.querySelector("#faq details");
@@ -1435,10 +1465,14 @@ function cafesScript() {
       }
       var state = { key: items[0].key, qty: 1, often: 1 };
       var sizes = $("cb-sizes");
+      // The café's prices are its egg picker: one card for each, with the photo of its kind.
       sizes.innerHTML = '<legend class="sr-only">Eggs</legend>' + items.map(function (it, i) {
-        return '<label class="bundle-opt"><input type="radio" name="cbSize" value="' + it.key + '"' + (i ? "" : " checked") + '><span class="bo-name">' + esc(it.name) + "</span></label>";
+        var pic = "/assets/pictures/" + (it.kind === "Free range" ? "cafe-free-range" : "cafe-cage") + "-sq-320.";
+        return '<label class="cb-card"><input type="radio" name="cbSize" value="' + it.key + '"' + (i ? "" : " checked") + '>'
+          + '<picture><source type="image/webp" srcset="' + pic + 'webp?v=${CAFE_PIC_V}"><img src="' + pic + 'jpg?v=${CAFE_PIC_V}" width="320" height="320" alt="" decoding="async"></picture>'
+          + '<span class="cb-card-name">' + esc(it.name) + "<small>" + it.dozens + " dozen a box</small></span>"
+          + '<span class="cb-card-price">' + money(it.price) + "<small>" + money(it.price / it.dozens) + " a dozen</small></span></label>";
       }).join("");
-      sizes.classList.toggle("is-many", items.length > 2);
       var f = $("cb").elements, c = d.contact || {};
       if (c.name) f.name.value = c.name;
       if (c.phone && /^04/.test(c.phone)) f.phone.value = spaced(c.phone);
