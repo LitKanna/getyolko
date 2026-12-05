@@ -942,6 +942,19 @@ section {
   outline-offset: 2px;
 }
 
+/* No grey tap flash on a choice. iPhone Safari paints one over a tapped radio or tick box, and on
+   the hidden radios that fill these tabs and switches it showed as a dark oval (Kanna, 5 Dec 2026:
+   "When i tap on cage and free range i see this black thing so bad remove that thing"). Each
+   control already shows what is picked, and keyboard focus keeps its ring. */
+.kind-chip,
+.bundle-opt,
+label:has(input[type="radio"]),
+label:has(input[type="checkbox"]),
+input[type="radio"],
+input[type="checkbox"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* Free range or cage, shown only when more than one tray is on sale this week (Kanna, 5 Dec 2026).
    Two tabs above the size switch: the kind is picked first, then the size, then the price. */
 .kind-chips {
