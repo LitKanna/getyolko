@@ -1049,7 +1049,7 @@ const cafePack = (name, alt, sizes = CAFE_PACK_SIZES, lazy = true) => `<picture>
             </picture>`;
 // The first screen is drawn, not a photo: the café scene (cafe.js, assets/cafe/), like the home
 // page's farm. Bump CAFE_JS_V when cafe.js or its pictures change (the pictures' own V is in cafe.js).
-const CAFE_JS_V = "1";
+const CAFE_JS_V = "2";
 const CAFE_EGGS = [
   {
     title: "Cage eggs",

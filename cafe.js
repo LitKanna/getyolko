@@ -47,7 +47,8 @@
   var STRIDE = 130, DUTY = 0.56, CYCLE = STRIDE / DUTY, LIFT = 54, HOME = [-250, 130], REST = DUTY / 2;
   var SPEED = 1.7;         /* walking speed, in steps a second */
   var STOP_DX = (BOXES[0].b[0] + BOXES[1].b[2]) / 2 - WK.ox;   /* where he stops: his boxes in front of the door */
-  var STOP_R = 330;        /* his right side (or his shadow's) when he faces the door, from where he stands */
+  var STOP_R = 330;
+  var UNDER_R = 112;       /* how far his wheel and shadow reach below his feet */        /* his right side (or his shadow's) when he faces the door, from where he stands */
   var TILT = 0.21;         /* how far the boxes lean back with the trolley, as drawn (radians) */
 
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -91,10 +92,13 @@
       g.fw = Math.min(W * (W < 600 ? 1.25 : 0.92), Math.max(bottom - top, 60) * F.w / F.h);   /* a tablet shows all of it */
       var gs = g.fw / F.w, reach = (F.door[0] + F.door[2] / 2) * gs + (STOP_DX + STOP_R) * gs * 0.5;
       g.fx = Math.min((W - g.fw) / 2, W - 6 - reach);
+      /* his trolley's wheel and his shadow reach UNDER_R of his drawing pixels below his feet: lift the
+         pavement's edge so they pass clear of the buttons */
+      if (cta) { g.base = Math.min(bottom, cta.t - 6 - UNDER_R * gs * 0.5); g.pave = H - g.base; }
     }
     g.s = g.fw / F.w; g.fh = F.h * g.s; g.fy = g.base - F.base * g.s;
     g.k = g.s * 0.5;                                   /* the delivery egg's drawing pixels to the screen's */
-    g.walkY = g.base + (wide ? g.pave * 0.3 : 3);      /* the ground under his feet: on the pavement, in front of the wall */
+    g.walkY = g.base + (wide ? g.pave * 0.3 : 1);      /* the ground under his feet: on the pavement, in front of the wall */
     g.doorX = g.fx + (F.door[0] + F.door[2] / 2) * g.s;
     return g;
   }
