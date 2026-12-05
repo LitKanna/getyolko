@@ -817,19 +817,21 @@ const autoSubId = kv("sub:index").find((id) => kv(`sub:${id}`)?.trade?.id === au
 ok(autoSubId && kv(`sub:${autoSubId}`).trade.prices.cage700case === 51, "its weekly order is at $51");
 r = await call("POST", "/api/admin/trade", { body: { action: "costs", costs: { cage700: 1 } } });
 ok(r.status === 401, "costs: admin only");
-r = await call("POST", "/api/admin/trade", { headers: admin, body: { action: "costs", costs: { cage700: 44 }, margins: { fr600: 20, cage600: "abc" } } });
+r = await call("POST", "/api/admin/trade", { headers: admin, body: { action: "costs", costs: { cage700: 44 }, keeps: { fr600: 16, cage600: "abc" } } });
 const autoAfter = (r.data?.cafes || []).find((c) => c.id === autoRec.id);
-// Cage 700g: ($44 + 30c) / (1 - 1.65% - 19.3%) = $56.04. Free range 600g: ($62 + 30c) / (1 - 1.65% - 20%) = $79.51.
-ok(r.status === 200 && r.data.updated === 1 && autoAfter.prices.cage700case === 56 && autoAfter.prices.fr600case === 80, "new costs: the café that follows them is repriced, $56 and $80: " + JSON.stringify(autoAfter?.prices));
+// Locked dollars (Kanna: "so that our margins are locked"). Cage 700g: ($44 + $10 + 30c) / (1 - 1.65%) = $55.21.
+// Free range 600g: ($62 + $16 + 30c) / (1 - 1.65%) = $79.61.
+ok(r.status === 200 && r.data.updated === 1 && autoAfter.prices.cage700case === 55 && autoAfter.prices.fr600case === 80, "new costs: the café that follows them is repriced, $55 and $80: " + JSON.stringify(autoAfter?.prices));
 ok(kv(`trade:${cafeRec.id}`).prices.cage700case === 49, "a café with its own prices is left alone");
-ok(kv(`sub:${autoSubId}`).trade.prices.cage700case === 56, "its weekly order takes the new price from its next charge");
-ok(kv("settings").dozenCosts.cage700 === 44 && kv("settings").tradeMargins.fr600 === 20 && kv("settings").tradeMargins.cage600 === 23.2 && r.data.products.find((x) => x.key === "cage700case").start === 56, "the costs and keep rates are saved; a bad rate keeps the old one; a new café starts at the new price");
+ok(kv(`sub:${autoSubId}`).trade.prices.cage700case === 55, "its weekly order takes the new price from its next charge");
+const p700 = r.data.products.find((x) => x.key === "cage700case");
+ok(kv("settings").dozenCosts.cage700 === 44 && kv("settings").tradeKeeps.fr600 === 16 && kv("settings").tradeKeeps.cage600 === 10 && p700.start === 55 && p700.keep === 10 && p700.cost === 44, "the costs and what is kept are saved; a bad keep leaves the old one; a new café starts at the new price");
 r = await call("PUT", "/api/settings", { headers: admin, body: { dozenCosts: { cage700: 40 } } });
-ok(r.status === 200 && kv(`trade:${autoRec.id}`).prices.cage700case === 51 && kv("settings").tradeMargins.fr600 === 20, "a cost saved in Stock & prices reprices the cafés too, and keeps the keep rates");
+ok(r.status === 200 && kv(`trade:${autoRec.id}`).prices.cage700case === 51 && kv("settings").tradeKeeps.fr600 === 16, "a cost saved in Stock & prices reprices the cafés too, and keeps the keep rates");
 r = await call("GET", "/api/settings");
-ok(r.status === 200 && !("dozenCosts" in r.data) && !("tradeMargins" in r.data) && !("boxCost" in r.data) && !("trayCosts" in r.data), "the public settings show no costs and no keep rates");
+ok(r.status === 200 && !("dozenCosts" in r.data) && !("tradeKeeps" in r.data) && !("boxCost" in r.data) && !("trayCosts" in r.data), "the public settings show no costs and no keep rates");
 r = await call("GET", "/api/settings", { headers: admin });
-ok(r.data.tradeMargins.cage600 === 23.2 && r.data.dozenCosts.cage700 === 40 && Number.isFinite(r.data.boxCost), "the admin still sees them");
+ok(r.data.tradeKeeps.cage600 === 10 && r.data.dozenCosts.cage700 === 40 && Number.isFinite(r.data.boxCost), "the admin still sees them");
 
 if (failed) console.log(`${failed} check(s) failed`);
 else console.log("repeat order tests passed");
