@@ -1036,23 +1036,25 @@ const CAFE_MAX = 10;
 // What a café can order, as the page describes it: one card and one photo for each kind, its two
 // sizes under it. The prices exist only behind each café's link. The photos are real CC0
 // photographs, not photos of YOLKO's own eggs (Kanna asked for "dozen eggs photos and free range
-// eggs photos", 5 Dec 2026): cage, brown eggs on stacked cardboard trays ("Eggs-5812" by Hans
-// Braxmeier); free range, brown eggs in a wooden bowl (rawpixel 5908191). Sources and masters:
-// /mnt/project-files/site/cafes/photos/. Bump CAFE_PIC_V when one changes.
-const CAFE_PIC_V = "1";
+// eggs photos", then "the images dont look anywhere close to dozen eggs and tray eggs"): both show
+// whole cardboard trays of brown eggs, what a café box holds. Cage, a full tray of 30 ("Eggs
+// Chicken" by safaritravelplus, the egg prices page's photo); free range, two trays from above
+// ("Crate of eggs 2" by Jakub Kapusnak). Sources and masters: /mnt/project-files/site/cafes/photos/.
+// Bump CAFE_PIC_V when one changes.
+const CAFE_PIC_V = "2";
 const CAFE_PIC_SIZES = "(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)";
 const cafePicSrcset = (name, ext) => [640, 1120].map((w) => `assets/pictures/${name}-${w}.${ext}?v=${CAFE_PIC_V} ${w}w`).join(", ");
 const CAFE_EGGS = [
   {
     pic: "cafe-cage",
     title: "Cage eggs",
-    alt: "Brown eggs on stacked cardboard trays",
+    alt: "A full cardboard tray of brown eggs",
     sizes: [["600g a dozen", "The everyday egg for breakfasts, baking and batters."], ["700g a dozen", "Bigger eggs for poached, fried and eggs on the plate."]],
   },
   {
     pic: "cafe-free-range",
     title: "Free range eggs",
-    alt: "Brown eggs in a wooden bowl",
+    alt: "Brown eggs on cardboard trays, seen from above",
     sizes: [["600g a dozen", "For baking and breakfasts on a free range menu."], ["700g a dozen", "The big free range egg for the plate."]],
   },
 ];

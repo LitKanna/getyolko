@@ -344,8 +344,8 @@
         <ul class="cafe-cards">
           <li class="cafe-kind">
             <picture>
-              <source type="image/webp" srcset="assets/pictures/cafe-cage-640.webp?v=1 640w, assets/pictures/cafe-cage-1120.webp?v=1 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)">
-              <img src="assets/pictures/cafe-cage-1120.jpg?v=1" srcset="assets/pictures/cafe-cage-640.jpg?v=1 640w, assets/pictures/cafe-cage-1120.jpg?v=1 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)" width="1120" height="747" loading="lazy" decoding="async" alt="Brown eggs on stacked cardboard trays">
+              <source type="image/webp" srcset="assets/pictures/cafe-cage-640.webp?v=2 640w, assets/pictures/cafe-cage-1120.webp?v=2 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)">
+              <img src="assets/pictures/cafe-cage-1120.jpg?v=2" srcset="assets/pictures/cafe-cage-640.jpg?v=2 640w, assets/pictures/cafe-cage-1120.jpg?v=2 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)" width="1120" height="747" loading="lazy" decoding="async" alt="A full cardboard tray of brown eggs">
             </picture>
             <div class="cafe-kind-body">
               <h3>Cage eggs</h3>
@@ -357,8 +357,8 @@
           </li>
           <li class="cafe-kind">
             <picture>
-              <source type="image/webp" srcset="assets/pictures/cafe-free-range-640.webp?v=1 640w, assets/pictures/cafe-free-range-1120.webp?v=1 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)">
-              <img src="assets/pictures/cafe-free-range-1120.jpg?v=1" srcset="assets/pictures/cafe-free-range-640.jpg?v=1 640w, assets/pictures/cafe-free-range-1120.jpg?v=1 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)" width="1120" height="747" loading="lazy" decoding="async" alt="Brown eggs in a wooden bowl">
+              <source type="image/webp" srcset="assets/pictures/cafe-free-range-640.webp?v=2 640w, assets/pictures/cafe-free-range-1120.webp?v=2 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)">
+              <img src="assets/pictures/cafe-free-range-1120.jpg?v=2" srcset="assets/pictures/cafe-free-range-640.jpg?v=2 640w, assets/pictures/cafe-free-range-1120.jpg?v=2 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)" width="1120" height="747" loading="lazy" decoding="async" alt="Brown eggs on cardboard trays, seen from above">
             </picture>
             <div class="cafe-kind-body">
               <h3>Free range eggs</h3>
@@ -683,7 +683,7 @@
       $("yours-name").textContent = d.business;
       var items = d.items;
       $("yours-rows").innerHTML = items.map(function (it) {
-        var pic = "/assets/pictures/" + (it.kind === "Free range" ? "cafe-free-range" : "cafe-cage") + "-640.jpg?v=1";
+        var pic = "/assets/pictures/" + (it.kind === "Free range" ? "cafe-free-range" : "cafe-cage") + "-640.jpg?v=2";
         return '<tr><th scope="row"><div class="cafe-row"><img class="cafe-thumb" src="' + pic + '" width="96" height="96" alt="" decoding="async"><div>' + esc(it.name) + "<span>" + it.dozens + " dozen</span></div></div></th><td>" + money(it.price) + '<span class="cafe-dz">' + money(it.price / it.dozens) + " a dozen</span></td><td>" + money(it.price / it.dozens) + "</td></tr>";
       }).join("");
       // The page's buttons now lead to the order form, and the question about prices has its answer.
