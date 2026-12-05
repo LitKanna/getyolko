@@ -1053,16 +1053,22 @@ function setTrayVariety(id) {
   });
   // The line under "Order your eggs" names what is picked: the main tray is extra-large cage.
   const kindLine = document.querySelector(".order-head p span");
-  if (kindLine) kindLine.textContent = main ? "Extra-large eggs." : `${KIND_TITLE[v.kind]} eggs.`;
+  if (kindLine) kindLine.textContent = `${KIND_TITLE[main ? "cage" : v.kind]} eggs.`;
+  const legend = picker.querySelector("legend");
+  if (legend) legend.textContent = main ? "Cage egg trays (30 eggs)" : `${KIND_TITLE[v.kind]} ${v.eggs === 30 ? "trays" : "packs"} (${v.eggs} eggs)`;
   refreshStockNote();
   refreshSubmitPrice();
 }
 
-/** Kind-of-tray chips, only when more than one tray is on sale. */
+/**
+ * Free range or cage, above the sizes, only when more than one tray is on sale (Kanna, 5 Dec 2026:
+ * "option for free range and cage ... on top of the packs"). The page's lead comes first. Each tab
+ * says only its kind ("Free range", "Cage"); the full name is used only if two trays share a kind.
+ */
 function renderTrayKinds() {
   const box = document.getElementById("tray-kinds");
   if (!box) return;
-  const trays = SHOP.filter((v) => v.format === "tray");
+  const trays = SHOP.filter((v) => v.format === "tray").sort((a, b) => (b.id === LEAD) - (a.id === LEAD));
   if (trays.length < 2) {
     box.hidden = true;
     box.innerHTML = "";
@@ -1071,9 +1077,10 @@ function renderTrayKinds() {
     return;
   }
   if (!trays.some((v) => v.id === trayVariety)) trayVariety = homeTray();
+  const shared = (v) => trays.filter((t) => t.kind === v.kind).length > 1;
   box.innerHTML = trays.map((v) => `<label class="kind-chip">
       <input type="radio" name="trayVariety" value="${escHtml(v.id)}"${v.id === trayVariety ? " checked" : ""}>
-      <span>${escHtml(v.name)}</span>
+      <span>${escHtml(shared(v) ? v.name : KIND_TITLE[v.kind])}</span>
     </label>`).join("");
   box.hidden = false;
   setTrayVariety(trayVariety);

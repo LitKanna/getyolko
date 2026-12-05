@@ -8,8 +8,8 @@
 const BASE = (process.argv[2] || "https://getyolko.com").replace(/\/$/, "");
 const PRIVATE_PHONE = /0433[ -]?975[ -]?055|61[ -]?433[ -]?975[ -]?055/;
 const PRIVATE_PLACE = /\b2129\b|Sydney Markets|Paddy'?s Markets/i;
-// Free range 18 packs are the only eggs on the shop since 30 Nov 2026 (Kanna). The cage trays are
-// off the shop (settings.mainOff) and keep their saved prices, $13, $25 and $72.
+// The shop leads with free range 18 packs (Kanna, 30 Nov 2026). Since 5 Dec 2026 cage trays sell
+// again beside them, as a Cage tab on the order card, at their fixed $13, $25 and $72.
 const PRICES = { "fr1000x18-1": 12, "fr1000x18-2": 22, "fr1000x18-3": 32, "fr1000x18-box": 90, tray1: 13, tray2: 25, box: 72 };
 const NEVER_SAID = [
   [/Pace Farm/i, "names the old supplier"],
@@ -78,7 +78,9 @@ if (settings) {
   for (const [k, v] of Object.entries(PRICES)) {
     if (Number(settings.prices?.[k]) !== v) fail(`checkout price ${k} is ${settings.prices?.[k]}, should be ${v}`);
   }
-  if (settings.mainOff !== true) fail("cage trays are on the shop: Admin should have them off (free range only)");
+  // Since 5 Dec 2026 cage trays sell beside free range, as a Cage tab on the order card (Kanna).
+  if (settings.mainOff === true) warn("cage trays are off the shop (Admin): the order card shows free range only");
+  else if (!(Number(settings.traysAvailable) > 0)) warn("stock is 0 cage trays: the Cage tab shows sold out");
   const stock = Number(settings.stock?.fr1000x18);
   if (!(stock > 0)) warn("stock is 0 free range packs: the shop shows sold out");
 }
