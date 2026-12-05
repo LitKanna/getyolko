@@ -757,7 +757,7 @@ r = await call("POST", "/api/trade/request", { headers: shop, body: { business: 
 ok(r.status === 400 && kv("trade:leads").length === 1, "Get your price: needs a phone number to text");
 r = await call("POST", "/api/admin/trade", { body: { action: "save", cafe: { business: "Nope", prices: { cage700case: 1 } } } });
 ok(r.status === 401, "cafés: admin only");
-r = await call("POST", "/api/admin/trade", { headers: admin, body: { action: "save", lead: kv("trade:leads")[0].id, cafe: { business: "Bean There Café", contact: "Ana Ruiz", phone: "0423456781", street: "Shop 2, 10 Crown Street", suburb: "Surry Hills", postcode: "2010", prices: { cage700case: 47, cage600case: "39", fr700case: "", cf600case: -3 } } } });
+r = await call("POST", "/api/admin/trade", { headers: admin, body: { action: "save", lead: kv("trade:leads")[0].id, cafe: { business: "Bean There Café", contact: "Ana Ruiz", phone: "0423456781", street: "Shop 2, 10 Crown Street", suburb: "Surry Hills", postcode: "2010", auto: false, prices: { cage700case: 47, cage600case: "39", fr700case: "", cf600case: -3 } } } });
 const cafeRec = r.data?.cafes?.[0];
 ok(r.status === 200 && cafeRec && cafeRec.prices.cage700case === 47 && cafeRec.prices.cage600case === 39 && !("fr700case" in cafeRec.prices) && !("cf600case" in cafeRec.prices) && !("token" in cafeRec), "admin: a café keeps only real prices, and the list gives its link");
 ok(r.data.leads[0].done === true && r.data.products.slice(0, 4).map((x) => `${x.key}=${x.start}`).join() === "cage600case=43,cage700case=51,fr600case=78,fr700case=84", "admin: the request is ticked off, and new cafés start at Kanna's $43, $51, $78 and $84");
@@ -798,11 +798,38 @@ const cafeCharge = charges().slice(nCafe).find((c) => c.params.get("metadata[sub
 ok(cafeCharge && cafeCharge.params.get("amount") === "9800", "Thursday night: 2 boxes charged at the café's new $49");
 const cafeOrder = orders().find((o) => o.subId === cafeSub.id && o.pickupDate === "15 May");
 ok(cafeOrder && cafeOrder.paymentStatus === "paid" && cafeOrder.trade?.unit === 49 && cafeOrder.deliveryFee === 0 && !cafeOrder.stockTaken, "its order: paid, the café's, free delivery, no stock taken");
-r = await call("POST", "/api/admin/trade", { headers: admin, body: { action: "save", cafe: { id: cafeRec.id, business: "Bean There Café", prices: { cage700case: 49 }, status: "paused" } } });
+r = await call("POST", "/api/admin/trade", { headers: admin, body: { action: "save", cafe: { id: cafeRec.id, business: "Bean There Café", auto: false, prices: { cage700case: 49 }, status: "paused" } } });
 r = await call("GET", `/api/trade?t=${tok}`);
 ok(r.status === 200 && r.data.active === false && r.data.items.length === 0, "paused café: its link shows no prices");
 r = await buy({ ...cafeBuy, trade: tok });
 ok(r.status === 400 && r.data.code === "trade", "paused café: nothing is bought through it");
+
+/* ---------- 18. Café prices from costs (Kanna, 5 Dec 2026: "we can just add costs every week ... it calculates and set prices for every customer") ---------- */
+ok(cafeRec.auto === false, "a café saved with its own prices keeps them");
+r = await call("POST", "/api/admin/trade", { headers: admin, body: { action: "save", cafe: { business: "Corner Kitchen", contact: "Sam Lee", phone: "0423456790", street: "3 Oxford Street", suburb: "Darlinghurst", postcode: "2010", prices: { cage700case: 47, fr600case: 70 } } } });
+const autoRec = (r.data?.cafes || []).find((c) => c.business === "Corner Kitchen");
+ok(r.status === 200 && autoRec?.auto === true && autoRec.prices.cage700case === 51 && autoRec.prices.fr600case === 78 && !("cage600case" in autoRec.prices), "a new café follows the costs: the boxes it is offered take the prices from costs, $51 and $78: " + JSON.stringify(autoRec?.prices));
+const autoTok = /[?&]c=([a-f0-9]{32})$/.exec(autoRec.link)?.[1];
+r = await buy({ ...cafeBuy, name: "Sam Lee", phone: "0423456790", deliveryStreet: "3 Oxford Street", deliverySuburb: "Darlinghurst", trade: autoTok, quantity: 1, repeat: 1 });
+ok(r.status === 200 && r.data.unitPrice === 51, "its link sells at the price from costs: $51");
+await pay([...stripe.sessions.values()].at(-1).id, { email: "sam@example.com", customer: "cus_k", pm: "pm_k" });
+const autoSubId = kv("sub:index").find((id) => kv(`sub:${id}`)?.trade?.id === autoRec.id);
+ok(autoSubId && kv(`sub:${autoSubId}`).trade.prices.cage700case === 51, "its weekly order is at $51");
+r = await call("POST", "/api/admin/trade", { body: { action: "costs", costs: { cage700: 1 } } });
+ok(r.status === 401, "costs: admin only");
+r = await call("POST", "/api/admin/trade", { headers: admin, body: { action: "costs", costs: { cage700: 44 }, margins: { fr600: 20, cage600: "abc" } } });
+const autoAfter = (r.data?.cafes || []).find((c) => c.id === autoRec.id);
+// Cage 700g: ($44 + 30c) / (1 - 1.65% - 19.3%) = $56.04. Free range 600g: ($62 + 30c) / (1 - 1.65% - 20%) = $79.51.
+ok(r.status === 200 && r.data.updated === 1 && autoAfter.prices.cage700case === 56 && autoAfter.prices.fr600case === 80, "new costs: the café that follows them is repriced, $56 and $80: " + JSON.stringify(autoAfter?.prices));
+ok(kv(`trade:${cafeRec.id}`).prices.cage700case === 49, "a café with its own prices is left alone");
+ok(kv(`sub:${autoSubId}`).trade.prices.cage700case === 56, "its weekly order takes the new price from its next charge");
+ok(kv("settings").dozenCosts.cage700 === 44 && kv("settings").tradeMargins.fr600 === 20 && kv("settings").tradeMargins.cage600 === 23.2 && r.data.products.find((x) => x.key === "cage700case").start === 56, "the costs and keep rates are saved; a bad rate keeps the old one; a new café starts at the new price");
+r = await call("PUT", "/api/settings", { headers: admin, body: { dozenCosts: { cage700: 40 } } });
+ok(r.status === 200 && kv(`trade:${autoRec.id}`).prices.cage700case === 51 && kv("settings").tradeMargins.fr600 === 20, "a cost saved in Stock & prices reprices the cafés too, and keeps the keep rates");
+r = await call("GET", "/api/settings");
+ok(r.status === 200 && !("dozenCosts" in r.data) && !("tradeMargins" in r.data) && !("boxCost" in r.data) && !("trayCosts" in r.data), "the public settings show no costs and no keep rates");
+r = await call("GET", "/api/settings", { headers: admin });
+ok(r.data.tradeMargins.cage600 === 23.2 && r.data.dozenCosts.cage700 === 40 && Number.isFinite(r.data.boxCost), "the admin still sees them");
 
 if (failed) console.log(`${failed} check(s) failed`);
 else console.log("repeat order tests passed");

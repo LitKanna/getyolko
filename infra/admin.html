@@ -938,6 +938,25 @@ body:has(#savebar) .toasts { bottom:84px; }
 .cf-more summary { cursor:pointer; color:var(--muted); font-size:15px; line-height:20px; padding:6px 0; }
 .cf-more .cf-grid { margin-top:8px; }
 .cf-hint { margin:-4px 0 0; color:var(--muted); font-size:13px; line-height:18px; }
+/* Prices from costs (Kanna, 5 Dec 2026): this week's market cost and the share kept on each box set
+   every café's price. The card lists them; its sheet takes the costs with the price worked out live. */
+.cf-costs { margin-bottom:16px; }
+.cf-cr { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:12px; padding:10px 0; box-shadow:inset 0 .5px 0 var(--line); }
+.cf-cr:first-child { box-shadow:none; padding-top:2px; }
+.cf-cr b { font-size:17px; line-height:22px; font-weight:400; letter-spacing:-.012em; }
+.cf-cr span { grid-column:1; color:var(--muted); font-size:13px; line-height:18px; }
+.cf-cr em { grid-column:2; grid-row:1 / span 2; align-self:center; font-style:normal; font-size:17px; line-height:22px; font-weight:600; font-variant-numeric:tabular-nums; }
+.cf-cr.none em { color:var(--muted); font-weight:400; }
+.cf-cost + .cf-cost { margin-top:18px; padding-top:16px; box-shadow:inset 0 .5px 0 var(--line); }
+.cf-cost-h { display:block; margin-bottom:8px; font-size:17px; line-height:22px; font-weight:600; letter-spacing:-.012em; }
+.cf-out { display:block; margin-top:8px; color:var(--muted); font-size:15px; line-height:20px; font-variant-numeric:tabular-nums; }
+.cf-out strong { color:var(--ink); font-weight:600; }
+.pct { position:relative; display:block; }
+.pct > i { position:absolute; right:14px; top:50%; transform:translateY(-50%); font-style:normal; color:var(--muted); font-weight:500; pointer-events:none; }
+.pct .inp { padding-right:32px; }
+.cf-auto { margin-top:6px; }
+.cf-auto .srow .t b { font-size:15px; line-height:20px; }
+.cf-auto .srow .t span { font-size:13px; line-height:18px; }
 .sbc .stepper input { width:44px; text-align:center; }
 .sbc .stepper button:disabled { opacity:.35; pointer-events:none; }
 .modal .sbc .sbc-sum { min-height:20px; margin:16px 2px 0; color:var(--muted); font-size:15px; line-height:20px; }
@@ -4380,6 +4399,77 @@ function cfMessage(c) {
   return (first ? "Hi " + first + ", " : "Hi, ") + "here are YOLKO's egg prices for " + c.business + ", with your own order page: " + c.link + "\n\nOrder by Thursday night for Saturday morning. Delivery is free on weekly orders.";
 }
 const CF_EGGS = { cage600: "Cage 600g", cage700: "Cage 700g", fr600: "Free range 600g", fr700: "Free range 700g", other: "Other sizes" };
+/** The Worker's tradeCostPrice: the café price that keeps `margin` percent after the market cost and the card fee, to the dollar. */
+function cfCostPrice(cost, margin) {
+  const c = Number(cost), m = Number(margin), fee = (CAFES && CAFES.fee) || { rate: 0.0165, fixed: 0.3 };
+  if (!(c > 0) || !(m > 0 && m < 80)) return 0;
+  return Math.round((c + fee.fixed) / (1 - fee.rate - m / 100));
+}
+/** What is kept on a box at that price: the price less the market cost and the card fee. */
+function cfKeep(price, cost) {
+  const fee = (CAFES && CAFES.fee) || { rate: 0.0165, fixed: 0.3 };
+  return Math.round((price - cost - price * fee.rate - fee.fixed) * 100) / 100;
+}
+/** The card at the top of Cafés: each box's price from this week's costs. */
+function cfCostsCard() {
+  const rows = (CAFES.products || []).filter(function (p) { return p.first; }).map(function (p) {
+    const has = p.auto > 0;
+    return '<div class="cf-cr' + (has ? "" : " none") + '"><b>' + esc(p.name) + "</b><span>" +
+      esc(has ? "Cost " + money(p.cost) + ", you keep " + p.margin + "% (" + money2(cfKeep(p.auto, p.cost)) + ")" : "Add its cost and keep rate") + "</span><em>" + (has ? money(p.auto) : "-") + "</em></div>";
+  }).join("");
+  return '<div class="card cf-costs"><div class="chead"><div><h2>Prices from your costs</h2><p class="csub">A box of 15 dozen. Cafés that follow your costs pay these.</p></div>' +
+    '<button type="button" class="btn ghost sm" data-action="cafe-costs">Update costs</button></div>' + rows + "</div>";
+}
+/** This week's market costs and keep rates. Saving reprices every café that follows them, and their weekly orders. */
+function cfCostsSheet() {
+  const products = CAFES.products || [];
+  const row = function (p) {
+    return '<div class="cf-cost"><b class="cf-cost-h">' + esc(p.name) + '</b><div class="two">' +
+      '<label class="field"><span>Market cost</span><span class="money"><i>$</i><input class="inp num" data-cost="' + esc(p.variety) + '" type="number" inputmode="decimal" min="0" step="0.5" value="' + esc(p.cost == null ? "" : p.cost) + '"></span></label>' +
+      '<label class="field"><span>You keep</span><span class="pct"><input class="inp num" data-margin="' + esc(p.variety) + '" type="number" inputmode="decimal" min="0" max="79" step="0.1" value="' + esc(p.margin == null ? "" : p.margin) + '"><i>%</i></span></label>' +
+      '</div><span class="cf-out" data-out="' + esc(p.variety) + '" aria-live="polite"></span></div>';
+  };
+  const first = products.filter(function (p) { return p.first; });
+  const more = products.filter(function (p) { return !p.first; });
+  const html = '<div class="pw-form">' + first.map(row).join("") +
+    (more.length ? '<details class="cf-more"><summary>More sizes</summary>' + more.map(row).join("") + "</details>" : "") +
+    '<p class="cf-hint">The card fee, 1.65% + 30c, comes off first. Prices round to the dollar. Saving changes the price for every café that follows your costs, and their weekly orders from the next charge.</p></div>';
+  const show = function (w) {
+    qsa("[data-out]", w).forEach(function (o) {
+      const id = o.getAttribute("data-out");
+      const cost = Number(w.querySelector('[data-cost="' + id + '"]').value);
+      const price = cfCostPrice(cost, w.querySelector('[data-margin="' + id + '"]').value);
+      o.innerHTML = price > 0 ? "Café price <strong>" + esc(money(price)) + "</strong>, you keep " + esc(money2(cfKeep(price, cost))) : "No price from costs";
+    });
+  };
+  return openModal({
+    title: "This week's costs",
+    cls: "pw-sheet",
+    html: html,
+    actions: [{ label: "Cancel", kind: "ghost", value: null }, { label: "Save", kind: "primary", value: true }],
+    onOpen: function (w) { show(w); w.addEventListener("input", function () { show(w); }); },
+    validate: function (w) {
+      if (qsa("[data-cost]", w).some(function (i) { return i.value !== "" && !(Number(i.value) >= 0); })) return "A cost can't be below $0";
+      if (qsa("[data-margin]", w).some(function (i) { return i.value !== "" && !(Number(i.value) > 0 && Number(i.value) < 80); })) return "Keep a share between 0% and 80%";
+      return "";
+    },
+    collect: function (w) {
+      const costs = {}, margins = {};
+      qsa("[data-cost]", w).forEach(function (i) { if (i.value !== "") costs[i.getAttribute("data-cost")] = Number(i.value); });
+      qsa("[data-margin]", w).forEach(function (i) { margins[i.getAttribute("data-margin")] = i.value === "" ? "" : Number(i.value); });
+      return { costs: costs, margins: margins };
+    },
+    submit: async function (val) {
+      const r = await api("/api/admin/trade", { method: "POST", body: { action: "costs", costs: val.costs, margins: val.margins } });
+      if (!r.ok) return r.data.error || "Not saved. Try again";
+      CAFES = r.data;
+      renderNav();
+      if (S.view === "cafes") renderCafes();
+      toast(r.data.updated ? "Saved. " + plural(r.data.updated, "café") + " now on the new prices" : "Saved");
+      return "";
+    },
+  });
+}
 function renderCafes() {
   const body = $("cf-body");
   if (!body) return;
@@ -4391,7 +4481,7 @@ function renderCafes() {
   const cafes = CAFES.cafes || [];
   const on = cafes.filter(function (c) { return c.status === "active"; }).length;
   $("cf-sub").textContent = cafes.length ? plural(on, "café") + " taking orders" + (leads.length ? ", " + plural(leads.length, "price request") + " waiting" : "") : leads.length ? plural(leads.length, "price request") + " waiting" : "";
-  let html = "";
+  let html = cfCostsCard();
   if (leads.length) {
     html += '<div class="mhead">Asked for prices</div><div class="cgrid cascade">' + leads.map(function (l) {
       const eggs = (l.eggs || []).map(function (e) { return CF_EGGS[e] || e; }).join(", ");
@@ -4407,11 +4497,11 @@ function renderCafes() {
   if (!cafes.length) {
     html += '<div class="card"><div class="empty-state">' + ic("cup", 28) + "<b>No cafés yet</b><p>Add a café to give it its own prices and a private link to order at them.</p></div></div>";
   } else {
-    html += (leads.length ? '<div class="mhead">Cafés</div>' : "") + '<div class="cgrid cascade">' + cafes.map(function (c) {
+    html += '<div class="mhead">Cafés</div><div class="cgrid cascade">' + cafes.map(function (c) {
       const weekly = (c.weekly || []).filter(function (w) { return w.status === "active"; });
       const ins = c.status !== "active" ? ["Paused", "soft"] : weekly.length ? [weekly.map(function (w) { return w.item; }).join(", ") + (weekly[0].every === 2 ? " fortnightly" : " weekly"), "good"] : ["No weekly order yet", "soft"];
       return '<div class="card cc' + (c.status === "active" ? "" : " off") + '"><div class="cc-top"><span class="av">' + esc(initials(c.business)) + '</span><div class="nm"><b>' + esc(c.business) + "</b><span>" + esc([c.contact, c.suburb].filter(Boolean).join(" · ") || "No contact yet") + "</span></div></div>" +
-        '<p class="cf-note">' + esc(cfPrices(c) || "No prices") + "<span>A box of 15 dozen</span></p>" +
+        '<p class="cf-note">' + esc(cfPrices(c) || "No prices") + "<span>A box of 15 dozen, " + (c.auto ? "from your costs" : "own prices") + "</span></p>" +
         '<div class="cc-foot"><span class="insight ' + ins[1] + '">' + esc(ins[0]) + "</span>" +
           '<button type="button" class="btn ghost sm" data-action="cafe-edit" data-id="' + esc(c.id) + '">Edit</button>' +
           '<button type="button" class="ib" data-action="copy" data-text="' + esc(c.link) + '" data-msg="Link copied" title="Copy their link" aria-label="Copy their link">' + ic("link") + "</button>" +
@@ -4450,6 +4540,15 @@ function cfSheet(c, lead) {
   const first = products.filter(function (p) { return p.first; });
   const more = products.filter(function (p) { return !p.first; });
   const moreOpen = more.some(function (p) { return Number((v.prices || {})[p.key]) > 0; });
+  // Prices from costs (the default for every café) or its own prices typed here.
+  const costed = products.filter(function (p) { return p.auto > 0; });
+  const auto = costed.length > 0 && (isNew ? true : v.auto !== false);
+  const offer = function (p) {
+    const on = isNew ? p.first : Number((v.prices || {})[p.key]) > 0;
+    return '<div class="srow"><div class="t"><b>' + esc(p.name) + "</b><span>" + esc(money(p.auto)) + ' a box, from your costs</span></div><label class="toggle"><input type="checkbox" data-offer="' + esc(p.key) + '" data-auto="' + esc(p.auto) + '"' + (on ? " checked" : "") + ' aria-label="Offer ' + esc(p.name) + '"><span></span></label></div>';
+  };
+  const costedFirst = costed.filter(function (p) { return p.first; });
+  const costedMore = costed.filter(function (p) { return !p.first; });
   const text = function (id, label, value, attrs) { return '<label class="field"><span>' + label + '</span><input class="inp" id="' + id + '" type="text" autocomplete="off" value="' + esc(value || "") + '"' + (attrs || "") + "></label>"; };
   const html = '<div class="pw-form">' +
     text("cf-business", "Café or restaurant", v.business, ' maxlength="80" placeholder="Bean There Café"' + (isNew && !lead ? " autofocus" : "")) +
@@ -4457,9 +4556,14 @@ function cfSheet(c, lead) {
     text("cf-email", "Email, if you have it", v.email, ' inputmode="email" maxlength="120"') +
     text("cf-street", "Street address", v.street, ' maxlength="120" placeholder="Shop 2, 10 Crown Street"') +
     '<div class="two">' + text("cf-suburb", "Suburb", v.suburb, ' maxlength="60"') + text("cf-postcode", "Postcode", v.postcode, ' inputmode="numeric" maxlength="4"') + "</div>" +
+    (costed.length ? '<div class="field"><span>Prices</span><div class="seg wide" role="radiogroup" aria-label="Prices"><label><input type="radio" name="cf-mode" value="auto"' + (auto ? " checked" : "") + '><span>From your costs</span></label><label><input type="radio" name="cf-mode" value="own"' + (auto ? "" : " checked") + "><span>Own prices</span></label></div></div>" : "") +
+    (costed.length ? '<div class="cf-auto"' + (auto ? "" : " hidden") + ">" + costedFirst.map(offer).join("") +
+      (costedMore.length ? '<details class="cf-more"' + (costedMore.some(function (p) { return Number((v.prices || {})[p.key]) > 0; }) ? " open" : "") + "><summary>More sizes</summary>" + costedMore.map(offer).join("") + "</details>" : "") +
+      '<p class="cf-hint">Switch off a size and they won\u2019t see it. When you update your costs, these prices and their weekly order change with them. Only this café sees them, through its own link.</p></div>' : "") +
+    '<div class="cf-own"' + (auto ? " hidden" : "") + ">" +
     '<div class="field"><span>Price for a box of 15 dozen</span><div class="cf-grid">' + first.map(box).join("") + "</div></div>" +
     (more.length ? '<details class="cf-more"' + (moreOpen ? " open" : "") + "><summary>More sizes</summary><div class=\"cf-grid\">" + more.map(box).join("") + "</div></details>" : "") +
-    '<p class="cf-hint">Leave a size empty and they won\u2019t see it. Only this café sees these prices, through its own link.</p>' +
+    '<p class="cf-hint">Leave a size empty and they won\u2019t see it. These stay as you set them when your costs change. Only this café sees them, through its own link.</p></div>' +
     (isNew ? "" : '<div class="field"><span>Their link</span><div class="seg wide" role="radiogroup" aria-label="Their link"><label><input type="radio" name="cf-status" value="active"' + (v.status === "active" ? " checked" : "") + '><span>Taking orders</span></label><label><input type="radio" name="cf-status" value="paused"' + (v.status !== "active" ? " checked" : "") + "><span>Paused</span></label></div></div>") +
     '<label class="field"><span>Note, only for you</span><input class="inp" id="cf-note" type="text" autocomplete="off" maxlength="300" value="' + esc(v.note || "") + '"></label>' +
     "</div>";
@@ -4468,16 +4572,33 @@ function cfSheet(c, lead) {
     cls: "pw-sheet",
     html: html,
     actions: [{ label: "Cancel", kind: "ghost", value: null }, { label: "Save", kind: "primary", value: true }],
+    onOpen: function (w) {
+      qsa('input[name="cf-mode"]', w).forEach(function (r) {
+        r.addEventListener("change", function () {
+          const own = r.value === "own" && r.checked;
+          const a = w.querySelector(".cf-auto"), o = w.querySelector(".cf-own");
+          if (a) a.hidden = own;
+          if (o) o.hidden = !own;
+          // Own prices start from what the café pays from your costs now.
+          if (own) qsa("[data-offer]", w).forEach(function (t) { const i = w.querySelector('[data-price="' + t.getAttribute("data-offer") + '"]'); if (i) i.value = t.checked ? t.getAttribute("data-auto") : ""; });
+        });
+      });
+    },
     validate: function (w) {
       if (w.querySelector("#cf-business").value.trim().length < 2) return "Enter the café's name";
       const ph = w.querySelector("#cf-phone").value.replace(/\D/g, "");
       if (ph && !/^0\d{9}$/.test(ph)) return "The mobile should be 10 digits";
-      if (!qsa("[data-price]", w).some(function (i) { return Number(i.value) > 0; })) return "Give at least one price";
+      const m = w.querySelector('input[name="cf-mode"]:checked');
+      if (m && m.value === "auto") { if (!qsa("[data-offer]", w).some(function (i) { return i.checked; })) return "Switch on at least one size"; }
+      else if (!qsa("[data-price]", w).some(function (i) { return Number(i.value) > 0; })) return "Give at least one price";
       return "";
     },
     collect: function (w) {
       const prices = {};
-      qsa("[data-price]", w).forEach(function (i) { if (Number(i.value) > 0) prices[i.getAttribute("data-price")] = Number(i.value); });
+      const m = w.querySelector('input[name="cf-mode"]:checked');
+      const fromCosts = !!m && m.value === "auto";
+      if (fromCosts) qsa("[data-offer]", w).forEach(function (i) { if (i.checked) prices[i.getAttribute("data-offer")] = Number(i.getAttribute("data-auto")); });
+      else qsa("[data-price]", w).forEach(function (i) { if (Number(i.value) > 0) prices[i.getAttribute("data-price")] = Number(i.value); });
       const st = w.querySelector('input[name="cf-status"]:checked');
       return {
         id: isNew ? "" : v.id,
@@ -4489,6 +4610,7 @@ function cfSheet(c, lead) {
         suburb: w.querySelector("#cf-suburb").value.trim(),
         postcode: w.querySelector("#cf-postcode").value.trim(),
         note: w.querySelector("#cf-note").value.trim(),
+        auto: fromCosts,
         prices: prices,
         status: st ? st.value : "active",
       };
@@ -6020,6 +6142,7 @@ const ACTIONS = {
   "gr-open": grOpen,
   "gr-csv": grCsv,
   "sub-open": sbOpen,
+  "cafe-costs": function () { if (CAFES) cfCostsSheet(); },
   "cafe-new": function () { if (CAFES) cfSheet(null, null); else loadCafes().then(function () { if (CAFES) cfSheet(null, null); }); },
   "cafe-edit": function (t) { const c = cfFind(t.getAttribute("data-id")); if (c) cfSheet(c, null); },
   "cafe-from-lead": function (t) { const l = cfLead(t.getAttribute("data-id")); if (l) cfSheet(null, l); },

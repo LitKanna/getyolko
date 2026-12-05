@@ -98,11 +98,16 @@ const DEFAULT_SETTINGS = {
   trayWeight: "1.75",
   boxCost: 55, // what a box of 6 main trays costs
   trayCosts: {}, // what a full box costs (perBox in catalogue.mjs: 6, or 9 free range 18 packs), for each other tray variety
-  // Wholesale case cost (15 dozen packs) per dozen variety. Each one is independent.
+  // Wholesale case cost (15 dozen packs) per dozen variety: what Kanna pays at the market. Each one is
+  // independent. Kanna, 5 Dec 2026: cage 600g $32, 700g $40, free range 600g $62, 700g $70.
   dozenCosts: {
-    cage600: 75, cage700: 75, cage800: 75,
-    fr600: 90, fr700: 90, fr800: 90,
+    cage600: 32, cage700: 40, cage800: 75,
+    fr600: 62, fr700: 70, fr800: 90,
   },
+  // The share of a café's price Kanna keeps on each box of 15 dozen, in percent, after the market cost
+  // and the card fee. Café prices follow from these and dozenCosts (tradeCostPrice). Kanna, 5 Dec 2026:
+  // "At this margin rates set these rates for cafes".
+  tradeMargins: { cage600: 23.2, cage700: 19.3, fr600: 18.5, fr700: 14.7 },
   pickup: {
     Monday: { enabled: false, open: "09:00", close: "14:00" },
     Tuesday: { enabled: false, open: "09:00", close: "14:00" },
@@ -3020,6 +3025,12 @@ const MOVED_PAGES = { "/bulk-eggs-sydney": "/cafes" };
  * `token` on an order), and is charged at those prices; delivery follows the shop's rule ($5 once,
  * free on weekly and fortnightly orders). Saving a café's prices in the admin updates its repeat
  * orders for their next charge.
+ *
+ * Prices from costs (Kanna, 5 Dec 2026: "we can just add costs every week or when the prices are up
+ * for us we enter them it calculates and set prices for every customer cafes or restaurants"): each
+ * box's price is its market cost (settings.dozenCosts) grossed up so Kanna keeps the box's rate
+ * (settings.tradeMargins) after the card fee, to the dollar. Every café follows it (`auto`) unless the
+ * admin gives it its own prices; saving new costs reprices those cafés and their repeat orders.
  */
 const TRADE_INDEX = "trade:index";
 const TRADE_LEADS = "trade:leads";
@@ -3038,6 +3049,32 @@ const TRADE_KEYS = [...TRADE_FIRST, ...BUNDLE_KEYS.filter((k) => BUNDLES[k].opti
  *  $43 keeps $9.99, $51 keeps $9.86, $78 keeps $14.41, $84 keeps $12.31. Kanna still sets each café's own price in Admin. */
 const TRADE_START = { cage600case: 43, cage700case: 51, fr600case: 78, fr700case: 84 };
 const TRADE_QTY_MAX = 10;
+/** Stripe's fee on an Australian card (1.65% + 30c from 1 Oct 2026), taken out of every café payment. */
+const CARD_FEE_RATE = 0.0165;
+const CARD_FEE_FIXED = 0.3;
+/** A box's café price from its market cost and the percent of the price kept after the card fee, to the dollar. 0 when either is missing. */
+function tradeCostPrice(cost, margin) {
+  const c = Number(cost);
+  const m = Number(margin);
+  if (!(c > 0) || !(m > 0 && m < 80)) return 0;
+  return Math.round((c + CARD_FEE_FIXED) / (1 - CARD_FEE_RATE - m / 100));
+}
+/** { cage600case: 43, ... }: the price from costs for every box that has a cost and a keep rate. */
+function tradeCostPrices(settings) {
+  const out = {};
+  for (const k of TRADE_KEYS) {
+    const id = BUNDLES[k].variety;
+    const p = tradeCostPrice(settings?.dozenCosts?.[id], settings?.tradeMargins?.[id]);
+    if (p > 0) out[k] = p;
+  }
+  return out;
+}
+/** A café that follows the costs: each box it is offered takes the price from costs, where there is one. */
+function tradeFollow(prices, fromCosts) {
+  const out = { ...prices };
+  for (const k of Object.keys(out)) if (fromCosts[k] > 0) out[k] = fromCosts[k];
+  return out;
+}
 /** An order or repeat order made through a café's own link, for a box the café has a price for. */
 const isTrade = (x) => !!(x?.trade && typeof x.trade === "object" && TRADE_KEYS.includes(x.bundle));
 /** The café's price for that box, or 0 once it no longer has one. */
@@ -3872,7 +3909,10 @@ async function saveTrade(env, input) {
   if (phone && !/^0\d{9}$/.test(phone)) return { error: "The phone number should be 10 digits, like 0412 345 678" };
   const email = text(input?.email, 120).toLowerCase();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "That email doesn't look right" };
-  const prices = cleanTradePrices(input?.prices);
+  // Prices from costs unless the admin gave this café its own (`auto: false`).
+  const auto = input?.auto !== false;
+  const typed = cleanTradePrices(input?.prices);
+  const prices = auto ? tradeFollow(typed, tradeCostPrices(await getSettings(env))) : typed;
   if (!Object.keys(prices).length) return { error: "Give it at least one price" };
   const rec = {
     ...(have || { id: randomHex(8), token: randomHex(16), createdAt: now }),
@@ -3884,6 +3924,7 @@ async function saveTrade(env, input) {
     suburb: text(input?.suburb, 60),
     postcode: String(input?.postcode || "").replace(/\D/g, "").slice(0, 4),
     note: text(input?.note, 300),
+    auto,
     prices,
     status: input?.status === "paused" ? "paused" : "active",
     updatedAt: now,
@@ -3894,12 +3935,47 @@ async function saveTrade(env, input) {
     const index = await tradeIndex(env);
     await env.DATA.put(TRADE_INDEX, JSON.stringify([rec.id, ...index.filter((x) => x !== rec.id)].slice(0, TRADE_MAX)));
   }
-  for (const sub of await allSubs(env)) {
-    if (sub.trade?.id !== rec.id || sub.status === "cancelled") continue;
-    if (sub.trade.business === business && JSON.stringify(sub.trade.prices || {}) === JSON.stringify(prices)) continue;
-    await putSub(env, { ...((await getSub(env, sub.id)) || sub), trade: { ...sub.trade, business, prices } });
-  }
+  await syncTradeSubs(env, rec);
   return { ok: true, rec };
+}
+
+/** A café's repeat orders take its name and prices from their next charge. */
+async function syncTradeSubs(env, rec, subs = null) {
+  for (const sub of subs || (await allSubs(env))) {
+    if (sub.trade?.id !== rec.id || sub.status === "cancelled") continue;
+    if (sub.trade.business === rec.business && JSON.stringify(sub.trade.prices || {}) === JSON.stringify(rec.prices)) continue;
+    await putSub(env, { ...((await getSub(env, sub.id)) || sub), trade: { ...sub.trade, business: rec.business, prices: rec.prices } });
+  }
+}
+
+/** New costs or keep rates: every café that follows the costs takes the new prices, and so do its repeat orders. How many changed. */
+async function repriceCafes(env, settings) {
+  const fromCosts = tradeCostPrices(settings);
+  const ids = await tradeIndex(env);
+  if (!ids.length) return 0;
+  const subs = await allSubs(env);
+  let changed = 0;
+  for (const id of ids) {
+    const rec = await getTrade(env, id).catch(() => null);
+    if (!rec || rec.auto === false) continue;
+    const prices = tradeFollow(rec.prices || {}, fromCosts);
+    if (JSON.stringify(prices) === JSON.stringify(rec.prices || {})) continue;
+    const next = { ...rec, auto: true, prices, updatedAt: new Date().toISOString() };
+    await env.DATA.put(tradeKey(rec.id), JSON.stringify(next));
+    await syncTradeSubs(env, next, subs);
+    changed += 1;
+  }
+  return changed;
+}
+
+/** Admin > Cafés > Costs: this week's market cost and keep rate for each box; then every café that follows them is repriced. */
+async function saveTradeCosts(env, body) {
+  const stored = (await env.DATA.get("settings", "json")) || {};
+  const current = settingsFrom(stored);
+  const dozenCosts = { ...current.dozenCosts, ...cleanCosts(body?.costs, DOZEN_KEYS) };
+  const tradeMargins = cleanMargins(body?.margins, current.tradeMargins);
+  await putStock(env, { ...stored, dozenCosts, tradeMargins });
+  return { updated: await repriceCafes(env, settingsFrom({ ...stored, dozenCosts, tradeMargins })) };
 }
 
 async function tradeLeads(env) {
@@ -3955,7 +4031,8 @@ function tradeLeadEmail(lead) {
 
 /** Admin > Cafés. */
 async function tradeAdmin(env) {
-  const [ids, leads, subs] = await Promise.all([tradeIndex(env), tradeLeads(env), allSubs(env)]);
+  const [ids, leads, subs, settings] = await Promise.all([tradeIndex(env), tradeLeads(env), allSubs(env), getSettings(env)]);
+  const fromCosts = tradeCostPrices(settings);
   const recs = (await Promise.all(ids.map((id) => getTrade(env, id).catch(() => null)))).filter(Boolean);
   return {
     ok: true,
@@ -3964,12 +4041,19 @@ async function tradeAdmin(env) {
       return {
         ...r,
         token: undefined,
+        auto: r.auto !== false,
         link: tradeLink(r),
         weekly: own.map((s) => ({ id: s.id, status: s.status, every: s.every === 2 ? 2 : 1, item: emailItem(subItem(s).quantity, tradeName(s.bundle)) })),
       };
     }),
     leads: leads.slice(0, 60),
-    products: TRADE_KEYS.map((k) => ({ key: k, name: tradeName(k), start: TRADE_START[k] || null, first: TRADE_FIRST.includes(k) })),
+    products: TRADE_KEYS.map((k) => {
+      const id = BUNDLES[k].variety;
+      const cost = Number(settings.dozenCosts?.[id]);
+      const margin = Number(settings.tradeMargins?.[id]);
+      return { key: k, variety: id, name: tradeName(k), start: fromCosts[k] || TRADE_START[k] || null, auto: fromCosts[k] || null, cost: cost > 0 ? cost : null, margin: margin > 0 ? margin : null, first: TRADE_FIRST.includes(k) };
+    }),
+    fee: { rate: CARD_FEE_RATE, fixed: CARD_FEE_FIXED },
     delivery: SITE_DELIVERY_FEE,
   };
 }
@@ -4671,7 +4755,7 @@ async function reconcileOrders(env) {
 // How many trays (any tray variety) an order takes. See catalogue.mjs.
 const traysFor = traysIn;
 
-const STORED_SETTINGS = ["prices", "traysAvailable", "stock", "trayWeight", "boxCost", "trayCosts", "dozenCosts", "pickup", "mainOff"];
+const STORED_SETTINGS = ["prices", "traysAvailable", "stock", "trayWeight", "boxCost", "trayCosts", "dozenCosts", "tradeMargins", "pickup", "mainOff"];
 
 /** Save settings without the fields getSettings works out on read. */
 async function putStock(env, settings) {
@@ -4979,6 +5063,19 @@ function cleanCosts(map, keys) {
   return out;
 }
 
+/** Keep rates (percent, above 0 and below 80, to 0.1) for the dozen varieties in `raw`, over `base`. "" or null clears one. */
+function cleanMargins(raw, base = {}) {
+  const out = {};
+  for (const id of DOZEN_KEYS) if (Number(base?.[id]) > 0) out[id] = Number(base[id]);
+  for (const id of DOZEN_KEYS) {
+    if (!raw || typeof raw !== "object" || !(id in raw)) continue;
+    if (raw[id] === "" || raw[id] === null) { delete out[id]; continue; }
+    const n = Math.round(Number(raw[id]) * 10) / 10;
+    if (Number.isFinite(n) && n > 0 && n < 80) out[id] = n;
+  }
+  return out;
+}
+
 async function getSettings(env) {
   const [stored, kept] = await Promise.all([env.DATA.get("settings", "json"), env.DATA.get(SUB_KEPT, "json").catch(() => null)]);
   return settingsFrom(stored || {}, kept);
@@ -5025,6 +5122,7 @@ function settingsFrom(stored, kept = null) {
     kept: keptFrom(kept),
     trayCosts: cleanCosts(stored.trayCosts, TRAY_VARIETIES),
     dozenCosts,
+    tradeMargins: cleanMargins(stored.tradeMargins === undefined ? DEFAULT_SETTINGS.tradeMargins : stored.tradeMargins),
     // Older pages read one shared dozen count. It is now the sum of every dozen variety.
     dozensAvailable: DOZEN_KEYS.reduce((sum, id) => sum + (stock[id] || 0), 0),
     pickup: Object.fromEntries(
@@ -5051,7 +5149,11 @@ async function handleApi(request, env, url, ctx) {
     const out = { ...settings, shop: shopView(settings) };
     // The shop's `left` already leaves out what is kept for repeat orders; only the admin sees how much.
     if (isAdmin(request, env)) out.catalogue = catalogueView();
-    else delete out.kept;
+    else {
+      // Only the admin sees what is kept, what things cost and what is kept on a café box: café prices
+      // follow from those, and no café price reaches anyone but that café (Kanna, 5 Dec 2026).
+      for (const k of ["kept", "boxCost", "trayCosts", "dozenCosts", "tradeMargins"]) delete out[k];
+    }
     return json(out);
   }
 
@@ -5098,6 +5200,7 @@ async function handleApi(request, env, url, ctx) {
         : (current.boxCost ?? 55),
       trayCosts,
       dozenCosts,
+      tradeMargins: current.tradeMargins,
       pickup: Object.fromEntries(
         WEEK_DAYS.map((d) => [d, cleanPickupDay((body?.pickup || {})[d], current.pickup[d])])
       ),
@@ -5109,6 +5212,8 @@ async function handleApi(request, env, url, ctx) {
       syncMetaAdsForStock(env, next.traysAvailable).catch(() => {});
     }
     const saved = settingsFrom(next, current.kept);
+    // A new market cost here moves the café prices that follow it, as it does from Admin > Cafés.
+    if (JSON.stringify(saved.dozenCosts) !== JSON.stringify(current.dozenCosts)) await repriceCafes(env, saved);
     return json({ ...saved, shop: shopView(saved), catalogue: catalogueView() });
   }
 
@@ -5866,7 +5971,8 @@ async function handleApi(request, env, url, ctx) {
     return json(await tradeAdmin(env), 200, { "Cache-Control": "no-store" });
   }
 
-  // Admin: add or change a café ({ action: "save", cafe }), or tick a price request off ({ action: "lead", id, done })
+  // Admin: add or change a café ({ action: "save", cafe }), tick a price request off ({ action: "lead", id, done }),
+  // or save this week's costs and keep rates ({ action: "costs", costs, margins }), which reprices the cafés that follow them
   if (url.pathname === "/api/admin/trade" && request.method === "POST") {
     if (!isAdmin(request, env)) return json({ error: "unauthorised" }, 401);
     const body = await request.json().catch(() => null);
@@ -5879,6 +5985,10 @@ async function handleApi(request, env, url, ctx) {
     if (body?.action === "lead") {
       await markTradeLead(env, String(body.id || ""), body.done !== false);
       return json(await tradeAdmin(env));
+    }
+    if (body?.action === "costs") {
+      const res = await saveTradeCosts(env, body);
+      return json({ ...(await tradeAdmin(env)), updated: res.updated });
     }
     return json({ error: "bad request" }, 400);
   }
