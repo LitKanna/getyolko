@@ -1039,14 +1039,21 @@ const CAFE_MAX = 10;
 // tray of 30, studio shots on white) and asked for them made again "with highest vector and SVG
 // quality". The first try, drawn in code, she called "so bad"; these are new studio-style
 // pictures made with an image tool (5 Dec 2026), not that shop's files and not photos of YOLKO's
-// own eggs, so nothing may caption them as such. Masters and how they were made:
-// /mnt/project-files/site/cafes-redesign/art/eggs/. Bump CAFE_PACK_V when one changes.
-const CAFE_PACK_V = "1";
-const CAFE_PACK_SIZES = "(min-width: 1240px) 560px, (min-width: 640px) calc(50vw - 60px), calc(100vw - 40px)";
-const cafePack = (name, alt, sizes = CAFE_PACK_SIZES, lazy = true) => `<picture>
-              <source type="image/webp" srcset="assets/pictures/${name}-768.webp?v=${CAFE_PACK_V} 768w, assets/pictures/${name}-1536.webp?v=${CAFE_PACK_V} 1536w" sizes="${sizes}">
-              <img src="assets/pictures/${name}-1536.jpg?v=${CAFE_PACK_V}" srcset="assets/pictures/${name}-768.jpg?v=${CAFE_PACK_V} 768w, assets/pictures/${name}-1536.jpg?v=${CAFE_PACK_V} 1536w" sizes="${sizes}" width="1536" height="1024"${lazy ? ' loading="lazy"' : ""} decoding="async" alt="${alt}">
+// own eggs, so nothing may caption them as such. Masters, how they were made and export.py (which
+// writes the files below): /mnt/project-files/site/cafes-redesign/art/eggs/. Bump CAFE_PACK_V when
+// one changes. Kanna then said "they are blurry" (5 Dec): laptops chose the 768 picture and shrank
+// it a little, which smears it. So a screen 640px or wider always loads the full 1536 (shrunk by
+// the browser, it stays crisp at any zoom), phones 1024 or 1536, all sharpened after the resize.
+// A photo-like picture cannot be a true vector; a vector is a drawing, and she turned those down.
+const CAFE_PACK_V = "2";
+const cafePack = (name, alt) => {
+  const f = (w, t) => `assets/pictures/${name}-${w}.${t}?v=${CAFE_PACK_V}`;
+  return `<picture>
+              <source type="image/webp" media="(min-width: 640px)" srcset="${f(1536, "webp")}">
+              <source type="image/webp" srcset="${f(1024, "webp")} 1024w, ${f(1536, "webp")} 1536w" sizes="calc(100vw - 40px)">
+              <img src="${f(1536, "jpg")}" srcset="${f(1024, "jpg")} 1024w, ${f(1536, "jpg")} 1536w" sizes="(min-width: 640px) 1536px, calc(100vw - 40px)" width="1536" height="1024" loading="lazy" decoding="async" alt="${alt}">
             </picture>`;
+};
 // The first screen is drawn, not a photo: the café scene (cafe.js, assets/cafe/), like the home
 // page's farm. Bump CAFE_JS_V when cafe.js or its pictures change (the pictures' own V is in cafe.js).
 const CAFE_JS_V = "2";
