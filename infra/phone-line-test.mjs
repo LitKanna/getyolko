@@ -245,6 +245,13 @@ assert.equal(packed.in_stock, "yes");
 assert.equal(packed.stock_note, "16 packs, which is 1 full box and 7 packs");
 assert.equal(agentFacts({ now: new Date(), saturdayIso: "2026-12-05", todayIso: "2026-12-03", hour: 10, packs: 0, trays: 60, canForward: true }).stock_note, "none");
 assert.equal(agentFacts({ now: new Date(), saturdayIso: "2026-12-05", todayIso: "2026-12-03", hour: 10, packs: 0, trays: 60, canForward: true }).in_stock, "no");
+// Free range and cage both on sale (Kanna, 5 Dec 2026): Heath hears both, and either one in stock is stock.
+const both = agentFacts({ now: new Date(), saturdayIso: "2026-12-12", todayIso: "2026-12-05", hour: 10, packs: 16, perBox: 9, cageTrays: 24, canForward: true });
+assert.equal(both.stock_note, "free range: 16 packs, which is 1 full box and 7 packs; cage: 24 trays, which is 4 boxes");
+assert.equal(both.in_stock, "yes");
+assert.equal(agentFacts({ now: new Date(), saturdayIso: "2026-12-12", todayIso: "2026-12-05", hour: 10, packs: 0, cageTrays: 6, canForward: true }).in_stock, "yes");
+assert.equal(agentFacts({ now: new Date(), saturdayIso: "2026-12-12", todayIso: "2026-12-05", hour: 10, packs: 0, cageTrays: 6, canForward: true }).stock_note, "free range: none; cage: 6 trays, which is 1 box");
+assert.equal(agentFacts({ now: new Date(), saturdayIso: "2026-12-12", todayIso: "2026-12-05", hour: 10, packs: 0, cageTrays: 0, canForward: true }).in_stock, "no");
 assert.equal(packWords(5), "5 packs, not enough for a full box");
 assert.equal(packWords(1), "1 pack, not enough for a full box");
 assert.equal(packWords(9), "9 packs, which is 1 full box");

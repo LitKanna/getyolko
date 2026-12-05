@@ -219,19 +219,23 @@ const longDay = (d) => `${LONG_DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${LONG_MON
  * new order goes to (the Worker's own rule), `todayIso` Sydney's date, `hour` Sydney's hour.
  * The shop phone is only rung between 8am and 8pm.
  */
-export function agentFacts({ now, saturdayIso, todayIso, hour, inStock, trays, packs, perBox = 9, canForward, anyHour = false }) {
+export function agentFacts({ now, saturdayIso, todayIso, hour, inStock, trays, packs, perBox = 9, cageTrays, canForward, anyHour = false }) {
   const saturday = new Date(`${saturdayIso}T00:00:00Z`);
   const thursday = new Date(saturday.getTime() - 2 * 86400000);
   const lastDayToday = thursday.toISOString().slice(0, 10) === todayIso;
-  // Packs (the free range 18 packs the shop sells) win over trays when given.
-  const counted = packs != null ? packs : trays;
+  // Packs (the free range 18 packs the shop sells) win over trays when given. Since 5 Dec 2026 cage
+  // trays can sell beside them (cageTrays): then the note gives both, and either one in stock counts.
+  const both = packs != null && cageTrays != null;
+  const counted = both ? Math.floor(Number(packs) || 0) + Math.floor(Number(cageTrays) || 0) : packs != null ? packs : trays;
   const stocked = counted == null ? Boolean(inStock) : Math.floor(Number(counted) || 0) > 0;
   return {
     sydney_now: sydneyWhen(now),
     next_delivery: longDay(saturday),
     order_by: lastDayToday ? "tonight, before midnight" : `${longDay(thursday)}, before midnight`,
     in_stock: stocked ? "yes" : "no",
-    stock_note: packs != null ? packWords(packs, perBox) : trays == null ? (stocked ? "not counted" : "none") : stockWords(trays),
+    stock_note: both
+      ? `free range: ${packWords(packs, perBox)}; cage: ${stockWords(cageTrays)}`
+      : packs != null ? packWords(packs, perBox) : trays == null ? (stocked ? "not counted" : "none") : stockWords(trays),
     forward_ok: canForward && (anyHour || (hour >= 8 && hour < 20)) ? "yes" : "no",
   };
 }
