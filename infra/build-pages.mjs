@@ -1033,13 +1033,41 @@ ${ctaBand("Free range eggs this Saturday", `Order by Thursday night. Delivery is
 // /api/buy-now at those prices. Delivery is the shop's: $5 once, free on weekly orders.
 const CAFE_PATH = "/cafes";
 const CAFE_MAX = 10;
-// What a café can order, as the page describes it. The prices exist only behind each café's link.
+// What a café can order, as the page describes it: one card and one photo for each kind, its two
+// sizes under it. The prices exist only behind each café's link. The photos are real CC0
+// photographs, not photos of YOLKO's own eggs (Kanna asked for "dozen eggs photos and free range
+// eggs photos", 5 Dec 2026): cage, brown eggs on stacked cardboard trays ("Eggs-5812" by Hans
+// Braxmeier); free range, brown eggs in a wooden bowl (rawpixel 5908191). Sources and masters:
+// /mnt/project-files/site/cafes/photos/. Bump CAFE_PIC_V when one changes.
+const CAFE_PIC_V = "1";
+const CAFE_PIC_SIZES = "(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)";
+const cafePicSrcset = (name, ext) => [640, 1120].map((w) => `assets/pictures/${name}-${w}.${ext}?v=${CAFE_PIC_V} ${w}w`).join(", ");
 const CAFE_EGGS = [
-  ["Cage eggs, 600g", "Cage eggs at 600g a dozen. The everyday egg for breakfasts, baking and batters."],
-  ["Cage eggs, 700g", "Cage eggs at 700g a dozen. Bigger eggs for poached, fried and eggs on the plate."],
-  ["Free range, 600g", "Free range eggs at 600g a dozen, for baking and breakfasts on a free range menu."],
-  ["Free range, 700g", "Free range eggs at 700g a dozen. The big free range egg for the plate."],
+  {
+    pic: "cafe-cage",
+    title: "Cage eggs",
+    alt: "Brown eggs on stacked cardboard trays",
+    sizes: [["600g a dozen", "The everyday egg for breakfasts, baking and batters."], ["700g a dozen", "Bigger eggs for poached, fried and eggs on the plate."]],
+  },
+  {
+    pic: "cafe-free-range",
+    title: "Free range eggs",
+    alt: "Brown eggs in a wooden bowl",
+    sizes: [["600g a dozen", "For baking and breakfasts on a free range menu."], ["700g a dozen", "The big free range egg for the plate."]],
+  },
 ];
+const cafeEggCard = (k) => `          <li class="cafe-kind">
+            <picture>
+              <source type="image/webp" srcset="${cafePicSrcset(k.pic, "webp")}" sizes="${CAFE_PIC_SIZES}">
+              <img src="assets/pictures/${k.pic}-1120.jpg?v=${CAFE_PIC_V}" srcset="${cafePicSrcset(k.pic, "jpg")}" sizes="${CAFE_PIC_SIZES}" width="1120" height="747" loading="lazy" decoding="async" alt="${k.alt}">
+            </picture>
+            <div class="cafe-kind-body">
+              <h3>${k.title}</h3>
+              <dl class="cafe-kind-sizes">
+${k.sizes.map(([t, d]) => `                <div><dt>${t}</dt><dd>${d}</dd></div>`).join("\n")}
+              </dl>
+            </div>
+          </li>`;
 const CAFE_ASK_EGGS = [["cage600", "Cage 600g"], ["cage700", "Cage 700g"], ["fr600", "Free range 600g"], ["fr700", "Free range 700g"], ["other", "Other sizes"]];
 const CAFE_ASK_BOXES = ["1", "2", "3", "4", "5+"];
 
@@ -1173,7 +1201,7 @@ ${field("cb-street", "deliveryStreet", "Street address", 'autocomplete="address-
       <div class="wrap">
 ${sectionHead("What we deliver", "Every box holds 15 dozen eggs, 180 in all, on cardboard trays.", "eggs-title")}
         <ul class="cafe-cards">
-${CAFE_EGGS.map(([t, d]) => `          <li><h3>${t}</h3><p>${d}</p></li>`).join("\n")}
+${CAFE_EGGS.map(cafeEggCard).join("\n")}
         </ul>
         <div class="cafe-area">
           <div>
@@ -1393,7 +1421,8 @@ function cafesScript() {
       $("yours-name").textContent = d.business;
       var items = d.items;
       $("yours-rows").innerHTML = items.map(function (it) {
-        return '<tr><th scope="row">' + esc(it.name) + "<span>" + it.dozens + " dozen</span></th><td>" + money(it.price) + "</td><td>" + money(it.price / it.dozens) + "</td></tr>";
+        var pic = "/assets/pictures/" + (it.kind === "Free range" ? "cafe-free-range" : "cafe-cage") + "-640.jpg?v=${CAFE_PIC_V}";
+        return '<tr><th scope="row"><div class="cafe-row"><img class="cafe-thumb" src="' + pic + '" width="96" height="96" alt="" decoding="async"><div>' + esc(it.name) + "<span>" + it.dozens + " dozen</span></div></div></th><td>" + money(it.price) + '<span class="cafe-dz">' + money(it.price / it.dozens) + " a dozen</span></td><td>" + money(it.price / it.dozens) + "</td></tr>";
       }).join("");
       // The page's buttons now lead to the order form, and the question about prices has its answer.
       document.querySelectorAll('a[href="#price"]').forEach(function (a) { a.href = "#yours"; a.textContent = "Order now"; });

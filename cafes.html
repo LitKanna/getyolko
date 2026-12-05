@@ -342,10 +342,32 @@
           <p>Every box holds 15 dozen eggs, 180 in all, on cardboard trays.</p>
         </header>
         <ul class="cafe-cards">
-          <li><h3>Cage eggs, 600g</h3><p>Cage eggs at 600g a dozen. The everyday egg for breakfasts, baking and batters.</p></li>
-          <li><h3>Cage eggs, 700g</h3><p>Cage eggs at 700g a dozen. Bigger eggs for poached, fried and eggs on the plate.</p></li>
-          <li><h3>Free range, 600g</h3><p>Free range eggs at 600g a dozen, for baking and breakfasts on a free range menu.</p></li>
-          <li><h3>Free range, 700g</h3><p>Free range eggs at 700g a dozen. The big free range egg for the plate.</p></li>
+          <li class="cafe-kind">
+            <picture>
+              <source type="image/webp" srcset="assets/pictures/cafe-cage-640.webp?v=1 640w, assets/pictures/cafe-cage-1120.webp?v=1 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)">
+              <img src="assets/pictures/cafe-cage-1120.jpg?v=1" srcset="assets/pictures/cafe-cage-640.jpg?v=1 640w, assets/pictures/cafe-cage-1120.jpg?v=1 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)" width="1120" height="747" loading="lazy" decoding="async" alt="Brown eggs on stacked cardboard trays">
+            </picture>
+            <div class="cafe-kind-body">
+              <h3>Cage eggs</h3>
+              <dl class="cafe-kind-sizes">
+                <div><dt>600g a dozen</dt><dd>The everyday egg for breakfasts, baking and batters.</dd></div>
+                <div><dt>700g a dozen</dt><dd>Bigger eggs for poached, fried and eggs on the plate.</dd></div>
+              </dl>
+            </div>
+          </li>
+          <li class="cafe-kind">
+            <picture>
+              <source type="image/webp" srcset="assets/pictures/cafe-free-range-640.webp?v=1 640w, assets/pictures/cafe-free-range-1120.webp?v=1 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)">
+              <img src="assets/pictures/cafe-free-range-1120.jpg?v=1" srcset="assets/pictures/cafe-free-range-640.jpg?v=1 640w, assets/pictures/cafe-free-range-1120.jpg?v=1 1120w" sizes="(min-width: 1240px) 560px, (min-width: 760px) calc(50vw - 60px), calc(100vw - 40px)" width="1120" height="747" loading="lazy" decoding="async" alt="Brown eggs in a wooden bowl">
+            </picture>
+            <div class="cafe-kind-body">
+              <h3>Free range eggs</h3>
+              <dl class="cafe-kind-sizes">
+                <div><dt>600g a dozen</dt><dd>For baking and breakfasts on a free range menu.</dd></div>
+                <div><dt>700g a dozen</dt><dd>The big free range egg for the plate.</dd></div>
+              </dl>
+            </div>
+          </li>
         </ul>
         <div class="cafe-area">
           <div>
@@ -661,7 +683,8 @@
       $("yours-name").textContent = d.business;
       var items = d.items;
       $("yours-rows").innerHTML = items.map(function (it) {
-        return '<tr><th scope="row">' + esc(it.name) + "<span>" + it.dozens + " dozen</span></th><td>" + money(it.price) + "</td><td>" + money(it.price / it.dozens) + "</td></tr>";
+        var pic = "/assets/pictures/" + (it.kind === "Free range" ? "cafe-free-range" : "cafe-cage") + "-640.jpg?v=1";
+        return '<tr><th scope="row"><div class="cafe-row"><img class="cafe-thumb" src="' + pic + '" width="96" height="96" alt="" decoding="async"><div>' + esc(it.name) + "<span>" + it.dozens + " dozen</span></div></div></th><td>" + money(it.price) + '<span class="cafe-dz">' + money(it.price / it.dozens) + " a dozen</span></td><td>" + money(it.price / it.dozens) + "</td></tr>";
       }).join("");
       // The page's buttons now lead to the order form, and the question about prices has its answer.
       document.querySelectorAll('a[href="#price"]').forEach(function (a) { a.href = "#yours"; a.textContent = "Order now"; });

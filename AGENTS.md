@@ -97,6 +97,12 @@ Kanna replaced the bulk eggs page with a page for cafés and restaurants. Rules:
   trays). The page shows four: cage 600g and 700g, free range 600g and 700g (`TRADE_FIRST`);
   other sizes sit under "More sizes" in Admin. `TRADE_START` holds Kanna's prices, used as the
   starting prices for a new café: cage 600g $42, 700g $47, free range 600g $78, 700g $84.
+- "What we deliver" has one card per kind with a real CC0 photo (Kanna: "show dozen eggs photos
+  and free range eggs photos"): cage, brown eggs on stacked cardboard trays; free range, brown
+  eggs in a wooden bowl (`CAFE_EGGS`, `assets/pictures/cafe-<cage|free-range>-<640|1120>`,
+  `CAFE_PIC_V`; sources in `/mnt/project-files/site/cafes/photos/SOURCES.txt`). They are not
+  photos of YOLKO's own eggs. A café's price list shows the same photo beside each row; on a
+  phone the price a dozen sits under the box price.
 - Through its link a café orders once (+$5 delivery) or weekly or fortnightly (free delivery),
   1 to 10 boxes, and pays on Stripe. `/api/buy-now` with `trade: <token>` prices the order from
   the café's record on the server, never from the page. Weekly café orders are ordinary
